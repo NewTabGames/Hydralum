@@ -12,6 +12,8 @@ public static class MeetingHud_Start
     public static void Postfix()
     {
         MeetingHud_Update.votedPlayers.Clear();
+        // A fresh meeting hud starting means the server now has a meeting running (used by Open Meeting).
+        MalumCheats.isServerInMeeting = true;
     }
 }
 
@@ -21,6 +23,8 @@ public static class MeetingHud_OnDestroy
     public static void Postfix()
     {
         MeetingHud_Update.votedPlayers.Clear();
+        // The real meeting hud being destroyed means the meeting is fully over (used by Open Meeting).
+        MalumCheats.NotifyMeetingEnded();
     }
 }
 
@@ -40,6 +44,12 @@ public static class MeetingHud_Update
         try
         {
             if (__instance == null || __instance.playerStates == null || __instance.resultsStartedAt > 0f) return;
+
+            // When the meeting is hidden via Close Meeting the hud GameObject is inactive, so blooping a vote icon
+            // now would instantiate it unpositioned / un-animated and it'd show up misplaced when the meeting is
+            // re-opened. Skip while hidden; OpenMeetingCheat re-runs this once the hud is active again, so any
+            // votes cast while you were outside the meeting get blooped at the correct positions on reopen.
+            if (!__instance.isActiveAndEnabled) return;
 
             foreach (var playerVoteArea in __instance.playerStates)
             {

@@ -237,6 +237,7 @@ public class MenuUI : MonoBehaviour
             CheatToggles.disableVents = false;
             CheatToggles.reportBody = false;
             CheatToggles.closeMeeting = false;
+            CheatToggles.openMeeting = false;
             CheatToggles.reactorSab = false;
             CheatToggles.oxygenSab = false;
             CheatToggles.commsSab = false;

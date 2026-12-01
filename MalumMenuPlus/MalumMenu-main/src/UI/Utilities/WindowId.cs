@@ -10,6 +10,5 @@ public enum WindowId
     InventoryOutfitsUI = 7,
     ChatLogUI = 8,
     WindowScalesUI = 9,
-    KeybindsUI = 10,
-    SabotageUI = 11
+    KeybindsUI = 10
 }

@@ -16,6 +16,7 @@ namespace HydraMenu.modules
 	internal class ModuleManager : MonoBehaviour
 	{
 		// Host
+		public static AntiBot antiBot = new AntiBot();
 		public static AssignRoles assignRoles = new AssignRoles();
 		public static BanMidGame banMidGame = new BanMidGame();
 		public static BlockLowLevels blockLowLevels = new BlockLowLevels();
@@ -82,6 +83,7 @@ namespace HydraMenu.modules
 		static ModuleManager()
 		{
 			moduleList = [
+				antiBot,
 				assignRoles,
 				banMidGame,
 				blockLowLevels,

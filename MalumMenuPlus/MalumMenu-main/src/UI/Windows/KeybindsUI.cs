@@ -24,7 +24,6 @@ public class KeybindsUI : MonoBehaviour
         ("showConsole", "Console"),
         ("showDoorsMenu", "Doors Menu"),
         ("showTasksMenu", "Task Menu"),
-        ("showSabotageMenu", "Sabotage Menu"),
         ("sabotageAllNoDoors", "Sabotage All"),
         ("fixSabotage", "Fix Sabotages"),
         ("switchMenu", "Switch Menu"),

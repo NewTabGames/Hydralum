@@ -13,7 +13,9 @@ public static class ShipStatus_FixedUpdate
             MalumSabotageCheats.Process(__instance);
             MalumCheats.OpenSabotageMapCheat();
 
+            MalumCheats.TickMeetingWatchdog();
             MalumCheats.CloseMeetingCheat();
+            MalumCheats.OpenMeetingCheat();
             MalumCheats.SkipMeetingCheat();
             MalumCheats.CallMeetingCheat();
             MalumCheats.KickVentsCheat();

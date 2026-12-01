@@ -44,6 +44,7 @@ internal class Hydra : BasePlugin
 
 		config.Initialize();
 		Blacklist.Initialize();
+		ModuleManager.antiBot.LoadBotListFromDisk();
 
 		PresenceTracker.Start();
 

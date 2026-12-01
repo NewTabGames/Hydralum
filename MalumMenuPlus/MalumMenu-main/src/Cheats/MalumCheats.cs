@@ -14,6 +14,61 @@ public static class MalumCheats
     private static bool _wasHandAnimActive = false;
     private static float _lastAutoCompleteTime = 0f;
 
+    // === Open Meeting support ===
+    // True while the SERVER still has a meeting running. Set from MeetingHud.Start, cleared the moment the
+    // meeting is fully resolved (ExileController.WrapUp) or the real hud is destroyed (MeetingHud.OnDestroy).
+    public static bool isServerInMeeting = false;
+
+    // The MeetingHud we hid via Close Meeting. It is non-null ONLY after a Close Meeting click, and is dropped
+    // again the instant the meeting is reopened or ends. So "Open Meeting" can only ever restore a meeting the
+    // user closed themselves, never open one out of nowhere.
+    private static MeetingHud _meetingHudInstance;
+
+    // Called when the meeting is fully over, from MeetingHud.OnDestroy / ExileController.WrapUp. Drops the
+    // stashed hud so Open Meeting can't resurrect a meeting that's no longer live.
+    public static void NotifyMeetingEnded()
+    {
+        isServerInMeeting = false;
+        _meetingHudInstance = null;
+        SetMeetingHiddenFlag(false);
+    }
+
+    // Publishes whether a meeting is currently HIDDEN by Close Meeting (hud alive but MeetingHud.Instance nulled)
+    // to a shared AppDomain key, so the Hydra plugin's anticheat can tell a hidden-but-live meeting apart from
+    // "no meeting at all" and not false-flag players who legitimately chat during it. Fails safe: if this ever
+    // sticks true, the worst case is Hydra under-detects mid-game chat, never a false positive.
+    private static void SetMeetingHiddenFlag(bool hidden)
+    {
+        try { System.AppDomain.CurrentDomain.SetData("HydralumMeetingHidden", hidden); } catch { }
+    }
+
+    // Runs every frame (from ShipStatus.FixedUpdate). If we stashed a hidden meeting hud via Close Meeting and
+    // the server resolved that meeting WHILE it was hidden, the hud's own Update never ran to spawn the exile or
+    // destroy itself - so ExileController.WrapUp / MeetingHud.OnDestroy never fired and the "meeting is live"
+    // gate would never clear. The VotingComplete RPC DOES reach the inactive netobject though, setting
+    // resultsStartedAt > 0, so we detect the resolved-while-hidden case here and tear the orphan down. This stops
+    // Open Meeting from ever resurrecting a dead meeting (and from stranding the player in a frozen ghost hud).
+    public static void TickMeetingWatchdog()
+    {
+        var stash = _meetingHudInstance;
+        if (stash == null) return;
+
+        // The meeting resolved while hidden -> tear the orphan down (can't reopen a dead meeting).
+        if (stash.resultsStartedAt > 0f)
+        {
+            NotifyMeetingEnded();
+            try { Object.Destroy(stash.gameObject); } catch { }
+            return;
+        }
+
+        // Keep the discussion/voting timer advancing in real time while the hud is hidden. The hidden hud is an
+        // inactive GameObject, so its own Update is frozen and the timer would otherwise STALL - re-opening would
+        // then resume a stale meeting out of sync with the server, and the user couldn't vote normally. Advancing
+        // it by real elapsed time keeps it in lockstep with the server, so re-opening drops you into the meeting
+        // at the correct phase (discussion/voting) with the right time left, and voting works as normal.
+        try { stash.discussionTimer += Time.fixedDeltaTime; } catch { }
+    }
+
     public static void CloseMeetingCheat()
     {
         if (!CheatToggles.closeMeeting) return;
@@ -21,15 +76,25 @@ public static class MalumCheats
         if (Utils.isMeeting) // Closes MeetingHud window if it's open
         {
 
-            // Destroy MeetingHud window gameobject
-            MeetingHud.Instance.DespawnOnDestroy = false;
-            Object.Destroy(MeetingHud.Instance.gameObject);
+            // Hide (don't destroy) the MeetingHud and stash it so "Open Meeting" can restore it while the
+            // server still has the meeting running. Nulling the static handle makes the rest of the client
+            // (and Utils.isMeeting) treat the meeting as closed locally; the netobject stays alive so it keeps
+            // receiving vote updates in the background and can be re-shown intact.
+            _meetingHudInstance = MeetingHud.Instance;
+            _meetingHudInstance.gameObject.SetActive(false);
+            MeetingHud.Instance = null;
+            SetMeetingHiddenFlag(true); // tell Hydra's anticheat a meeting is live but hidden (don't false-flag chat)
 
             // Gameplay must be reenabled
             DestroyableSingleton<HudManager>.Instance.StartCoroutine(DestroyableSingleton<HudManager>.Instance.CoFadeFullScreen(Color.black, Color.clear, 0.2f, false));
             PlayerControl.LocalPlayer.SetKillTimer(GameManager.Instance.LogicOptions.GetKillCooldown());
             ShipStatus.Instance.EmergencyCooldown = GameManager.Instance.LogicOptions.GetEmergencyCooldown();
-            Camera.main.GetComponent<FollowerCamera>().Locked = false;
+            var closeCam = Camera.main;
+            if (closeCam != null)
+            {
+                var closeFollower = closeCam.GetComponent<FollowerCamera>();
+                if (closeFollower != null) closeFollower.Locked = false;
+            }
             if (DestroyableSingleton<HudManager>.Instance != null)
             {
                 var method = typeof(HudManager).GetMethod("SetMapAndInfoButtonsEnabled");
@@ -53,6 +118,48 @@ public static class MalumCheats
         }
 
         CheatToggles.closeMeeting = false;
+    }
+
+    public static void OpenMeetingCheat()
+    {
+        if (!CheatToggles.openMeeting) return;
+
+        // Re-open ONLY a meeting that we closed ourselves with Close Meeting, and ONLY while one is still
+        // active on the server:
+        //   _meetingHudInstance != null  -> the user used Close Meeting (nothing else ever stashes it)
+        //   isServerInMeeting            -> the server still has that meeting running
+        //   !Utils.isMeeting             -> we don't already have a meeting open locally
+        // If there's no meeting in progress, nothing happens.
+        // resultsStartedAt <= 0f means the stashed meeting is still in discussion/voting (not yet resolved). If it
+        // has resolved while hidden, the watchdog will have already torn it down - this is a belt-and-suspenders
+        // guard against the single-frame race so we never re-show a meeting that's already into results/exile.
+        if (!Utils.isMeeting && isServerInMeeting && _meetingHudInstance != null && _meetingHudInstance.resultsStartedAt <= 0f)
+        {
+            MeetingHud.Instance = _meetingHudInstance;
+            _meetingHudInstance.gameObject.SetActive(true);
+            _meetingHudInstance = null; // reopened; it's the live meeting again (close again to re-stash)
+            SetMeetingHiddenFlag(false); // meeting is visible again
+
+            // Re-sync the real-time vote reveal: any votes cast while the meeting was hidden weren't blooped (the
+            // hud was inactive), so bloop them now that it's visible and laid out, at the correct positions.
+            try { MeetingHud_Update.ScanAndBloopVotes(MeetingHud.Instance); } catch { }
+
+            // Re-lock the camera and hide the gameplay HUD, mirroring a real meeting. We deliberately do NOT
+            // touch the Map / Match Info buttons: this fork force-keeps them enabled during meetings
+            // (HudManager_SetMapAndInfoButtonsEnabled), so leave them to that patch.
+            var cam = Camera.main;
+            if (cam != null)
+            {
+                var follower = cam.GetComponent<FollowerCamera>();
+                if (follower != null) follower.Locked = true;
+            }
+            if (DestroyableSingleton<HudManager>.Instance != null)
+            {
+                DestroyableSingleton<HudManager>.Instance.SetHudActive(false);
+            }
+        }
+
+        CheatToggles.openMeeting = false;
     }
 
     public static void SkipMeetingCheat()

@@ -25,13 +25,24 @@ namespace HydraMenu.anticheat.rpc
 
 			// In the lobby ShipStatus is null, so lobby chat passes. During a meeting MeetingHud is present,
 			// so meeting chat passes. Everything else is active gameplay, where a living player cannot chat.
-			if(ShipStatus.Instance != null && MeetingHud.Instance == null)
+			// Exception: the Malum menu's "Close Meeting" can HIDE a live meeting locally (MeetingHud.Instance
+			// is nulled while the netobject stays alive), which would make legit meeting chat look like it
+			// arrived outside a meeting. It publishes HydralumMeetingHidden while that's the case, so honour it
+			// here and don't flag - otherwise using Close Meeting would false-flag everyone who chats.
+			if(ShipStatus.Instance != null && MeetingHud.Instance == null && !MeetingHiddenByMenu())
 			{
 				Anticheat.Flag(player, $"{player.Data.PlayerName} sent a chat message outside of a meeting.");
 				return false;
 			}
 
 			return true;
+		}
+
+		// True when the Malum menu has a live meeting hidden via Close Meeting (shared cross-plugin flag).
+		private static bool MeetingHiddenByMenu()
+		{
+			try { return AppDomain.CurrentDomain.GetData("HydralumMeetingHidden") is bool b && b; }
+			catch { return false; }
 		}
 
 		public override RpcCalls GetId()

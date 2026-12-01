@@ -120,11 +120,7 @@ public static class VotekickHandler
 					return;
 				}
 
-				ClientData client = AmongUsClient.Instance.GetClient(srcClient);
-				string srcName = (client != null && !string.IsNullOrEmpty(client.PlayerName)) ? client.PlayerName : $"Client {srcClient}";
-				ClientData client2 = AmongUsClient.Instance.GetClient(clientId);
-				string tgtName = (client2 != null && !string.IsNullOrEmpty(client2.PlayerName)) ? client2.PlayerName : $"Client {clientId}";
-				ShowInfo(srcName, tgtName);
+				ShowInfo(ResolveClientName(srcClient), ResolveClientName(clientId));
 			}
 			catch { }
 			finally
@@ -571,6 +567,31 @@ public static class VotekickHandler
 		SelectedTargetId = -1;
 		VotekickRejoinStatus = "";
 		try { HudManager.Instance?.Notifier?.AddDisconnectMessage("Vote tracking reset."); } catch { }
+	}
+
+	// Resolves a client id to a display name. The player object (NetworkedPlayerInfo) is the reliable source -
+	// a client's ClientData.PlayerName can be empty/stale, which is what made a vote target show as
+	// "Client <id>" instead of their name. Falls back to ClientData, then "Client <id>".
+	private static string ResolveClientName(int clientId)
+	{
+		try
+		{
+			var data = Utils.GetPlayerDataFromClientId(clientId);
+			if (data != null)
+			{
+				string n = (data.DefaultOutfit != null && !string.IsNullOrEmpty(data.DefaultOutfit.PlayerName))
+					? data.DefaultOutfit.PlayerName : data.PlayerName;
+				if (!string.IsNullOrEmpty(n)) return n;
+			}
+		}
+		catch { }
+		try
+		{
+			var cd = AmongUsClient.Instance != null ? AmongUsClient.Instance.GetClient(clientId) : null;
+			if (cd != null && !string.IsNullOrEmpty(cd.PlayerName)) return cd.PlayerName;
+		}
+		catch { }
+		return $"Client {clientId}";
 	}
 
 	private static void ShowInfo(string src, string tgt)

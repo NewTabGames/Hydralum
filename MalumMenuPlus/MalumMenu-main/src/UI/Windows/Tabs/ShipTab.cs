@@ -62,6 +62,10 @@ public class ShipTab : ITab
 
         CheatToggles.closeMeeting = GUILayout.Toggle(CheatToggles.closeMeeting, " Close Meeting");
 
+        CheatToggles.openMeeting = GUILayout.Toggle(CheatToggles.openMeeting, " Open Meeting");
+
+        GUILayout.Label("Reopens a meeting you closed.", GUIStylePreset.Hint);
+
         CheatToggles.autoReportBodies = GUILayout.Toggle(CheatToggles.autoReportBodies, " Auto-Report Dead Bodies");
 
         CheatToggles.autoOpenDoorsOnUse = GUILayout.Toggle(CheatToggles.autoOpenDoorsOnUse, " Auto-Open Doors On Use");
@@ -71,8 +75,64 @@ public class ShipTab : ITab
     {
         GUILayout.Label("Sabotage", GUIStylePreset.TabSubtitle);
 
-        // The sabotage options now live in their own pop-up window (SabotageUI), like the Doors menu.
-        CheatToggles.showSabotageMenu = GUILayout.Toggle(CheatToggles.showSabotageMenu, " Show Sabotage Menu");
+        CheatToggles.reactorSab = GUILayout.Toggle(CheatToggles.reactorSab, " Reactor");
+
+        CheatToggles.oxygenSab = GUILayout.Toggle(CheatToggles.oxygenSab, " Oxygen");
+
+        CheatToggles.elecSab = GUILayout.Toggle(CheatToggles.elecSab, " Lights");
+
+        CheatToggles.unfixableLights = GUILayout.Toggle(CheatToggles.unfixableLights, " Unfixable Lights");
+
+        CheatToggles.autoMovingSwitches = GUILayout.Toggle(CheatToggles.autoMovingSwitches, " Disable Lights (Moving Switches)");
+
+        var newCommsSab = GUILayout.Toggle(CheatToggles.commsSab, " Comms");
+        if (newCommsSab && !CheatToggles.commsSab) CheatToggles.unfixableComms = false; // mutually exclusive with Unfixable Comms
+        CheatToggles.commsSab = newCommsSab;
+
+        var newUnfixComms = GUILayout.Toggle(CheatToggles.unfixableComms, " Unfixable Comms");
+        if (newUnfixComms && !CheatToggles.unfixableComms) CheatToggles.commsSab = false; // mutually exclusive with the Comms sabotage
+        CheatToggles.unfixableComms = newUnfixComms;
+
+        CheatToggles.mushSab = GUILayout.Toggle(CheatToggles.mushSab, " Mushroom Mixup");
+
+        CheatToggles.mushSpore = GUILayout.Toggle(CheatToggles.mushSpore, " Trigger Spores");
+
+        CheatToggles.showDoorsMenu = GUILayout.Toggle(CheatToggles.showDoorsMenu, " Show Doors Menu");
+
+        CheatToggles.sabotageMap = GUILayout.Toggle(CheatToggles.sabotageMap, " Open Sabotage Map");
+
+        GUILayout.Space(8);
+
+        CheatToggles.disableSabotage = GUILayout.Toggle(CheatToggles.disableSabotage, " Disable Sabotage");
+
+        CheatToggles.autoFixCriticalSab = GUILayout.Toggle(CheatToggles.autoFixCriticalSab, " Auto-Fix Reactor/O2 (Last 3s)");
+
+        // Host-only, server-side custom countdown for Reactor / Oxygen (host-authoritative; hidden otherwise).
+        if (Utils.isHost)
+        {
+            CheatToggles.customSabTimer = GUILayout.Toggle(CheatToggles.customSabTimer, " Custom Sabotage Timer");
+            if (CheatToggles.customSabTimer)
+            {
+                GUILayout.Label($"Timer: {CheatToggles.customSabTimerSeconds:0}s", GUIStylePreset.Hint);
+                CheatToggles.customSabTimerSeconds = Mathf.Round(
+                    GUILayout.HorizontalSlider(CheatToggles.customSabTimerSeconds, 5f, 999f));
+            }
+        }
+        else
+        {
+            CheatToggles.customSabTimer = false;
+        }
+
+        if (GUILayout.Button("Sabotage All", GUIStylePreset.NormalButton))
+            CheatToggles.sabotageAll = true;
+
+        if (GUILayout.Button("Random Sabotage", GUIStylePreset.NormalButton))
+            CheatToggles.randomSabotage = true;
+
+        if (GUILayout.Button("Fix Sabotages", GUIStylePreset.NormalButton))
+            CheatToggles.fixSabotage = true;
+
+        CheatToggles.sabotageAllDoors = GUILayout.Toggle(CheatToggles.sabotageAllDoors, " Sabotage All: Pin Doors");
     }
 
     private void DrawVents()

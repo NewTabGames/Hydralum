@@ -162,6 +162,7 @@ public struct CheatToggles
 
     // Ship
     public static bool closeMeeting;
+    public static bool openMeeting;
     public static bool autoOpenDoorsOnUse;
     public static bool unfixableLights;
     public static bool callMeeting;
@@ -177,7 +178,6 @@ public struct CheatToggles
     public static bool oxygenSab;
     public static bool mushSab;
     public static bool mushSpore;
-    public static bool showSabotageMenu;
     public static bool showDoorsMenu;
     public static bool openAllDoors;
     public static bool closeAllDoors;
@@ -366,7 +366,6 @@ public struct CheatToggles
     {
         { "Console", 1f },
         { "RPCConsole", 1f },
-        { "Sabotage", 1f },
         { "Doors", 1f },
         { "Tasks", 1f },
         { "Protect", 1f },

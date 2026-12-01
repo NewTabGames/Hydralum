@@ -56,3 +56,15 @@ public static class ExileController_BeginForGameplay
         catch { }
     }
 }
+
+[HarmonyPatch(typeof(ExileController), nameof(ExileController.WrapUp))]
+public static class ExileController_WrapUp
+{
+    // The exile cutscene finishing means the meeting is fully resolved. Clear the Open Meeting state so it
+    // can't restore a meeting that's already over. This covers the case where the user hid the hud via Close
+    // Meeting and never reopened it, so the hud was never destroyed and MeetingHud.OnDestroy didn't fire.
+    public static void Postfix()
+    {
+        MalumCheats.NotifyMeetingEnded();
+    }
+}
