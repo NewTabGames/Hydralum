@@ -1,6 +1,5 @@
 using HarmonyLib;
 using System.Linq;
-using Sentry.Internal.Extensions;
 using UnityEngine;
 using UnityEngine.Audio;
 
@@ -122,7 +121,7 @@ public static class SpiritGuideRole_FindClosestTarget
         if (sorted == null) { __result = null; return false; }
 
         var local = PlayerControl.LocalPlayer;
-        var playerList = sorted.Where(player => !player.IsNull() && player.Data != null && !player.Data.IsDead
+        var playerList = sorted.Where(player => player != null && player.Data != null && !player.Data.IsDead
             && (local == null || player != local) && player.Collider != null && player.Collider.enabled).ToList();
 
         __result = playerList.Count > 0 ? playerList[0] : null;
@@ -168,7 +167,7 @@ public static class ImpostorRole_FindClosestTarget
         var sorted = Utils.GetPlayersSortedByDistance();
         if (sorted == null) { __result = null; return false; }
 
-        var playerList = sorted.Where(player => !player.IsNull() && player.Data != null && __instance.IsValidTarget(player.Data) && player.Collider != null && player.Collider.enabled).ToList();
+        var playerList = sorted.Where(player => player != null && player.Data != null && __instance.IsValidTarget(player.Data) && player.Collider != null && player.Collider.enabled).ToList();
 
         __result = playerList.Count > 0 ? playerList[0] : null;
 
@@ -187,7 +186,7 @@ public static class DetectiveRole_FindClosestTarget
         var sorted = Utils.GetPlayersSortedByDistance();
         if (sorted == null) { __result = null; return false; }
 
-        var playerList = sorted.Where(player => !player.IsNull() && player.Data != null && __instance.IsValidTarget(player.Data) && player.Collider != null && player.Collider.enabled).ToList();
+        var playerList = sorted.Where(player => player != null && player.Data != null && __instance.IsValidTarget(player.Data) && player.Collider != null && player.Collider.enabled).ToList();
 
         __result = playerList.Count > 0 ? playerList[0] : null;
 
@@ -206,7 +205,7 @@ public static class TrackerRole_FindClosestTarget
         var sorted = Utils.GetPlayersSortedByDistance();
         if (sorted == null) { __result = null; return false; }
 
-        var playerList = sorted.Where(player => !player.IsNull() && player.Data != null && __instance.IsValidTarget(player.Data) && player.Collider != null && player.Collider.enabled).ToList();
+        var playerList = sorted.Where(player => player != null && player.Data != null && __instance.IsValidTarget(player.Data) && player.Collider != null && player.Collider.enabled).ToList();
 
         __result = playerList.Count > 0 ? playerList[0] : null;
 
@@ -242,6 +241,51 @@ public static class GuardianAngelRole_FixedUpdate_NoCooldown
         }
         catch { }
     }
+
+    // True when No Protect Cooldown is on and the GA's current target still has a shield up.
+    //
+    // Why this matters: every protect starts its OWN expiry timer on the target (TurnOnProtection runs a
+    // Wait(ProtectionDuration) -> RemoveProtection coroutine on every client, host included), and nothing
+    // cancels an earlier timer when a new protect lands. Vanilla never hits this because the protect
+    // cooldown is longer than the shield, but with no cooldown, re-protecting a shielded player leaves the
+    // OLD timer pending - it fires later and strips the NEW shield early on the host, so the impostor's
+    // kill goes through even though the button "worked". Only re-shielding once the current shield is gone
+    // avoids stacking those stale timers. (Not a host check: the host's CheckProtect doesn't validate the
+    // cooldown at all, so this works as a non-host.)
+    public static bool TargetStillShielded(GuardianAngelRole ga)
+    {
+        if (!CheatToggles.gaNoCooldown || ga == null) return false;
+        var target = ga.currentTarget;
+        return target != null && target.protectedByGuardianId != -1;
+    }
+}
+
+[HarmonyPatch(typeof(GuardianAngelRole), nameof(GuardianAngelRole.UseAbility))]
+public static class GuardianAngelRole_UseAbility_NoStacking
+{
+    public static bool Prefix(GuardianAngelRole __instance)
+    {
+        try { return !GuardianAngelRole_FixedUpdate_NoCooldown.TargetStillShielded(__instance); }
+        catch { return true; }
+    }
+}
+
+[HarmonyPatch(typeof(GuardianAngelRole), nameof(GuardianAngelRole.SetPlayerTarget))]
+public static class GuardianAngelRole_SetPlayerTarget_NoStacking
+{
+    // Grey the protect button out while the target is still shielded, so it's clear why pressing does nothing.
+    public static void Postfix(GuardianAngelRole __instance)
+    {
+        try
+        {
+            if (__instance == null || __instance.Player == null || !__instance.Player.AmOwner) return;
+            if (!GuardianAngelRole_FixedUpdate_NoCooldown.TargetStillShielded(__instance)) return;
+
+            var hud = HudManager.Instance;
+            if (hud != null && hud.AbilityButton != null) ((ActionButton)hud.AbilityButton).SetDisabled();
+        }
+        catch { }
+    }
 }
 
 [HarmonyPatch(typeof(GuardianAngelRole), nameof(GuardianAngelRole.FindClosestTarget))]
@@ -253,7 +297,7 @@ public static class GuardianAngelRole_FindClosestTarget
     //   Ignore Impostors: skip impostor-role players when picking who to protect.
     // (GuardianAngelRole has no IsValidTarget of its own, so we validate targets ourselves: living,
     // not the local player, with an active collider.)
-    public static bool Prefix(ref PlayerControl __result)
+    public static bool Prefix(GuardianAngelRole __instance, ref PlayerControl __result)
     {
         if (!CheatToggles.gaInfiniteRange && !CheatToggles.gaIgnoreImpostors) return true;
 
@@ -261,10 +305,20 @@ public static class GuardianAngelRole_FindClosestTarget
         if (sorted == null) { __result = null; return false; }
 
         var local = PlayerControl.LocalPlayer;
+
+        // Ignore Impostors on its own must keep the role's normal reach - only Infinite Protection Range
+        // removes the distance limit.
+        float maxDistance = float.MaxValue;
+        if (!CheatToggles.gaInfiniteRange && __instance != null && local != null)
+        {
+            try { maxDistance = __instance.GetAbilityDistance(); } catch { }
+        }
+
         var playerList = sorted.Where(player =>
-            !player.IsNull() && player.Data != null && !player.Data.IsDead &&
+            player != null && player.Data != null && !player.Data.IsDead &&
             (local == null || player != local) &&
             player.Collider != null && player.Collider.enabled &&
+            (maxDistance == float.MaxValue || Utils.GetDistanceBetween(local, player) <= maxDistance) &&
             (!CheatToggles.gaIgnoreImpostors || player.Data.Role == null || !player.Data.Role.IsImpostor)).ToList();
 
         __result = playerList.Count > 0 ? playerList[0] : null;

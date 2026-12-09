@@ -33,7 +33,8 @@ public class MenuUI : MonoBehaviour
     // Corner radius (unscaled points) for the backdrop - picked to sit just inside the window chrome's own
     // rounded corners so the dark fill never pokes out past them as a square.
     private const int MenuPanelCornerRadius = 12;
-    private static GUIStyle MenuPanelStyle
+    // Also drawn behind every pop-up window (and offered to the scripting console) for the same reason.
+    public static GUIStyle MenuPanelStyle
     {
         get
         {
@@ -97,6 +98,7 @@ public class MenuUI : MonoBehaviour
         _tabs.Add(new PlayersTab());
         _tabs.Add(new OutfitsTab());
         _tabs.Add(new ConsoleTab());
+        _tabs.Add(new ScriptingTab()); // hidden unless the HydralumScripting.dll add-on is installed
         _tabs.Add(new HostOnlyTab());
         _tabs.Add(new VotekickTab());
         _tabs.Add(new ConfigTab());
@@ -115,12 +117,16 @@ public class MenuUI : MonoBehaviour
 
     public void InitStyles()
     {
-        GUI.skin.toggle.fontSize = GUI.skin.button.fontSize = GUI.skin.label.fontSize = GUIStylePreset.BaseSkinFont;
+        GUIStylePreset.UseMenuSkin();
         GUIStylePreset.ApplyFontScale(1f);
     }
 
     private void Update()
     {
+        // Show/hide the HydralumScripting add-on's console window (no-op without the add-on). First, so an error
+        // in anything below can't stop the console's "still shown" heartbeat and make it flicker away.
+        ScriptingAddon.Sync();
+
         FpsUnlocker.Apply();
 
         // Remember we've been in a lobby/game this session. The MainMenu scene-load handler reads this so
@@ -139,7 +145,20 @@ public class MenuUI : MonoBehaviour
         // Spam Report Bodies forces a meeting on an interval while hosting
         MalumHost.ReportBodySpam();
 
-        if (Input.GetKeyDown(Utils.StringToKeycode(MalumMenu.menuKeybind.Value)))
+        // While a keybind button (Keybind Settings, or either menu's Menu Keybind) is waiting for a key, the
+        // press is recorded there instead of toggling a menu.
+        ConfigTab.CaptureWatchdog();
+        if (KeybindsUI.IsCapturing || AnyMenuKeyCapture || Time.realtimeSinceStartup < ConfigTab.IgnoreMenuKeyUntil)
+        {
+            // nothing: KeybindsUI's OnGUI consumes this press
+        }
+        else if (Input.GetKeyDown(Utils.StringToKeycode(MalumMenu.menuKeybind.Value)) && DualMenuEnabled)
+        {
+            // Dual Menu: the Malum key only ever toggles Malum and leaves Hydra alone (Hydra's key does the same).
+            isGUIActive = !isGUIActive;
+            if (isGUIActive) PlaceWindowAtMouseIfEnabled();
+        }
+        else if (Input.GetKeyDown(Utils.StringToKeycode(MalumMenu.menuKeybind.Value)))
         {
             bool hydraOpen = IsHydraOpen();
             if (isGUIActive || hydraOpen)
@@ -157,14 +176,7 @@ public class MenuUI : MonoBehaviour
                 else
                 {
                     isGUIActive = true;
-
-                    if (MalumMenu.menuOpenOnMouse.Value)
-                    {
-                        Vector2 mousePosition = Input.mousePosition;
-                        float x = Mathf.Clamp(mousePosition.x, 0, Mathf.Max(0, Screen.width - _windowRect.width));
-                        float y = Mathf.Clamp(Screen.height - mousePosition.y, 0, Mathf.Max(0, Screen.height - _windowRect.height));
-                        _windowRect.position = new Vector2(x, y);
-                    }
+                    PlaceWindowAtMouseIfEnabled();
                 }
             }
         }
@@ -292,6 +304,7 @@ public class MenuUI : MonoBehaviour
 
     public void OnGUI()
     {
+        GUIStylePreset.UseMenuSkin();
         PresenceTracker.RenderLockoutModalGUI();
         if (PresenceTracker.IsOutdated || (System.AppDomain.CurrentDomain.GetData("HydralumOutdated") is bool b && b))
         {
@@ -450,6 +463,10 @@ public class MenuUI : MonoBehaviour
         GUI.color = previousColor;
     }
 
+    // Stuff tab: only with Show "Stuff" Tab. Scripting tab: only when the HydralumScripting.dll add-on is present.
+    private static bool IsTabHidden(ITab tab) =>
+        (tab is PhysicsTab && !CheatToggles.showStuffTab) || (tab is ScriptingTab && !ScriptingAddon.Available);
+
     public void WindowFunction(int windowID)
     {
         GUILayout.BeginHorizontal();
@@ -461,7 +478,7 @@ public class MenuUI : MonoBehaviour
         _tabScroll = GUILayout.BeginScrollView(_tabScroll, false, false, GUIStyle.none, GUI.skin.verticalScrollbar, GUILayout.ExpandHeight(true));
         for (var i = 0; i < _tabs.Count; i++)
         {
-            if (_tabs[i] is PhysicsTab && !CheatToggles.showStuffTab)
+            if (IsTabHidden(_tabs[i]))
             {
                 if (_selectedTab == i) _selectedTab = 0;
                 continue;
@@ -497,7 +514,7 @@ public class MenuUI : MonoBehaviour
         // Tab-specific content
         if (_selectedTab >= 0 && _selectedTab < _tabs.Count)
         {
-            if (_tabs[_selectedTab] is PhysicsTab && !CheatToggles.showStuffTab)
+            if (IsTabHidden(_tabs[_selectedTab]))
             {
                 _selectedTab = 0;
             }
@@ -545,6 +562,7 @@ public class MenuUI : MonoBehaviour
     private static bool _hydraReflectionCached = false;
     private static System.Reflection.FieldInfo _cachedHydraMainUIInstanceField = null;
     private static System.Reflection.MethodInfo _cachedHydraSetTabMethod = null;
+    private static System.Reflection.MethodInfo _cachedHydraPlaceAtMouseMethod = null;
 
     // Keybind "actions": names here run a method instead of flipping a CheatToggles bool (see
     // KeybindListener). The matching bool fields in CheatToggles exist only so these can be bound and saved.
@@ -576,6 +594,7 @@ public class MenuUI : MonoBehaviour
                 _cachedHydraPosField = _cachedHydraUIType.GetField("windowPosition", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
                 _cachedHydraSizeProp = _cachedHydraUIType.GetProperty("WindowSize", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
                 _cachedHydraSetTabMethod = _cachedHydraUIType.GetMethod("SetActiveTabByName", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                _cachedHydraPlaceAtMouseMethod = _cachedHydraUIType.GetMethod("PlaceAtMouseIfEnabled", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
                 _hydraReflectionCached = true;
                 break;
             }
@@ -602,8 +621,22 @@ public class MenuUI : MonoBehaviour
         return false;
     }
 
+    private static bool HydraAvailable()
+    {
+        try { return GetHydraUIType() != null && _hydraReflectionCached && _cachedHydraVisField != null; }
+        catch { return false; }
+    }
+
     public static void SwitchToHydra()
     {
+        // Only change Malum's state once we know Hydra can actually open; otherwise Delete would keep trying to
+        // reopen a Hydra that isn't there and Malum could never be reopened.
+        if (!HydraAvailable())
+        {
+            Utils.ShowPopup("\nHydraMenu DLL is not loaded in game");
+            return;
+        }
+
         lastOpenedWasHydra = true;
         isGUIActive = false;
         try
@@ -632,27 +665,22 @@ public class MenuUI : MonoBehaviour
 
     public static void OpenHydraOnKeybind()
     {
+        // Only change Malum's state once we know Hydra can actually open; otherwise Delete would keep trying to
+        // reopen a Hydra that isn't there and Malum could never be reopened.
+        if (!HydraAvailable())
+        {
+            Utils.ShowPopup("\nHydraMenu DLL is not loaded in game");
+            return;
+        }
+
         lastOpenedWasHydra = true;
         isGUIActive = false;
         try
         {
             if (GetHydraUIType() != null && _hydraReflectionCached)
             {
-                if (MalumMenu.menuOpenOnMouse.Value)
-                {
-                    if (_cachedHydraPosField != null)
-                    {
-                        Vector2 mousePosition = Input.mousePosition;
-                        Vector2 windowSize = new Vector2(500f, 470f);
-                        if (_cachedHydraSizeProp != null)
-                        {
-                            windowSize = (Vector2)_cachedHydraSizeProp.GetValue(null, null);
-                        }
-                        float x = Mathf.Clamp(mousePosition.x, 0, Mathf.Max(0, Screen.width - windowSize.x));
-                        float y = Mathf.Clamp(Screen.height - mousePosition.y, 0, Mathf.Max(0, Screen.height - windowSize.y));
-                        _cachedHydraPosField.SetValue(null, new Vector2(x, y));
-                    }
-                }
+                // Hydra has its own Open on Cursor setting (Hydra > Config); let it place itself.
+                _cachedHydraPlaceAtMouseMethod?.Invoke(null, null);
 
                 if (_cachedHydraVisField != null)
                 {
@@ -668,6 +696,70 @@ public class MenuUI : MonoBehaviour
         {
             MalumMenu.Log?.LogError($"Error opening Hydra: {ex}");
         }
+    }
+
+    // Dual Menu (Config > Menu): both menus may be open at once. Shared with HydraMenu through AppDomain data so
+    // Hydra's key handler can read it without a reference to this DLL.
+    public const string DualMenuDataKey = "HydralumDualMenu";
+    public static bool DualMenuEnabled => MalumMenu.dualMenu != null && MalumMenu.dualMenu.Value;
+
+    public static void PublishDualMenu()
+    {
+        try { System.AppDomain.CurrentDomain.SetData(DualMenuDataKey, DualMenuEnabled); } catch { }
+    }
+
+    // Menu keys are shared the same way so each menu can show the other's key and refuse to take it:
+    // Malum publishes its key, Hydra publishes its own (HydraMenu > Config > Menu Keybind).
+    public const string MalumKeyDataKey = "HydralumMalumKey";
+    public const string HydraKeyDataKey = "HydralumHydraKey";
+    // Set while either menu's keybind button is waiting for a key; both menus ignore their keys meanwhile.
+    public const string MalumKeyCaptureDataKey = "HydralumMalumKeyCapture";
+    public const string HydraKeyCaptureDataKey = "HydralumHydraKeyCapture";
+
+    public static void PublishMenuKey()
+    {
+        string key = string.IsNullOrEmpty(MalumMenu.menuKeybind?.Value) ? "Delete" : MalumMenu.menuKeybind.Value;
+        try { System.AppDomain.CurrentDomain.SetData(MalumKeyDataKey, key); } catch { }
+    }
+
+    public static string HydraKeyName
+    {
+        get
+        {
+            try { return System.AppDomain.CurrentDomain.GetData(HydraKeyDataKey) is string s && s.Length > 0 ? s : "Insert"; }
+            catch { return "Insert"; }
+        }
+    }
+
+    public static void SetMenuKeyCapture(string dataKey, bool on)
+    {
+        try { System.AppDomain.CurrentDomain.SetData(dataKey, on); } catch { }
+    }
+
+    private static bool DataFlag(string dataKey)
+    {
+        try { return System.AppDomain.CurrentDomain.GetData(dataKey) is bool b && b; }
+        catch { return false; }
+    }
+
+    // Set by the optional HydralumScripting add-on while you type in its code editor.
+    public const string TextInputDataKey = "HydralumTextInputActive";
+    public static bool TextInputActive => DataFlag(TextInputDataKey);
+
+    // True while a keybind button waits for a key, or while you type in the scripting editor: menu keys and
+    // keybinds stay quiet so the key press goes where you're typing.
+    public static bool AnyMenuKeyCapture => MenuKeyCaptureActive || TextInputActive;
+
+    // Only the keybind buttons (Malum's or Hydra's menu key) waiting for a key, not typing in the editor.
+    public static bool MenuKeyCaptureActive => DataFlag(MalumKeyCaptureDataKey) || DataFlag(HydraKeyCaptureDataKey);
+
+    private static void PlaceWindowAtMouseIfEnabled()
+    {
+        if (!MalumMenu.menuOpenOnMouse.Value) return;
+        Vector2 mousePosition = Input.mousePosition;
+        float x = Mathf.Clamp(mousePosition.x, 0, Mathf.Max(0, Screen.width - _windowRect.width));
+        float y = Mathf.Clamp(Screen.height - mousePosition.y, 0, Mathf.Max(0, Screen.height - _windowRect.height));
+        _windowRect.position = new Vector2(x, y);
     }
 
     // "Switch Menu" hotkey: swap between whichever menu is open. Malum open -> Hydra; Hydra open -> Malum;
@@ -699,8 +791,16 @@ public class MenuUI : MonoBehaviour
     // tab. If Hydra is already open it just changes the tab.
     public static void OpenHydraTab(string tabName)
     {
+        // Only change Malum's state once we know Hydra can actually open; otherwise Delete would keep trying to
+        // reopen a Hydra that isn't there and Malum could never be reopened.
+        if (!HydraAvailable())
+        {
+            Utils.ShowPopup("\nHydraMenu DLL is not loaded in game");
+            return;
+        }
+
         lastOpenedWasHydra = true;
-        isGUIActive = false; // close Malum if it was the one open
+        if (!DualMenuEnabled) isGUIActive = false; // close Malum if it was the one open (kept open in Dual Menu)
         try
         {
             if (GetHydraUIType() != null && _hydraReflectionCached)

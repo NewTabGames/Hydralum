@@ -162,6 +162,44 @@ public static class GUIStylePreset
     public const int BaseTabSubtitleFont = 16;
     public const int BaseNormalFont = 13;
 
+    // Malum's private copy of the IMGUI skin. GUI.skin is one global object shared with HydraMenu, and
+    // GUI.Window lays windows out after their function returns, in focus order - so if both menus resize
+    // the shared skin's fonts, each menu's text changes size depending on which window is selected.
+    // With its own copy, Malum never touches the global skin. GUI.skin resets to the default at the start of
+    // every OnGUI, so each Malum OnGUI calls this before drawing; GUI.Window keeps the skin it was called with.
+    private static GUISkin _menuSkin;
+    private static bool _menuSkinFailed;
+
+    public static void UseMenuSkin()
+    {
+        if (_menuSkin == null && !_menuSkinFailed)
+        {
+            try
+            {
+                // Non-generic Instantiate: the generic Instantiate<GUISkin> may not exist in the IL2CPP build.
+                _menuSkin = Object.Instantiate((Object)GUI.skin).TryCast<GUISkin>();
+                if (_menuSkin == null) throw new System.Exception("skin copy was null");
+                _menuSkin.hideFlags = HideFlags.HideAndDontSave;
+                _menuSkin.label.fontSize = _menuSkin.button.fontSize = _menuSkin.toggle.fontSize = BaseSkinFont;
+            }
+            catch (System.Exception ex)
+            {
+                _menuSkinFailed = true;
+                _menuSkin = null;
+                MalumMenu.Log?.LogWarning($"Could not copy the GUI skin, falling back to the shared one: {ex.Message}");
+            }
+        }
+
+        if (_menuSkin != null)
+        {
+            GUI.skin = _menuSkin;
+        }
+        else
+        {
+            GUI.skin.toggle.fontSize = GUI.skin.button.fontSize = GUI.skin.label.fontSize = BaseSkinFont;
+        }
+    }
+
     // Rescales the cached tab styles' font sizes (driven each frame from MenuUI.InitStyles)
     public static void ApplyFontScale(float scale)
     {

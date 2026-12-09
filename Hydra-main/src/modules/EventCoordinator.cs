@@ -13,6 +13,7 @@ namespace HydraMenu.modules
 		// Game Events
 		public static event Action OnGameStart;
 		public static event Action OnGameLoad;
+		public static event Action<EndGameResult> OnGameEnd;
 		public static event Action OnDisconnect;
 
 		public static event Action OnMeetingEnd;
@@ -47,7 +48,7 @@ namespace HydraMenu.modules
 		public static event Action OnHudOverrideSabotage;
 		public static event Action OnHudOverrideRepair;
 
-		private static readonly HashSet<Il2CppSystem.Type> ShipNetObjects = [Il2CppType.From(typeof(ShipStatus)), Il2CppType.From(typeof(SkeldShipStatus)), Il2CppType.From(typeof(MiraShipStatus)), Il2CppType.From(typeof(PolusShipStatus)), Il2CppType.From(typeof(AirshipStatus)), Il2CppType.From(typeof(FungleShipStatus))];
+		public static readonly HashSet<Il2CppSystem.Type> ShipNetObjects = [Il2CppType.From(typeof(ShipStatus)), Il2CppType.From(typeof(SkeldShipStatus)), Il2CppType.From(typeof(MiraShipStatus)), Il2CppType.From(typeof(PolusShipStatus)), Il2CppType.From(typeof(AirshipStatus)), Il2CppType.From(typeof(FungleShipStatus))];
 
 		[HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.CoStartGame))]
 		class GameStart
@@ -65,6 +66,22 @@ namespace HydraMenu.modules
 			static void Prefix()
 			{
 				PublishEvent(OnGameLoad);
+			}
+		}
+
+		[HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnGameEnd))]
+		class GameEnd
+		{
+			static void Postfix(EndGameResult endGameResult)
+			{
+				// A normal match-end returns everyone to the lobby WITHOUT a disconnect, so the ship/lobby
+				// net-object queues (filled by NetObjectAdd) still hold the finished round's now-destroyed
+				// objects. Clear them here - exactly like the Disconnect patch does - so Despawn Map/Lobby
+				// never dequeues a stale Il2Cpp reference in the next round.
+				HostSection.lobbyList.Clear();
+				HostSection.shipList.Clear();
+
+				PublishEvent(OnGameEnd, endGameResult);
 			}
 		}
 

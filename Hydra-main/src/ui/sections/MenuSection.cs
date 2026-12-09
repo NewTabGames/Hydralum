@@ -47,10 +47,86 @@ namespace HydraMenu.ui.sections
 			}
 		}
 
+		// ---- Menu Keybind (Hydra's own menu key; only used in Dual Menu, see MainUI.Update) ----
+		private static bool listeningForMenuKey = false;
+		private static int listenDrawnFrame;
+		private static string menuKeyError;
+		private static float menuKeyErrorUntil;
+
+		// Read by MainUI.Update: Hydra's key does nothing while waiting for a key, and for a moment after one is
+		// recorded (so the press that set the key doesn't also toggle the menu).
+		public static bool IsCapturingMenuKey => listeningForMenuKey;
+		public static float IgnoreMenuKeyUntil;
+
+		private static void SetListening(bool on)
+		{
+			listeningForMenuKey = on;
+			if(on) listenDrawnFrame = Time.frameCount;
+			MainUI.SetHydraKeyCapture(on);
+		}
+
+		// Called every frame from MainUI.Update: if the Config tab stopped drawing (menu closed or tab changed)
+		// while waiting for a key, stop waiting - otherwise both menus' keys would stay blocked.
+		public static void CaptureWatchdog()
+		{
+			if(listeningForMenuKey && Time.frameCount - listenDrawnFrame > 3) SetListening(false);
+		}
+
+		private void RenderMenuKeybind()
+		{
+			GUILayout.Label("Menu Keybind:");
+			string btnText = listeningForMenuKey
+				? "<color=yellow>Press any key... (Esc to cancel)</color>"
+				: $"Key: <b>{Hydra.mainUI.menuKey}</b>";
+			if(GUILayout.Button(btnText)) SetListening(!listeningForMenuKey);
+
+			if(listeningForMenuKey)
+			{
+				listenDrawnFrame = Time.frameCount;
+				var e = Event.current;
+				if(e != null && e.isKey && e.type == EventType.KeyDown && e.keyCode != KeyCode.None)
+				{
+					string malumKey = MainUI.MalumKeyName();
+					if(e.keyCode == KeyCode.Escape)
+					{
+						SetListening(false);
+					}
+					else if(malumKey != null && string.Equals(e.keyCode.ToString(), malumKey, StringComparison.OrdinalIgnoreCase))
+					{
+						// Both menus on one key would toggle together in Dual Menu - keep them apart.
+						menuKeyError = $"{e.keyCode} is MalumMenu's key - pick another";
+						menuKeyErrorUntil = Time.realtimeSinceStartup + 4f;
+						SetListening(false);
+					}
+					else
+					{
+						Hydra.mainUI.menuKey = e.keyCode;
+						MainUI.PublishMenuKey(e.keyCode);
+						IgnoreMenuKeyUntil = Time.realtimeSinceStartup + 0.4f;
+						SetListening(false);
+					}
+					e.Use();
+				}
+			}
+
+			if(!string.IsNullOrEmpty(menuKeyError) && Time.realtimeSinceStartup < menuKeyErrorUntil)
+				GUILayout.Label($"<color=#ff6666>{menuKeyError}</color>");
+
+			GUILayout.Label("<color=#9A9A9A>The menu keybind is for Dual Mode in MalumMenu > Config. Press Save to keep it.</color>");
+		}
+
 		public override void Render()
 		{
 			// GUILayout.Label($"Texture 2D memory usage: {Texture2D.currentTextureMemory}");
 			Hydra.notifications.disableNotifications = GUILayout.Toggle(Hydra.notifications.disableNotifications, "Disable Notifications");
+			MainUI.openOnCursor = GUILayout.Toggle(MainUI.openOnCursor, "Open on Cursor");
+
+			RenderMenuKeybind();
+
+			GUILayout.BeginHorizontal();
+			Hydra.mainUI.showAntiBotTab = GUILayout.Toggle(Hydra.mainUI.showAntiBotTab, "Enable Anti-Bot Tab", GUILayout.ExpandWidth(false));
+			GUILayout.Label("<color=#9A9A9A>(bots are no longer a problem)</color>");
+			GUILayout.EndHorizontal();
 
 			if(GUILayout.Button("Eject"))
 			{

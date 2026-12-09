@@ -157,14 +157,7 @@ public class PlayersTab : ITab
 
             if (teleportClicked && canTeleport)
             {
-                if (DevFirewall.ShouldBlockOutboundAction(player))
-                {
-                    // Blocked
-                }
-                else
-                {
-                    MalumTeleport.TeleportTo(player.GetTruePosition());
-                }
+                MalumTeleport.TeleportTo(player.GetTruePosition());
             }
 
             // Copy this player's outfit onto yourself (client-side cosmetic RPCs).
@@ -175,14 +168,7 @@ public class PlayersTab : ITab
 
             if (copyClicked && canCopy)
             {
-                if (DevFirewall.ShouldBlockOutboundAction(player))
-                {
-                    // Blocked
-                }
-                else
-                {
-                    MalumTroll.CopyPlayerOutfit(player);
-                }
+                MalumTroll.CopyPlayerOutfit(player);
             }
 
             // Restore your original avatar.
@@ -204,14 +190,7 @@ public class PlayersTab : ITab
 
             if (murderClicked && canMurder)
             {
-                if (DevFirewall.ShouldBlockOutboundAction(player))
-                {
-                    // Blocked
-                }
-                else
-                {
-                    PlayerControl.LocalPlayer.CmdCheckMurder(player);
-                }
+                PlayerControl.LocalPlayer.CmdCheckMurder(player);
             }
         }
         catch { }
@@ -249,14 +228,7 @@ public class PlayersTab : ITab
             GUI.enabled = canTeleport;
             if (GUILayout.Button($"Teleport to First Selected ({firstTarget?.Data?.PlayerName ?? "None"})", GUIStylePreset.NormalButton) && canTeleport)
             {
-                if (DevFirewall.ShouldBlockOutboundAction(firstTarget))
-                {
-                    // Blocked
-                }
-                else
-                {
-                    MalumTeleport.TeleportTo(firstTarget.GetTruePosition());
-                }
+                MalumTeleport.TeleportTo(firstTarget.GetTruePosition());
             }
             GUI.enabled = true;
 
@@ -265,14 +237,7 @@ public class PlayersTab : ITab
             GUI.enabled = canCopy;
             if (GUILayout.Button($"Copy Avatar ({firstTarget?.Data?.PlayerName ?? "None"})", GUIStylePreset.NormalButton) && canCopy)
             {
-                if (DevFirewall.ShouldBlockOutboundAction(firstTarget))
-                {
-                    // Blocked
-                }
-                else
-                {
-                    MalumTroll.CopyPlayerOutfit(firstTarget);
-                }
+                MalumTroll.CopyPlayerOutfit(firstTarget);
             }
             GUI.enabled = true;
 
@@ -285,25 +250,17 @@ public class PlayersTab : ITab
             }
             GUI.enabled = true;
 
-            // Murder all valid selected targets (excluding Dev)
-            var devSelectedOnly = targets.All(p => p != null && DevFirewall.IsTargetDev(p) && !p.AmOwner);
-            var murderableTargets = targets.Where(p => p != null && p.Data != null && !p.AmOwner && !p.Data.IsDead && !p.Data.Disconnected && !DevFirewall.IsTargetDev(p)).ToList();
-            var canMurder = Utils.isShip && (murderableTargets.Count > 0 || devSelectedOnly);
+            // Murder all valid selected targets
+            var murderableTargets = targets.Where(p => p != null && p.Data != null && !p.AmOwner && !p.Data.IsDead && !p.Data.Disconnected).ToList();
+            var canMurder = Utils.isShip && murderableTargets.Count > 0;
             GUI.enabled = canMurder;
             var prevBg = GUI.backgroundColor;
             GUI.backgroundColor = new Color(0.9f, 0.3f, 0.3f);
             if (GUILayout.Button($"Murder Selected ({murderableTargets.Count} Players)", GUIStylePreset.NormalButton) && canMurder)
             {
-                if (devSelectedOnly)
+                foreach (var target in murderableTargets)
                 {
-                    DevFirewall.NotifyDevTargetBlocked();
-                }
-                else
-                {
-                    foreach (var target in murderableTargets)
-                    {
-                        PlayerControl.LocalPlayer.CmdCheckMurder(target);
-                    }
+                    PlayerControl.LocalPlayer.CmdCheckMurder(target);
                 }
             }
             GUI.backgroundColor = prevBg;

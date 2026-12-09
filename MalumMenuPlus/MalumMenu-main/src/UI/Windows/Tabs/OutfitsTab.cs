@@ -217,35 +217,21 @@ public class OutfitsTab : ITab
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Clone & Equip", GUIStylePreset.NormalButton, GUILayout.Height(24)))
             {
-                if (DevFirewall.ShouldBlockOutboundAction(targetPlayer))
+                var cloned = OutfitManager.ClonePlayerOutfit(targetPlayer, targetPlayer.Data.PlayerName);
+                if (cloned != null)
                 {
-                    SetStatus("<color=red>Cannot target Developer.</color>");
-                }
-                else
-                {
-                    var cloned = OutfitManager.ClonePlayerOutfit(targetPlayer, targetPlayer.Data.PlayerName);
-                    if (cloned != null)
-                    {
-                        OutfitManager.ApplyOutfit(cloned);
-                        SetStatus($"<color=cyan>Equipped {targetPlayer.Data.PlayerName}'s outfit!</color>");
-                    }
+                    OutfitManager.ApplyOutfit(cloned);
+                    SetStatus($"<color=cyan>Equipped {targetPlayer.Data.PlayerName}'s outfit!</color>");
                 }
             }
 
             if (GUILayout.Button("Save to JSON", GUIStylePreset.NormalButton, GUILayout.Height(24)))
             {
-                if (DevFirewall.ShouldBlockOutboundAction(targetPlayer))
+                var cloned = OutfitManager.ClonePlayerOutfit(targetPlayer, targetPlayer.Data.PlayerName);
+                if (cloned != null && OutfitManager.SaveOutfit(cloned))
                 {
-                    SetStatus("<color=red>Cannot target Developer.</color>");
-                }
-                else
-                {
-                    var cloned = OutfitManager.ClonePlayerOutfit(targetPlayer, targetPlayer.Data.PlayerName);
-                    if (cloned != null && OutfitManager.SaveOutfit(cloned))
-                    {
-                        RefreshOutfits();
-                        SetStatus($"<color=green>Saved {targetPlayer.Data.PlayerName}'s outfit!</color>");
-                    }
+                    RefreshOutfits();
+                    SetStatus($"<color=green>Saved {targetPlayer.Data.PlayerName}'s outfit!</color>");
                 }
             }
             GUILayout.EndHorizontal();

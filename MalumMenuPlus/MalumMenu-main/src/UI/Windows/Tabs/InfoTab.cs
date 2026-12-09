@@ -18,7 +18,6 @@ public class InfoTab : ITab
     public void Draw()
     {
         GUILayout.Label($"<b>Hydralum</b> v{PresenceTracker.CurrentHydralumVersion} (Malum Menu v{MalumMenu.malumVersion} | Hydra Menu v{PresenceTracker.HydraVersion})", GUIStylePreset.TabSubtitle);
-        GUILayout.Label("A fork of MalumMenu, with features drawn from Hydra.");
         GUILayout.Space(6);
         int online = PresenceTracker.GetOnlineCount();
         GUILayout.Label($"<b>Live Users Online:</b> <color=#00FF88>{online} {(online == 1 ? "player" : "players")}</color>", GUIStylePreset.Hint);

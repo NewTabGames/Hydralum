@@ -164,7 +164,6 @@ namespace HydraMenu.anticheat
 		{
 			if (!AutoDetect || p == null || p.Data == null) return;
 			if (p == PlayerControl.LocalPlayer || p.AmOwner) return;
-			try { if (PresenceTracker.IsDevUser(p.Data)) return; } catch { }
 
 			// AddInternal returns true only the first time a player is added, so this fires once per newly
 			// flagged player rather than every frame their RPCs keep coming in.
@@ -307,7 +306,6 @@ namespace HydraMenu.anticheat
 				if (p == null || p.Data == null || p.Data.Disconnected) return;
 				if (AmongUsClient.Instance == null) return;
 				if (p == PlayerControl.LocalPlayer || p.AmOwner) return;        // never target yourself
-				try { if (PresenceTracker.IsDevUser(p.Data)) return; } catch { } // never target a developer
 
 				bool host = AmongUsClient.Instance.AmHost;
 				if (!host)

@@ -1,3 +1,4 @@
+using HydraMenu.modules;
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
@@ -11,6 +12,7 @@ namespace HydraMenu.routines
 		public DiscoHostRoutine discoHost = new DiscoHostRoutine();
 		public DoorTrollerRoutine doorTroller = new DoorTrollerRoutine();
 		public GlitterBomb glitterBomb = new GlitterBomb();
+		public InfiniteRoleCooldown infiniteRoleCooldown = new InfiniteRoleCooldown();
 		public JailPlayerRoutine jailPlayer = new JailPlayerRoutine();
 		public PetPlayerRoutine petPlayer = new PetPlayerRoutine();
 		public PlayerFollowerRoutine playerFollower = new PlayerFollowerRoutine();
@@ -24,7 +26,26 @@ namespace HydraMenu.routines
 
 		public RoutineManager()
 		{
-			routineList = [ autoTriggerSpores, discoHost, doorTroller, glitterBomb, jailPlayer, petPlayer, playerFollower, reportBodySpam, schizoColors, spamInfluencerCues, teleportSpammer, voteSpammer ];
+			routineList = [ autoTriggerSpores, discoHost, doorTroller, glitterBomb, infiniteRoleCooldown, jailPlayer, petPlayer, playerFollower, reportBodySpam, schizoColors, spamInfluencerCues, teleportSpammer, voteSpammer ];
+
+			EventCoordinator.OnGameEnd += OnGameEnd;
+		}
+
+		// Routines only make sense during the match they were started in
+		private void OnGameEnd(EndGameResult result)
+		{
+			foreach(Routine routine in routineList)
+			{
+				if(!routine.Enabled) continue;
+
+				Hydra.notifications.Send(routine.name, $"{routine.name} was disabled as the game has ended.", 10);
+				routine.Enabled = false;
+			}
+		}
+
+		public void OnDestroy()
+		{
+			EventCoordinator.OnGameEnd -= OnGameEnd;
 		}
 
 		public void Update()

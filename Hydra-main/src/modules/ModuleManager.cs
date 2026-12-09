@@ -26,10 +26,13 @@ namespace HydraMenu.modules
 		public static DisableVentClean disableVentClean = new DisableVentClean();
 		public static DisableZipline disableZipline = new DisableZipline();
 		public static FakeShapeshiftBubble fakeShapeshiftBubble = new FakeShapeshiftBubble();
+		public static ExtendLobbyTimer extendLobbyTimer = new ExtendLobbyTimer();
 		public static FlipSkeld flipSkeld = new FlipSkeld();
 		public static VoteImmune voteImmune = new VoteImmune();
 
 		// Misc
+		public static AutoRejoinGame autoRejoinGame = new AutoRejoinGame();
+		public static NPIShim npiShim = new NPIShim();
 		public static Whisper whisper = new Whisper();
 
 		// Protections
@@ -92,10 +95,12 @@ namespace HydraMenu.modules
 				disableSporeTriggers,
 				disableVentClean,
 				disableZipline,
+				extendLobbyTimer,
 				fakeShapeshiftBubble,
 				flipSkeld,
 				voteImmune,
 
+				autoRejoinGame,
 				whisper,
 
 				antiCrash,

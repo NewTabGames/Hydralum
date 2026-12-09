@@ -79,6 +79,7 @@ public struct CheatToggles
     // ESP
     public static bool noShadows;
     public static bool seeGhosts;
+    public static bool seeVanishedPhantoms;
     public static bool seeRoles;
     public static bool seePlayerInfo;
     public static bool seeDisguises;
@@ -91,6 +92,7 @@ public struct CheatToggles
     public static bool gaProtectCooldownEsp;
     public static bool advancedRoleCooldownEsp;
     public static bool showFriendCode;
+    public static bool showCustomFriendCodeFeatures; // Self > Account: reveals the custom friend code controls
     public static bool useCustomFriendCode;
     public static string customFriendCode = "";
     public static bool nameTagColors;
@@ -163,6 +165,7 @@ public struct CheatToggles
     // Ship
     public static bool closeMeeting;
     public static bool openMeeting;
+    public static bool voteDuringDiscussion;
     public static bool autoOpenDoorsOnUse;
     public static bool unfixableLights;
     public static bool callMeeting;
@@ -234,6 +237,7 @@ public struct CheatToggles
 
     // Console
     public static bool showConsole;
+    public static bool showScriptingConsole; // Scripting tab (only with the HydralumScripting.dll add-on)
     public static bool logDeaths;
     public static bool logShapeshifts;
     public static bool logVents;

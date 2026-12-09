@@ -1,3 +1,4 @@
+using HydraMenu.modules;
 using HydraMenu.ui.sections;
 using System;
 using UnityEngine;
@@ -64,32 +65,26 @@ namespace HydraMenu.ui
 		public void Update()
 		{
 			PresenceTracker.UpdateMainThread();
+
+			// Everything below is keyboard handling: skip it while you type in the HydralumScripting code editor.
+			if(TextInputActive()) return;
+
 			Event currentEvent = Event.current;
 			if(currentEvent == null) return;
 
 			// Input::GetKeyDown(KeyCodes.Insert) returns true if you press the dedicated Insert key, but not the numpad Insert key
 			// so we have to rely on Event.current here
-			if(currentEvent.type == EventType.KeyDown && currentEvent.keyCode == menuKey)
+			// Hydra's own key (default Insert, Config > Menu Keybind) only works in Dual Menu (MalumMenu Config > Menu),
+			// where it toggles just Hydra. With Dual Menu off, Malum's key and the Switch buttons drive both menus and
+			// Hydra's key does nothing. If MalumMenu isn't loaded at all, it is Hydra's normal toggle.
+			// While either menu's keybind button is waiting for a key (and briefly after Hydra's records one), the
+			// press belongs to the keybind, not the menu toggle.
+			MenuSection.CaptureWatchdog();
+			bool capturing = MenuSection.IsCapturingMenuKey || AnyMenuKeyCapture() || Time.realtimeSinceStartup < MenuSection.IgnoreMenuKeyUntil;
+			if(!capturing && currentEvent.type == EventType.KeyDown && currentEvent.keyCode == menuKey && (IsDualMenu() || GetMalumUIType() == null))
 			{
-				bool malumOpen = IsMalumOpen();
-				if (visible || malumOpen)
-				{
-					SetMalumLastOpened(malumOpen);
-					visible = false;
-					CloseMalumMenu();
-				}
-				else
-				{
-					bool lastMalum = false;
-					if (_cachedMalumLastOpenedField != null)
-					{
-						try { lastMalum = (bool)_cachedMalumLastOpenedField.GetValue(null); } catch { }
-					}
-					if (!lastMalum)
-					{
-						visible = true;
-					}
-				}
+				visible = !visible;
+				if(visible) PlaceAtMouseIfEnabled();
 			}
 
 			// Tool to test the notifications system
@@ -106,7 +101,10 @@ namespace HydraMenu.ui
 			{
 				int offset = Input.GetKeyDown(KeyCode.UpArrow) ? -1 : 1;
 
-				activeTab = (byte)Math.Clamp(activeTab + offset, 0, sections.Length - 1);
+				// Step over tabs that are switched off (e.g. Anti-Bot) so the arrow keys never land on one.
+				int next = activeTab + offset;
+				while(next >= 0 && next < sections.Length && IsSectionHidden(sections[next])) next += offset;
+				if(next >= 0 && next < sections.Length) activeTab = (byte)next;
 			}
 
 			if(Input.GetKeyDown(KeyCode.PageUp) || Input.GetKeyDown(KeyCode.PageDown))
@@ -134,9 +132,59 @@ namespace HydraMenu.ui
 			windowRect.size = WindowSize;
 
 			// Wrap the entire Hydra layout in a native GUI.Window to get flawless IMGUI dragging!
-			windowRect = GUI.Window(8888, windowRect, (GUI.WindowFunction)DrawHydraWindow, "", GUIStyle.none);
+			// GUI.Window keeps the skin that is current here and uses it for both drawing and the layout pass
+			// that runs after DrawHydraWindow returns, so Hydra's own skin copy fully covers its window.
+			GUISkin prevSkin = GUI.skin;
+			GUISkin hydraSkin = GetHydraSkin();
+			if(hydraSkin != null) GUI.skin = hydraSkin;
+			try
+			{
+				windowRect = GUI.Window(8888, windowRect, (GUI.WindowFunction)DrawHydraWindow, "", GUIStyle.none);
+			}
+			finally
+			{
+				GUI.skin = prevSkin;
+			}
 
 			windowPosition = windowRect.position;
+		}
+
+		// Hydra's private copy of the IMGUI skin. GUI.skin is one global object shared with MalumMenu, and windows
+		// are laid out after their function returns, in focus order - so if both menus resize the shared skin's
+		// fonts, each menu's text changes size depending on which window is selected. Null if the copy failed.
+		private static GUISkin _hydraSkin;
+		private static float _hydraSkinScale = -1f;
+		private static bool _hydraSkinFailed;
+
+		public static GUISkin GetHydraSkin()
+		{
+			if(_hydraSkin == null && !_hydraSkinFailed)
+			{
+				try
+				{
+					// Non-generic Instantiate: the generic Instantiate<GUISkin> may not exist in the IL2CPP build.
+					_hydraSkin = UnityEngine.Object.Instantiate((UnityEngine.Object)GUI.skin).TryCast<GUISkin>();
+					if(_hydraSkin == null) throw new Exception("skin copy was null");
+					_hydraSkin.hideFlags = HideFlags.HideAndDontSave;
+					_hydraSkinScale = -1f;
+				}
+				catch(Exception ex)
+				{
+					_hydraSkinFailed = true;
+					_hydraSkin = null;
+					Hydra.Log.LogWarning($"Could not copy the GUI skin, falling back to the shared one: {ex.Message}");
+				}
+			}
+
+			if(_hydraSkin != null && _hydraSkinScale != scale)
+			{
+				_hydraSkin.label.fontSize = (int)(13 * scale);
+				_hydraSkin.button.fontSize = (int)(15 * scale);
+				_hydraSkin.toggle.fontSize = (int)(15 * scale);
+				_hydraSkinScale = scale;
+			}
+
+			return _hydraSkin;
 		}
 
 		private void DrawHydraWindow(int id)
@@ -147,9 +195,21 @@ namespace HydraMenu.ui
 			Vector2 realPosition = windowPosition;
 			windowPosition = Vector2.zero;
 
+			// Normally Hydra draws with its own skin copy (GetHydraSkin). Only if that copy failed do we fall back
+			// to resizing the shared skin here and putting the previous sizes back afterwards.
+			bool sharedSkin = _hydraSkin == null;
+			int prevLabelFont = GUI.skin.label.fontSize;
+			int prevButtonFont = GUI.skin.button.fontSize;
+			int prevToggleFont = GUI.skin.toggle.fontSize;
+
 			try
 			{
-				GUI.skin.label.fontSize = (int)(13 * scale);
+				if(sharedSkin)
+				{
+					GUI.skin.label.fontSize = (int)(13 * scale);
+					GUI.skin.button.fontSize = (int)(15 * scale);
+					GUI.skin.toggle.fontSize = (int)(15 * scale);
+				}
 
 				// Render UI box
 				GUI.Box(new Rect(windowPosition.x, windowPosition.y, WindowSize.x, WindowSize.y), $"Hydralum v{PresenceTracker.CurrentHydralumVersion} - Hydra v{MyPluginInfo.PLUGIN_VERSION}  |  Online: {PresenceTracker.GetOnlineCount()}", Styles.MainBox);
@@ -163,12 +223,18 @@ namespace HydraMenu.ui
 				}
 				GUI.backgroundColor = previousColor;
 
+				// A hidden tab can't stay selected, and its feature must not keep running out of sight.
+				if(IsSectionHidden(sections[activeTab])) activeTab = 0;
+				if(!showAntiBotTab && ModuleManager.antiBot.Enabled) ModuleManager.antiBot.Enabled = false;
+
+				byte slot = 0;
 				for(byte i = 0; i < sections.Length; i++)
 				{
 					Section section = sections[i];
+					if(IsSectionHidden(section)) continue;
 
-					// Add the tab to the left-pane
-					RenderTab(i, section);
+					// Add the tab to the left-pane (slot = its row among the visible tabs)
+					RenderTab(i, slot++, section);
 
 					if(i == activeTab)
 					{
@@ -192,14 +258,41 @@ namespace HydraMenu.ui
 			finally
 			{
 				windowPosition = realPosition;
+				if(sharedSkin)
+				{
+					GUI.skin.label.fontSize = prevLabelFont;
+					GUI.skin.button.fontSize = prevButtonFont;
+					GUI.skin.toggle.fontSize = prevToggleFont;
+				}
 			}
 		}
 
-		private void RenderTab(byte position, Section section)
+		// Config > Open on Cursor: open the menu where the mouse is (key opens only, not the Switch button).
+		public static bool openOnCursor = false;
+
+		public static void PlaceAtMouseIfEnabled()
+		{
+			if(!openOnCursor) return;
+			Vector2 mouse = Input.mousePosition;
+			Vector2 size = WindowSize;
+			float x = Mathf.Clamp(mouse.x, 0, Mathf.Max(0, Screen.width - size.x));
+			float y = Mathf.Clamp(Screen.height - mouse.y, 0, Mathf.Max(0, Screen.height - size.y));
+			windowPosition = new Vector2(x, y);
+		}
+
+		// The Anti-Bot tab is off by default (bots are no longer a problem); the Menu tab can turn it back on.
+		public bool showAntiBotTab = false;
+
+		private bool IsSectionHidden(Section section)
+		{
+			return section is AntiBotSection && !showAntiBotTab;
+		}
+
+		private void RenderTab(byte position, byte slot, Section section)
 		{
 			Rect rect = new Rect(
 				SectionListPosition.x,
-				SectionListPosition.y + (position * SectionButtonSize.y),
+				SectionListPosition.y + (slot * SectionButtonSize.y),
 				SectionButtonSize.x,
 				SectionButtonSize.y
 			);
@@ -223,6 +316,8 @@ namespace HydraMenu.ui
 			public float MenuOpacity { get; set; }
 			public float UiScale { get; set; }
 			public bool DisableNotifications { get; set; }
+			public bool ShowAntiBotTab { get; set; }
+			public bool OpenOnCursor { get; set; }
 		}
 
 		public MainUIConfig GetConfigData()
@@ -235,7 +330,9 @@ namespace HydraMenu.ui
 				RgbMode = this.RgbMode,
 				MenuOpacity = Styles.menuOpacity,
 				UiScale = scale,
-				DisableNotifications = Hydra.notifications.disableNotifications
+				DisableNotifications = Hydra.notifications.disableNotifications,
+				ShowAntiBotTab = showAntiBotTab,
+				OpenOnCursor = openOnCursor
 			};
 		}
 
@@ -250,6 +347,7 @@ namespace HydraMenu.ui
 			{
 				Hydra.mainUI.menuKey = configData.MenuKey;
 			}
+			PublishMenuKey(Hydra.mainUI.menuKey);
 
 			Styles.primaryColor = (Styles.UIColors)Math.Clamp((int)configData.PrimaryColor, 0, Styles.ColorValues.Count - 1);
 			this.ThemeColor = configData.ThemeColor;
@@ -257,6 +355,8 @@ namespace HydraMenu.ui
 			Styles.menuOpacity = Mathf.Clamp(configData.MenuOpacity, 0.0f, 1.0f);
 			scale = Mathf.Clamp(configData.UiScale, 0.5f, 2.0f);
 			Hydra.notifications.disableNotifications = configData.DisableNotifications;
+			showAntiBotTab = configData.ShowAntiBotTab;
+			openOnCursor = configData.OpenOnCursor;
 		}
 
 		private static Type _cachedMalumUIType;
@@ -298,6 +398,7 @@ namespace HydraMenu.ui
 			{
 				if (ui.sections[i] != null && ui.sections[i].name == tabName)
 				{
+					if (ui.IsSectionHidden(ui.sections[i])) return;
 					ui.activeTab = i;
 					return;
 				}
@@ -354,6 +455,53 @@ namespace HydraMenu.ui
 				}
 			}
 			catch { }
+		}
+
+		// Set by MalumMenu ("HydralumDualMenu") when its Dual Menu toggle is on; false when Malum isn't loaded.
+		public static bool IsDualMenu()
+		{
+			try { return AppDomain.CurrentDomain.GetData("HydralumDualMenu") is bool b && b; }
+			catch { return false; }
+		}
+
+		// Menu keys are shared through AppDomain data so each menu can show the other's key and refuse to take it.
+		public const string HydraKeyDataKey = "HydralumHydraKey";
+		public const string MalumKeyDataKey = "HydralumMalumKey";
+		public const string HydraKeyCaptureDataKey = "HydralumHydraKeyCapture";
+		public const string MalumKeyCaptureDataKey = "HydralumMalumKeyCapture";
+
+		public static void PublishMenuKey(KeyCode key)
+		{
+			try { AppDomain.CurrentDomain.SetData(HydraKeyDataKey, key.ToString()); } catch { }
+		}
+
+		// MalumMenu's menu key name, or null when MalumMenu isn't loaded.
+		public static string MalumKeyName()
+		{
+			try { return AppDomain.CurrentDomain.GetData(MalumKeyDataKey) as string; }
+			catch { return null; }
+		}
+
+		public static void SetHydraKeyCapture(bool on)
+		{
+			try { AppDomain.CurrentDomain.SetData(HydraKeyCaptureDataKey, on); } catch { }
+		}
+
+		// Set by the optional HydralumScripting add-on while you type in its code editor.
+		public static bool TextInputActive()
+		{
+			try { return AppDomain.CurrentDomain.GetData("HydralumTextInputActive") is bool b && b; }
+			catch { return false; }
+		}
+
+		private static bool AnyMenuKeyCapture()
+		{
+			try
+			{
+				return AppDomain.CurrentDomain.GetData(MalumKeyCaptureDataKey) is bool m && m
+					|| AppDomain.CurrentDomain.GetData(HydraKeyCaptureDataKey) is bool h && h;
+			}
+			catch { return false; }
 		}
 
 		public static bool IsMalumOpen()

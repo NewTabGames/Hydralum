@@ -30,11 +30,16 @@ public static class KillCooldownEsp
         _readyAt[killerId] = Time.time + GetKillCooldown();
     }
 
+    // The game starts each round's kill timer at 10s (HudManager.CoShowIntro calls SetKillTimer(10)), capped
+    // by the lobby's Kill Cooldown; after a meeting it's the full Kill Cooldown.
+    private const float RoundStartKillTimer = 10f;
+
     // Puts every living impostor on a fresh cooldown (used at round start and after meetings).
-    public static void ResetAllImpostors()
+    public static void ResetAllImpostors(bool roundStart = false)
     {
         if (PlayerControl.AllPlayerControls == null) return;
         float cd = GetKillCooldown();
+        if (roundStart) cd = Mathf.Min(RoundStartKillTimer, cd);
         foreach (var p in PlayerControl.AllPlayerControls)
         {
             if (p == null || p.Data == null || p.Data.Role == null) continue;
@@ -70,7 +75,16 @@ public static class KillCooldownEsp
 
     // Remaining kill-cooldown estimate for a player (0 if ready / unknown). Exposed so Advanced Role
     // Cooldown ESP can render the kill line in its own colour/stack without re-estimating.
-    public static float GetRemaining(byte playerId) => _readyAt.TryGetValue(playerId, out var t) ? t - Time.time : 0f;
+    // Your own kill timer is known exactly (PlayerControl.killTimer), so use it instead of the estimate.
+    public static float GetRemaining(byte playerId)
+    {
+        var local = PlayerControl.LocalPlayer;
+        if (local != null && local.PlayerId == playerId)
+        {
+            try { return local.killTimer; } catch { }
+        }
+        return _readyAt.TryGetValue(playerId, out var t) ? t - Time.time : 0f;
+    }
 
     // Label drawn above an impostor's head (empty for non-impostors / toggle off / dead).
     public static string GetLabel(PlayerControl player)
@@ -81,7 +95,7 @@ public static class KillCooldownEsp
         if (!CheatToggles.killCooldownEsp || player == null || player.Data == null || player.Data.Role == null) return "";
         if (!player.Data.Role.IsImpostor || player.Data.IsDead) return "";
 
-        float remaining = _readyAt.TryGetValue(player.PlayerId, out var t) ? t - Time.time : 0f;
+        float remaining = GetRemaining(player.PlayerId);
 
         if (remaining > 0.05f)
             return $"<color=#ff5555><size=70%>{Mathf.CeilToInt(remaining)}s</size></color>";
@@ -111,6 +125,6 @@ public static class KillCooldownEsp_RoundStart
     // The intro is destroyed once roles are assigned and the round actually begins.
     public static void Postfix()
     {
-        try { KillCooldownEsp.ResetAllImpostors(); } catch { }
+        try { KillCooldownEsp.ResetAllImpostors(roundStart: true); } catch { }
     }
 }

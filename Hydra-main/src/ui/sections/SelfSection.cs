@@ -30,6 +30,7 @@ namespace HydraMenu.ui.sections
 			ModuleManager.noZiplineCooldown.Enabled = GUILayout.Toggle(ModuleManager.noZiplineCooldown.Enabled, "No Zipline Cooldown");
 			ModuleManager.unlimitedMeetings.Enabled = GUILayout.Toggle(ModuleManager.unlimitedMeetings.Enabled, "Unlimited Meetings");
 			ModuleManager.updateStatsFreeplay.Enabled = GUILayout.Toggle(ModuleManager.updateStatsFreeplay.Enabled, "Update Stats in Freeplay");
+			ModuleManager.autoRejoinGame.Enabled = GUILayout.Toggle(ModuleManager.autoRejoinGame.Enabled, "Automatically rejoin lobby after game end");
 
 			GUILayout.Space(5);
 			GUILayout.Label("Avatar Controls:");

@@ -17,6 +17,8 @@ namespace MalumMenu
         public string link { get; set; } = "";
         public string linkText { get; set; } = "Open Link";
         public long timestamp { get; set; } = 0;
+        // false = permanent: players get no X and it stays until turned off. Older announcements lack it -> closeable.
+        public bool dismissible { get; set; } = true;
 
         public static AnnouncementData FromJson(string json)
         {
@@ -72,6 +74,13 @@ namespace MalumMenu
                 {
                     if (propTime.ValueKind == JsonValueKind.Number && propTime.TryGetInt64(out var t)) data.timestamp = t;
                     else if (propTime.ValueKind == JsonValueKind.String && long.TryParse(propTime.GetString(), out var t2)) data.timestamp = t2;
+                }
+
+                if (root.TryGetProperty("dismissible", out var propDis))
+                {
+                    if (propDis.ValueKind == JsonValueKind.False) data.dismissible = false;
+                    else if (propDis.ValueKind == JsonValueKind.String && bool.TryParse(propDis.GetString(), out var db)) data.dismissible = db;
+                    else if (propDis.ValueKind == JsonValueKind.Number) data.dismissible = propDis.GetInt32() != 0;
                 }
 
                 if (root.TryGetProperty("version", out var propVer))
@@ -156,7 +165,7 @@ namespace MalumMenu
 
             string dismissed = AppDomain.CurrentDomain.GetData("HydralumDismissedAnnouncement") as string;
             string key = GetAnnouncementKey(data);
-            if (!string.IsNullOrEmpty(dismissed) && string.Equals(dismissed, key, StringComparison.Ordinal))
+            if (data.dismissible && !string.IsNullOrEmpty(dismissed) && string.Equals(dismissed, key, StringComparison.Ordinal))
             {
                 return false;
             }
@@ -235,7 +244,7 @@ namespace MalumMenu
                     fontStyle = FontStyle.Bold,
                     alignment = TextAnchor.MiddleCenter
                 };
-                if (GUI.Button(new Rect(x + width - 28f, y + 6f, 20f, 20f), "✕", closeBtnStyle))
+                if (ann.dismissible && GUI.Button(new Rect(x + width - 28f, y + 6f, 20f, 20f), "✕", closeBtnStyle))
                 {
                     Dismiss();
                 }

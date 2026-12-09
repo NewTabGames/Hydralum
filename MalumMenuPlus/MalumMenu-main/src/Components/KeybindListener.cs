@@ -13,11 +13,20 @@ public class KeybindListener : MonoBehaviour
     {
         if (MalumMenu.isPanicked) return;
 
-        // Don't fire keybinds while the user is actively assigning one in the Keybind menu
-        if (KeybindsUI.IsCapturing) return;
+        // Don't fire keybinds while the user is actively assigning one in the Keybind menu, or typing in the
+        // scripting editor. Exception while typing: a panic bound to a key that can't be typed (F1-F15, Pause,
+        // Scroll Lock) still works.
+        if (KeybindsUI.IsCapturing || MenuUI.AnyMenuKeyCapture)
+        {
+            if (!KeybindsUI.IsCapturing && MenuUI.TextInputActive && !MenuUI.MenuKeyCaptureActive) TryPanicWhileTyping();
+            return;
+        }
 
         // Keybinds aren't triggered from typing in the chat
         if (HudManager.InstanceExists && HudManager.Instance.Chat && HudManager.Instance.Chat.IsOpenOrOpening) return;
+
+        // The Scripting Console's own open/close key (Scripting tab > Settings).
+        ScriptingAddon.HandleKeybind();
 
         // Once the just-bound key is released, stop ignoring it
         if (_ignoreUntilRelease != KeyCode.None && !Input.GetKey(_ignoreUntilRelease))
@@ -49,6 +58,16 @@ public class KeybindListener : MonoBehaviour
             var current = (bool)field.GetValue(null);
             field.SetValue(null, !current);
         }
+    }
+
+    private static void TryPanicWhileTyping()
+    {
+        if (!CheatToggles.Keybinds.TryGetValue(nameof(CheatToggles.panicMode), out var key) || key == KeyCode.None) return;
+        bool untypable = (key >= KeyCode.F1 && key <= KeyCode.F15) || key == KeyCode.Pause || key == KeyCode.ScrollLock;
+        if (!untypable || !Input.GetKeyDown(key)) return;
+        CheatToggles.KeybindMods.TryGetValue(nameof(CheatToggles.panicMode), out var mods);
+        if (!ModifiersHeldExactly(key, mods)) return;
+        CheatToggles.panicMode = true;
     }
 
     // True only when the currently-held Ctrl/Alt/Shift state matches the bind's modifier set exactly.

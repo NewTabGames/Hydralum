@@ -24,13 +24,90 @@ public static class EditAccountUsername_SaveUsername
             // guard: bail when EOSManager already reports a friend code (i.e. an established account).
             if (EOSManager.Instance == null || !string.IsNullOrWhiteSpace(EOSManager.Instance.FriendCode)) return;
 
-            // Friend codes are lower-case, <= 10 chars, no spaces. Ignore an invalid entry rather than
-            // write a bad username over the player's choice.
-            string code = (CheatToggles.customFriendCode ?? "").Trim().ToLowerInvariant();
-            if (code.Length == 0 || code.Length > 10 || code.Contains(" ")) return;
+            // The in-game text box only lets you type plain letters/digits, but the account server is what
+            // really decides what a friend code may contain - e.g. it takes TextMeshPro tags such as <#F00>,
+            // which colors the code. So send the entry exactly as typed (case and symbols kept) and let the
+            // server accept or reject it; a rejection just shows the game's normal error and changes nothing.
+            string code = CheatToggles.customFriendCode ?? "";
+            if (string.IsNullOrWhiteSpace(code) || code.Length > 32) return;
 
             __instance.UsernameText.SetText(code);
         }
         catch { }
+    }
+}
+
+// Diagnostics for the custom friend code: the game only logs "Bad Request (400)" when the account server
+// refuses a code, which hides the actual reason. While the custom friend code toggle is on, these patches
+// print what was sent and the server's raw answer to the Malum console, so the server's rules can be read
+// instead of guessed.
+[HarmonyPatch(typeof(FriendsListManager), nameof(FriendsListManager.SetFriendCode))]
+public static class FriendsListManager_SetFriendCode
+{
+    public static bool logNextPost;
+
+    public static void Prefix(string username)
+    {
+        if (!CheatToggles.useCustomFriendCode) return;
+        logNextPost = true;
+        try { ConsoleUI.Log($"Friend code: sending \"{username}\" ({(username ?? "").Length} characters)"); } catch { }
+    }
+}
+
+[HarmonyPatch(typeof(FriendsListManager), nameof(FriendsListManager.Post))]
+public static class FriendsListManager_Post
+{
+    public static void Prefix(string endpoint, string jsonContent)
+    {
+        if (!FriendsListManager_SetFriendCode.logNextPost) return;
+        FriendsListManager_SetFriendCode.logNextPost = false;
+        try { ConsoleUI.Log($"Friend code: POST {endpoint} body {jsonContent}"); } catch { }
+    }
+}
+
+// The response handler is a compiler-generated closure whose class name changes between game versions, so it
+// is looked up by shape: a nested type of FriendsListManager with a "SetFriendCode" lambda taking the raw
+// response string. If it can't be found the patch is skipped.
+[HarmonyPatch]
+public static class FriendsListManager_SetFriendCodeResponse
+{
+    private static System.Reflection.MethodBase _target;
+
+    private static System.Reflection.MethodBase FindTarget()
+    {
+        try
+        {
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Public |
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.DeclaredOnly;
+
+            foreach (var nested in typeof(FriendsListManager).GetNestedTypes(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic))
+            {
+                foreach (var method in nested.GetMethods(flags))
+                {
+                    if (!method.Name.Contains("SetFriendCode")) continue;
+                    var parameters = method.GetParameters();
+                    if (parameters.Length == 3 && parameters[1].ParameterType == typeof(long) && parameters[2].ParameterType == typeof(string))
+                        return method;
+                }
+            }
+        }
+        catch { }
+
+        return null;
+    }
+
+    public static bool Prepare()
+    {
+        _target = FindTarget();
+        return _target != null;
+    }
+
+    public static System.Reflection.MethodBase TargetMethod() => _target;
+
+    public static void Prefix(long __1, string __2)
+    {
+        if (!CheatToggles.useCustomFriendCode) return;
+        try { ConsoleUI.Log($"Friend code: server answered {__1}: {__2}"); } catch { }
     }
 }

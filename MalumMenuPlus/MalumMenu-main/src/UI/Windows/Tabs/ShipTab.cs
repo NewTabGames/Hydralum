@@ -64,7 +64,7 @@ public class ShipTab : ITab
 
         CheatToggles.openMeeting = GUILayout.Toggle(CheatToggles.openMeeting, " Open Meeting");
 
-        GUILayout.Label("Reopens a meeting you closed.", GUIStylePreset.Hint);
+        CheatToggles.voteDuringDiscussion = GUILayout.Toggle(CheatToggles.voteDuringDiscussion, " Vote During Discussion");
 
         CheatToggles.autoReportBodies = GUILayout.Toggle(CheatToggles.autoReportBodies, " Auto-Report Dead Bodies");
 

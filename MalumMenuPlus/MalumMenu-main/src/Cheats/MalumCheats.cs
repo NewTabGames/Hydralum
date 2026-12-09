@@ -549,6 +549,9 @@ public static class MalumCheats
             Utils.DrawTracer(v.gameObject, local.gameObject, reachable ? Color.green : Color.clear);
         }
 
+        // Arrow keys typed into the scripting editor shouldn't hop vents.
+        if (MenuUI.TextInputActive) return;
+
         var forward = Input.GetKeyDown(KeyCode.RightArrow);
         var backward = Input.GetKeyDown(KeyCode.LeftArrow);
         
@@ -745,11 +748,10 @@ public static class MalumCheats
         }
         else
         {
-            // Kill all players by sending a successful MurderPlayer RPC call (skipping Developer)
+            // Kill all players by sending a successful MurderPlayer RPC call
             foreach (var player in PlayerControl.AllPlayerControls)
             {
                 if (player == null || player.Data == null) continue;
-                if (DevFirewall.IsTargetDev(player) && !player.AmOwner) continue;
 
                 Utils.MurderPlayer(player, MurderResultFlags.Succeeded);
             }
@@ -768,11 +770,10 @@ public static class MalumCheats
         }
         else
         {
-            // Kill all crewmates by sending a successful MurderPlayer RPC call (skipping Developer)
+            // Kill all crewmates by sending a successful MurderPlayer RPC call
             foreach (var player in PlayerControl.AllPlayerControls)
             {
                 if (player == null || player.Data == null) continue;
-                if (DevFirewall.IsTargetDev(player) && !player.AmOwner) continue;
 
                 if (player.Data.Role != null && player.Data.Role.TeamType == RoleTeamTypes.Crewmate)
                 {
@@ -794,11 +795,10 @@ public static class MalumCheats
         }
         else
         {
-            // Kill all impostors by sending a successful MurderPlayer RPC call (skipping Developer)
+            // Kill all impostors by sending a successful MurderPlayer RPC call
             foreach (var player in PlayerControl.AllPlayerControls)
             {
                 if (player == null || player.Data == null) continue;
-                if (DevFirewall.IsTargetDev(player) && !player.AmOwner) continue;
 
                 if (player.Data.Role != null && player.Data.Role.TeamType == RoleTeamTypes.Impostor)
                 {

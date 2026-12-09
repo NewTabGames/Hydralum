@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net6.0</TargetFramework>
+        <LangVersion>latest</LangVersion>
+        <DebugType>embedded</DebugType>
+        <AssemblyName>HydralumScripting</AssemblyName>
+        <RootNamespace>HydralumScripting</RootNamespace>
+
+        <VersionPrefix>1.0.0</VersionPrefix>
+        <Description>Hydralum C# scripting console (optional add-on for MalumMenuPlus)</Description>
+        <Authors>TyGamer4</Authors>
+        <AmongUs>C:\Program Files (x86)\Steam\steamapps\common\Among Us</AmongUs>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.735" Private="false" ExcludeAssets="runtime;native" />
+        <PackageReference Include="AmongUs.GameLibs.Steam" Version="2026.9.29" PrivateAssets="all" />
+        <PackageReference Include="BepInEx.IL2CPP.MSBuild" Version="2.1.0-rc.1" PrivateAssets="all" ExcludeAssets="runtime" />
+
+        <!-- Roslyn 4.4 is the newest that runs on the game's .NET 6 runtime (System.Collections.Immutable 6.0).
+             Its DLLs are packed into HydralumScripting.dll (see EmbedRoslyn) so this stays a single file. -->
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="$(RoslynVersion)" />
+    </ItemGroup>
+
+    <!-- Embed the four Roslyn DLLs as resources "Roslyn.<file>.dll" (not their localized resource satellites).
+         RoslynLoader serves them to the runtime the first time a Roslyn type is needed. -->
+    <PropertyGroup>
+        <RoslynVersion>4.4.0</RoslynVersion>
+        <!-- NuGetPackageRoot has no trailing slash when it comes from the NUGET_PACKAGES variable. -->
+        <RoslynPkgs>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))</RoslynPkgs>
+    </PropertyGroup>
+    <ItemGroup>
+        <EmbeddedResource Include="$(RoslynPkgs)microsoft.codeanalysis.common/$(RoslynVersion)/lib/netcoreapp3.1/Microsoft.CodeAnalysis.dll" LogicalName="Roslyn.Microsoft.CodeAnalysis.dll" />
+        <EmbeddedResource Include="$(RoslynPkgs)microsoft.codeanalysis.csharp/$(RoslynVersion)/lib/netcoreapp3.1/Microsoft.CodeAnalysis.CSharp.dll" LogicalName="Roslyn.Microsoft.CodeAnalysis.CSharp.dll" />
+        <EmbeddedResource Include="$(RoslynPkgs)microsoft.codeanalysis.scripting.common/$(RoslynVersion)/lib/netcoreapp3.1/Microsoft.CodeAnalysis.Scripting.dll" LogicalName="Roslyn.Microsoft.CodeAnalysis.Scripting.dll" />
+        <EmbeddedResource Include="$(RoslynPkgs)microsoft.codeanalysis.csharp.scripting/$(RoslynVersion)/lib/netcoreapp3.1/Microsoft.CodeAnalysis.CSharp.Scripting.dll" LogicalName="Roslyn.Microsoft.CodeAnalysis.CSharp.Scripting.dll" />
+    </ItemGroup>
+
+    <Target Name="Copy" AfterTargets="Build" Condition="'$(AmongUs)' != ''">
+        <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(AmongUs)/BepInEx/plugins/" UseSymboliclinksIfPossible="true" ContinueOnError="true" />
+    </Target>
+
+    <Target Name="CopyToDLLsFolder" AfterTargets="Build">
+        <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildThisFileDirectory)..\..\Others\DLLs\" />
+    </Target>
+</Project>

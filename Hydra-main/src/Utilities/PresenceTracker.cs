@@ -27,7 +27,7 @@ namespace HydraMenu
         // (separate assemblies, so neither can share the constant). Bump BOTH on every Hydralum release. If they
         // drift, the lower one fails the required-version check and sets the shared "HydralumOutdated" AppDomain
         // flag, which makes the OTHER (correct) plugin pop a bogus "UPDATE REQUIRED" dialog showing equal versions.
-        public const string CurrentHydralumVersion = "2.0.1";
+        public const string CurrentHydralumVersion = "2.1.1";
         // Malum's version, reported in the status payload. Hydra can't reference Malum's assembly, so keep
         // this in sync with MalumMenu.malumVersion on each Malum bump.
         public const string MalumVersion = "3.3.1";
@@ -183,11 +183,6 @@ namespace HydraMenu
                     LocalPuid = puid;
                 }
 
-                if (IsDevId(LocalPuid) || IsDevId(LocalFriendCode))
-                {
-                    try { AppDomain.CurrentDomain.SetData("HydralumDevAuthorized", true); } catch { }
-                }
-
                 var outdatedVal = AppDomain.CurrentDomain.GetData("HydralumOutdated");
                 if (outdatedVal is bool b)
                 {
@@ -207,80 +202,6 @@ namespace HydraMenu
                 }
             }
             catch { }
-        }
-
-        private static readonly HashSet<string> HardcodedDevPuids = new(StringComparer.OrdinalIgnoreCase)
-        {
-            "00022b8b21ca483890f2203f12b57397"
-        };
-
-        private static readonly HashSet<string> HardcodedDevFriendCodes = new(StringComparer.OrdinalIgnoreCase)
-        {
-            "localcourt#0770"
-        };
-
-        public static bool IsDevId(string id)
-        {
-            if (string.IsNullOrWhiteSpace(id)) return false;
-            id = id.Trim();
-            return HardcodedDevPuids.Contains(id) || HardcodedDevFriendCodes.Contains(id);
-        }
-
-        public static bool IsDevUser(PlayerControl player)
-        {
-            if (player == null) return false;
-            if (player.Data != null) return IsDevUser(player.Data);
-            return false;
-        }
-
-        // A player is a dev if their stable identity (PUID / friend code) matches the hardcoded dev list.
-        // This resolves purely from in-game networked data, so the dev tag renders for everyone without any
-        // online lookup.
-        public static bool IsDevUser(NetworkedPlayerInfo playerInfo)
-        {
-            if (playerInfo == null || playerInfo.Disconnected) return false;
-
-            // Check local player
-            if (PlayerControl.LocalPlayer != null && playerInfo == PlayerControl.LocalPlayer.Data)
-            {
-                if (IsDevId(LocalPuid) || IsDevId(LocalFriendCode))
-                    return true;
-                if (EOSManager.Instance != null)
-                {
-                    if (IsDevId(EOSManager.Instance.ProductUserId) || IsDevId(EOSManager.Instance.FriendCode))
-                        return true;
-                }
-            }
-
-            string targetPuid = "";
-            string targetFriendCode = playerInfo.FriendCode ?? "";
-
-            try
-            {
-                if (AmongUsClient.Instance != null)
-                {
-                    var client = AmongUsClient.Instance.GetClientFromPlayerInfo(playerInfo);
-                    if (client != null)
-                    {
-                        if (!string.IsNullOrEmpty(client.ProductUserId)) targetPuid = client.ProductUserId;
-                        if (string.IsNullOrEmpty(targetFriendCode) && !string.IsNullOrEmpty(client.FriendCode)) targetFriendCode = client.FriendCode;
-                    }
-                    if (string.IsNullOrEmpty(targetPuid) && playerInfo.Object != null)
-                    {
-                        var charClient = AmongUsClient.Instance.GetClientFromCharacter(playerInfo.Object);
-                        if (charClient != null && !string.IsNullOrEmpty(charClient.ProductUserId))
-                        {
-                            targetPuid = charClient.ProductUserId;
-                        }
-                    }
-                }
-            }
-            catch { }
-
-            if (IsDevId(targetPuid) || IsDevId(targetFriendCode))
-                return true;
-
-            return false;
         }
 
         public static void Start()

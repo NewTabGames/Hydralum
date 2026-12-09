@@ -54,6 +54,7 @@ namespace HydraMenu.ui.sections
 
 		private Controls.PlayerColors selectedColor = Controls.PlayerColors.Red;
 		private int selectedVent = 0;
+		private uint selectedLevel = 200;
 		private RoleTypes selectedFakeRole = RoleTypes.Crewmate;
 
 		public override void HandleSubsectionMove(int offset)
@@ -234,53 +235,25 @@ namespace HydraMenu.ui.sections
 			}
 
 			ModuleManager.spectatePlayer.Enabled = Controls.PlayerSpecificToggle("Spectate", target, ref ModuleManager.spectatePlayer.target);
+			ModuleManager.spectatePlayer.RefreshCameraTarget();
 			ModuleManager.whisper.Enabled = Controls.PlayerSpecificToggle("Whisper", target, ref ModuleManager.whisper.target);
 
-			if(IsDevTarget(target))
-			{
-				if(GUILayout.Button("Pet Player"))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				if(GUILayout.Button("Follow"))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				if(GUILayout.Button("Place in Jail"))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-			}
-			else
-			{
-				Hydra.routines.petPlayer.Enabled = Controls.PlayerSpecificToggle("Pet Player", target, ref Hydra.routines.petPlayer.target);
-				Hydra.routines.playerFollower.Enabled = Controls.PlayerSpecificToggle("Follow", target, ref Hydra.routines.playerFollower.target);
-				Hydra.routines.jailPlayer.Enabled = Controls.PlayerSpecificToggle("Place in Jail", target, Hydra.routines.jailPlayer.targets);
+			Hydra.routines.petPlayer.Enabled = Controls.PlayerSpecificToggle("Pet Player", target, ref Hydra.routines.petPlayer.target);
+			Hydra.routines.playerFollower.Enabled = Controls.PlayerSpecificToggle("Follow", target, ref Hydra.routines.playerFollower.target);
+			Hydra.routines.jailPlayer.Enabled = Controls.PlayerSpecificToggle("Place in Jail", target, Hydra.routines.jailPlayer.targets);
 
-				bool wasImmortal = HydraMenu.modules.self.Immortality.IsImmortal(target.PlayerId);
-				bool nowImmortal = GUILayout.Toggle(wasImmortal, "Immortal");
-				if(nowImmortal != wasImmortal) HydraMenu.modules.self.Immortality.SetImmortal(target, nowImmortal);
-			}
+			bool wasImmortal = HydraMenu.modules.self.Immortality.IsImmortal(target.PlayerId);
+			bool nowImmortal = GUILayout.Toggle(wasImmortal, "Immortal");
+			if(nowImmortal != wasImmortal) HydraMenu.modules.self.Immortality.SetImmortal(target, nowImmortal);
 
 			if(GUILayout.Button("Teleport"))
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else
-				{
-					Teleporter.TeleportTo(target.transform.position);
-				}
+				Teleporter.TeleportTo(target.transform.position);
 			}
 
 			if(GUILayout.Button("Teleport All To"))
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else if(AmongUsClient.Instance == null) { }
+				if(AmongUsClient.Instance == null) { }
 				else if(AmongUsClient.Instance.AmHost || !hasAnticheat)
 				{
 					Teleporter.TeleportAllTo(target.transform.position);
@@ -293,38 +266,17 @@ namespace HydraMenu.ui.sections
 
 			if(GUILayout.Button("Murder"))
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else
-				{
-					AttemptMurder(target);
-				}
+				AttemptMurder(target);
 			}
 
 			if(GUILayout.Button("Telekill"))
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else
-				{
-					AttemptTelekill(target);
-				}
+				AttemptTelekill(target);
 			}
 
 			if(GUILayout.Button("Copy Avatar"))
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else
-				{
-					Utilities.CopyPlayer(target);
-				}
+				Utilities.CopyPlayer(target);
 			}
 
 			if(GUILayout.Button("Report Body"))
@@ -334,14 +286,7 @@ namespace HydraMenu.ui.sections
 
 			if(GUILayout.Button("Kick Player"))
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else
-				{
-					Utilities.KickPlayer(target);
-				}
+				Utilities.KickPlayer(target);
 			}
 
 			SortedDictionary<int, string> vents = MapAssets.GetVents();
@@ -352,46 +297,28 @@ namespace HydraMenu.ui.sections
 			selectedVent = (int)GUILayout.HorizontalSlider(selectedVent, 0, Math.Max(0, ventCount - 1));
 			if(GUILayout.Button("Teleport") && ventCount > 0)
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else
-				{
-					Teleporter.TeleportToVent(target, selectedVent);
-				}
+				Teleporter.TeleportToVent(target, selectedVent);
 			}
 
 			GUILayout.Space(5);
 			GUILayout.Label("Host Only Features:" + (AmongUsClient.Instance != null && AmongUsClient.Instance.AmHost ? "" : "\n(Using these will get you kicked!)"));
 
-			if(IsDevTarget(target))
+			Hydra.routines.discoHost.Enabled = Controls.PlayerSpecificToggle("Disco Mode", target, Hydra.routines.discoHost.targets);
+			Hydra.routines.infiniteRoleCooldown.Enabled = Controls.PlayerSpecificToggle("Infinite Role Cooldown", target, Hydra.routines.infiniteRoleCooldown.targets);
+
+			if(GUILayout.Button("Revive Player"))
 			{
-				if(GUILayout.Button("Auto Report Bodies As"))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				if(GUILayout.Button("Disco Mode"))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
+				Utilities.RevivePlayer(target);
 			}
-			else
+
+			if(GUILayout.Button("Give Noclip"))
 			{
-				
-				Hydra.routines.discoHost.Enabled = Controls.PlayerSpecificToggle("Disco Mode", target, Hydra.routines.discoHost.targets);
+				Utilities.GiveNoclip(target);
 			}
 
 			if(GUILayout.Button("Force Meeting As"))
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else
-				{
-					Utilities.AttemptStartMeeting(target, null);
-				}
+				Utilities.AttemptStartMeeting(target, null);
 			}
 
 			GUILayout.Label($"Fake Role: {Utilities.GetRoleDisplayName(selectedFakeRole)}");
@@ -399,37 +326,19 @@ namespace HydraMenu.ui.sections
 			selectedFakeRole = Controls.HorizontalRoleSlider(selectedFakeRole);
 			if(GUILayout.Button("Set Fake Role"))
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else
-				{
-					SetFakeRole(target, selectedFakeRole);
-				}
+				SetFakeRole(target, selectedFakeRole);
 			}
 			GUILayout.EndHorizontal();
 			GUILayout.Label("<color=#9A9A9A>(Only the target sees themselves as this role; their real role is unchanged)</color>");
 
 			if(GUILayout.Button("Invisible"))
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else
-				{
-					SetPlayerInvisible(target);
-				}
+				SetPlayerInvisible(target);
 			}
 
 			if(GUILayout.Button("Kill (In Lobby)"))
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else if(Utilities.IsAnticheatPresent() && !AmongUsClient.Instance.AmHost)
+				if(Utilities.IsAnticheatPresent() && !AmongUsClient.Instance.AmHost)
 				{
 					Hydra.notifications.Send("Kill In Lobby", "This feature can only be used if you are the host of the lobby.");
 				}
@@ -448,11 +357,7 @@ namespace HydraMenu.ui.sections
 			GUILayout.BeginHorizontal();
 			if(GUILayout.Button("Force All Votes To"))
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else if(Utilities.IsAnticheatPresent() && !AmongUsClient.Instance.AmHost)
+				if(Utilities.IsAnticheatPresent() && !AmongUsClient.Instance.AmHost)
 				{
 					Hydra.notifications.Send("Vote Forcer", "This feature can only be used if you are the host of the lobby.");
 				}
@@ -462,7 +367,7 @@ namespace HydraMenu.ui.sections
 				}
 				else
 				{
-					var voters = PlayerControl.AllPlayerControls.ToArray().Where(p => p != null && p.Data != null && !p.Data.Disconnected && (!PresenceTracker.IsDevUser(p.Data) || p == PlayerControl.LocalPlayer)).ToList();
+					var voters = PlayerControl.AllPlayerControls.ToArray().Where(p => p != null && p.Data != null && !p.Data.Disconnected).ToList();
 					MeetingHud.VoterState[] array = new MeetingHud.VoterState[voters.Count];
 
 					for(int i = 0; i < array.Length; i++)
@@ -483,11 +388,7 @@ namespace HydraMenu.ui.sections
 
 			if(GUILayout.Button("Eject"))
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else if(Utilities.IsAnticheatPresent() && !AmongUsClient.Instance.AmHost)
+				if(Utilities.IsAnticheatPresent() && !AmongUsClient.Instance.AmHost)
 				{
 					Hydra.notifications.Send("Eject Player", "You must be the host of the lobby in order to use this feature.");
 				}
@@ -511,37 +412,19 @@ namespace HydraMenu.ui.sections
 
 			if(GUILayout.Button("Frame Shapeshift"))
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else
-				{
-					PlayerControl randomPl = Utilities.GetRandomPlayer(false, false, false, false);
-					Utilities.ShapeshiftPlayer(target, randomPl);
-				}
+				PlayerControl randomPl = Utilities.GetRandomPlayer(false, false, false, false);
+				Utilities.ShapeshiftPlayer(target, randomPl);
 			}
 
 			if(GUILayout.Button("Frame for Killing All"))
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else
-				{
-					target.StartCoroutine(AttemptFrameForKillingAll(target).WrapToIl2Cpp());
-				}
+				AttemptFrameForKillingAll(target);
 			}
 
 			GUILayout.BeginHorizontal();
 			if(GUILayout.Button("Flood Player with Tasks"))
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else if(Utilities.IsAnticheatPresent() && !AmongUsClient.Instance.AmHost)
+				if(Utilities.IsAnticheatPresent() && !AmongUsClient.Instance.AmHost)
 				{
 					Hydra.notifications.Send("Assign Tasks", "You must be the host of the lobby in order to use this feature.");
 				}
@@ -560,11 +443,7 @@ namespace HydraMenu.ui.sections
 
 			if(GUILayout.Button("Clear Tasks"))
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else if(Utilities.IsAnticheatPresent() && !AmongUsClient.Instance.AmHost)
+				if(Utilities.IsAnticheatPresent() && !AmongUsClient.Instance.AmHost)
 				{
 					Hydra.notifications.Send("Assign Tasks", "You must be the host of the lobby in order to use this feature.");
 				}
@@ -581,11 +460,7 @@ namespace HydraMenu.ui.sections
 			GUILayout.BeginHorizontal();
 			if(GUILayout.Button("Blind"))
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else if (GameManager.Instance?.LogicOptions?.currentGameOptions != null)
+				if (GameManager.Instance?.LogicOptions?.currentGameOptions != null)
 				{
 					IGameOptions gameOptions = GameOptions.CreateCloneOptions(GameManager.Instance.LogicOptions.currentGameOptions);
 					gameOptions.SetFloat(FloatOptionNames.CrewLightMod, -1.0f);
@@ -597,11 +472,7 @@ namespace HydraMenu.ui.sections
 
 			if(GUILayout.Button("Fullbright"))
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else if (GameManager.Instance?.LogicOptions?.currentGameOptions != null)
+				if (GameManager.Instance?.LogicOptions?.currentGameOptions != null)
 				{
 					IGameOptions gameOptions = GameOptions.CreateCloneOptions(GameManager.Instance.LogicOptions.currentGameOptions);
 					gameOptions.SetFloat(FloatOptionNames.CrewLightMod, 1000f);
@@ -615,11 +486,7 @@ namespace HydraMenu.ui.sections
 			GUILayout.BeginHorizontal();
 			if(GUILayout.Button("Slow Speed"))
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else if (GameManager.Instance?.LogicOptions?.currentGameOptions != null)
+				if (GameManager.Instance?.LogicOptions?.currentGameOptions != null)
 				{
 					IGameOptions gameOptions = GameOptions.CreateCloneOptions(GameManager.Instance.LogicOptions.currentGameOptions);
 					gameOptions.SetFloat(FloatOptionNames.PlayerSpeedMod, 0.1f);
@@ -630,11 +497,7 @@ namespace HydraMenu.ui.sections
 
 			if(GUILayout.Button("Super Speed"))
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else if (GameManager.Instance?.LogicOptions?.currentGameOptions != null)
+				if (GameManager.Instance?.LogicOptions?.currentGameOptions != null)
 				{
 					float maxSpeed = Utilities.IsAnticheatPresent() ? 3.0f : 5.0f;
 
@@ -648,11 +511,7 @@ namespace HydraMenu.ui.sections
 
 			if(GUILayout.Button("Freeze (Host)"))
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else if (GameManager.Instance?.LogicOptions?.currentGameOptions != null)
+				if (GameManager.Instance?.LogicOptions?.currentGameOptions != null)
 				{
 					IGameOptions gameOptions = GameOptions.CreateCloneOptions(GameManager.Instance.LogicOptions.currentGameOptions);
 					gameOptions.SetFloat(FloatOptionNames.PlayerSpeedMod, 0.1e-10f);
@@ -663,11 +522,7 @@ namespace HydraMenu.ui.sections
 
 			if(GUILayout.Button("Reset to Defaults"))
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else if (GameManager.Instance?.LogicOptions?.currentGameOptions != null)
+				if (GameManager.Instance?.LogicOptions?.currentGameOptions != null)
 				{
 					IGameOptions gameOptions = GameOptions.CreateCloneOptions(GameManager.Instance.LogicOptions.currentGameOptions);
 					GameOptions.SendGameOptionsToClient(gameOptions, target.OwnerId);
@@ -680,20 +535,24 @@ namespace HydraMenu.ui.sections
 
 			if(GUILayout.Button("Set Color"))
 			{
-				if(IsDevTarget(target))
-				{
-					Hydra.notifications.Send("Error", "Cannot target Developer");
-				}
-				else
-				{
-					target.RpcSetColor((byte)selectedColor);
-				}
+				target.RpcSetColor((byte)selectedColor);
 			}
-		}
 
-		private static bool IsDevTarget(PlayerControl target)
-		{
-			return target != null && target.Data != null && PresenceTracker.IsDevUser(target.Data) && target != PlayerControl.LocalPlayer;
+			GUILayout.Space(5);
+			GUILayout.Label($"Change level to: {selectedLevel}");
+			selectedLevel = (uint)GUILayout.HorizontalSlider(selectedLevel, 0, 200);
+
+			GUILayout.BeginHorizontal();
+			if(GUILayout.Button("Funny Level"))
+			{
+				selectedLevel = 69420;
+			}
+
+			if(GUILayout.Button("Set Level"))
+			{
+				Utilities.SetPlayerLevel(target, selectedLevel);
+			}
+			GUILayout.EndHorizontal();
 		}
 
 		private void RenderMultiPlayerControls(List<PlayerControl> targets)
@@ -711,7 +570,7 @@ namespace HydraMenu.ui.sections
 			}
 
 			bool hasAnticheat = Utilities.IsAnticheatPresent();
-			var validTargets = targets.Where(p => p != null && p.Data != null && !p.Data.Disconnected && (!PresenceTracker.IsDevUser(p.Data) || p == PlayerControl.LocalPlayer)).ToList();
+			var validTargets = targets.Where(p => p != null && p.Data != null && !p.Data.Disconnected).ToList();
 
 			GUILayout.BeginHorizontal();
 			GUILayout.Label($"<b>{targets.Count} Players Selected</b>");
@@ -733,7 +592,6 @@ namespace HydraMenu.ui.sections
 			GUILayout.BeginHorizontal();
 			if(GUILayout.Button($"Murder Selected ({targets.Count})"))
 			{
-				if (validTargets.Count < targets.Count) Hydra.notifications.Send("Error", "Cannot target Developer");
 				foreach(var target in validTargets)
 				{
 					AttemptMurder(target);
@@ -745,7 +603,6 @@ namespace HydraMenu.ui.sections
 				if (AmongUsClient.Instance == null || PlayerControl.LocalPlayer == null) { }
 				else if(AmongUsClient.Instance.AmHost || !hasAnticheat)
 				{
-					if (validTargets.Count < targets.Count) Hydra.notifications.Send("Error", "Cannot target Developer");
 					foreach(var target in validTargets)
 					{
 						Teleporter.TeleportPlayerTo(target, PlayerControl.LocalPlayer.transform.position);
@@ -762,7 +619,6 @@ namespace HydraMenu.ui.sections
 			bool allJailed = validTargets.Count > 0 && validTargets.All(t => Hydra.routines.jailPlayer.targets.Contains(t.GetHashCode()));
 			if(GUILayout.Button(allJailed ? "Release All from Jail" : "Place All in Jail"))
 			{
-				if (validTargets.Count < targets.Count) Hydra.notifications.Send("Error", "Cannot target Developer");
 				if(allJailed)
 				{
 					foreach(var t in validTargets) Hydra.routines.jailPlayer.targets.Remove(t.GetHashCode());
@@ -776,7 +632,6 @@ namespace HydraMenu.ui.sections
 
 			if(GUILayout.Button("Kick Selected"))
 			{
-				if (validTargets.Count < targets.Count) Hydra.notifications.Send("Error", "Cannot target Developer");
 				foreach(var target in validTargets)
 				{
 					Utilities.KickPlayer(target);
@@ -787,7 +642,6 @@ namespace HydraMenu.ui.sections
 				bool allImmortal = validTargets.Count > 0 && validTargets.All(t => HydraMenu.modules.self.Immortality.IsImmortal(t.PlayerId));
 				if(GUILayout.Button(allImmortal ? $"Make Selected Mortal ({validTargets.Count})" : $"Make Selected Immortal ({validTargets.Count})"))
 				{
-					if (validTargets.Count < targets.Count) Hydra.notifications.Send("Error", "Cannot target Developer");
 					foreach(var t in validTargets)
 					{
 						HydraMenu.modules.self.Immortality.SetImmortal(t, !allImmortal);
@@ -801,7 +655,6 @@ namespace HydraMenu.ui.sections
 			selectedVent = (int)GUILayout.HorizontalSlider(selectedVent, 0, Math.Max(0, ventCount - 1));
 			if(GUILayout.Button("Teleport to Vent") && ventCount > 0)
 			{
-				if (validTargets.Count < targets.Count) Hydra.notifications.Send("Error", "Cannot target Developer");
 				foreach(var target in validTargets)
 				{
 					Teleporter.TeleportToVent(target, selectedVent);
@@ -814,7 +667,6 @@ namespace HydraMenu.ui.sections
 			bool allDisco = validTargets.Count > 0 && validTargets.All(t => Hydra.routines.discoHost.targets.Contains(t.GetHashCode()));
 			if(GUILayout.Button(allDisco ? "Disable Disco Mode" : "Enable Disco Mode on Selected"))
 			{
-				if (validTargets.Count < targets.Count) Hydra.notifications.Send("Error", "Cannot target Developer");
 				if(allDisco)
 				{
 					foreach(var t in validTargets) Hydra.routines.discoHost.targets.Remove(t.GetHashCode());
@@ -828,7 +680,6 @@ namespace HydraMenu.ui.sections
 
 			if(GUILayout.Button("Eject Selected"))
 			{
-				if (validTargets.Count < targets.Count) Hydra.notifications.Send("Error", "Cannot target Developer");
 				BatchedMessage batch = new BatchedMessage();
 				if(MeetingHud.Instance == null)
 				{
@@ -846,7 +697,6 @@ namespace HydraMenu.ui.sections
 			GUILayout.BeginHorizontal();
 			if(GUILayout.Button("Flood Tasks"))
 			{
-				if (validTargets.Count < targets.Count) Hydra.notifications.Send("Error", "Cannot target Developer");
 				if(Utilities.IsAnticheatPresent() && !AmongUsClient.Instance.AmHost)
 				{
 					Hydra.notifications.Send("Assign Tasks", "You must be the host of the lobby in order to use this feature.");
@@ -865,7 +715,6 @@ namespace HydraMenu.ui.sections
 
 			if(GUILayout.Button("Clear Tasks"))
 			{
-				if (validTargets.Count < targets.Count) Hydra.notifications.Send("Error", "Cannot target Developer");
 				if(Utilities.IsAnticheatPresent() && !AmongUsClient.Instance.AmHost)
 				{
 					Hydra.notifications.Send("Assign Tasks", "You must be the host of the lobby in order to use this feature.");
@@ -886,7 +735,6 @@ namespace HydraMenu.ui.sections
 			GUILayout.BeginHorizontal();
 			if(GUILayout.Button("Blind"))
 			{
-				if (validTargets.Count < targets.Count) Hydra.notifications.Send("Error", "Cannot target Developer");
 				if (GameManager.Instance?.LogicOptions?.currentGameOptions != null)
 				{
 					foreach(var target in validTargets)
@@ -901,7 +749,6 @@ namespace HydraMenu.ui.sections
 
 			if(GUILayout.Button("Fullbright"))
 			{
-				if (validTargets.Count < targets.Count) Hydra.notifications.Send("Error", "Cannot target Developer");
 				if (GameManager.Instance?.LogicOptions?.currentGameOptions != null)
 				{
 					foreach(var target in validTargets)
@@ -918,7 +765,6 @@ namespace HydraMenu.ui.sections
 			GUILayout.BeginHorizontal();
 			if(GUILayout.Button("Slow Speed"))
 			{
-				if (validTargets.Count < targets.Count) Hydra.notifications.Send("Error", "Cannot target Developer");
 				if (GameManager.Instance?.LogicOptions?.currentGameOptions != null)
 				{
 					foreach(var target in validTargets)
@@ -932,7 +778,6 @@ namespace HydraMenu.ui.sections
 
 			if(GUILayout.Button("Super Speed"))
 			{
-				if (validTargets.Count < targets.Count) Hydra.notifications.Send("Error", "Cannot target Developer");
 				if (GameManager.Instance?.LogicOptions?.currentGameOptions != null)
 				{
 					float maxSpeed = Utilities.IsAnticheatPresent() ? 3.0f : 5.0f;
@@ -948,7 +793,6 @@ namespace HydraMenu.ui.sections
 
 			if(GUILayout.Button("Freeze"))
 			{
-				if (validTargets.Count < targets.Count) Hydra.notifications.Send("Error", "Cannot target Developer");
 				if (GameManager.Instance?.LogicOptions?.currentGameOptions != null)
 				{
 					foreach(var target in validTargets)
@@ -962,7 +806,6 @@ namespace HydraMenu.ui.sections
 
 			if(GUILayout.Button("Reset Options to Defaults"))
 			{
-				if (validTargets.Count < targets.Count) Hydra.notifications.Send("Error", "Cannot target Developer");
 				if (GameManager.Instance?.LogicOptions?.currentGameOptions != null)
 				{
 					foreach(var target in validTargets)
@@ -979,7 +822,6 @@ namespace HydraMenu.ui.sections
 
 			if(GUILayout.Button("Set Color"))
 			{
-				if (validTargets.Count < targets.Count) Hydra.notifications.Send("Error", "Cannot target Developer");
 				foreach(var target in validTargets)
 				{
 					target.RpcSetColor((byte)selectedColor);
@@ -1001,10 +843,17 @@ namespace HydraMenu.ui.sections
 
 		// Set Fake Role: sends a SetRole RPC addressed only to the target's own client, so the target sees
 		// themselves as the chosen role while their real role - and what everyone else sees - stays unchanged.
-		// Host-only; a non-host's single-client RPC is ignored by the lobby.
+		// A SetRole RPC from a NON-host is NOT ignored on official servers - the server anticheat kicks the
+		// sender - so this only sends when we're the host or in a host-authoritative (modded/local) lobby.
 		private static void SetFakeRole(PlayerControl target, RoleTypes role)
 		{
 			if(AmongUsClient.Instance == null || target == null) return;
+
+			if(Utilities.IsAnticheatPresent() && !AmongUsClient.Instance.AmHost)
+			{
+				Hydra.notifications.Send("Fake Role", "You must be the host of the lobby in order to use this feature.");
+				return;
+			}
 
 			int clientId = AmongUsClient.Instance.GetClientIdFromCharacter(target);
 			if(clientId == -1) return;
@@ -1020,11 +869,6 @@ namespace HydraMenu.ui.sections
 		private static void AttemptMurder(PlayerControl target)
 		{
 			if (AmongUsClient.Instance == null || PlayerControl.LocalPlayer == null || PlayerControl.LocalPlayer.Data == null) return;
-			if (IsDevTarget(target))
-			{
-				Hydra.notifications.Send("Error", "Cannot target Developer");
-				return;
-			}
 			bool hasAnticheat = Utilities.IsAnticheatPresent();
 
 			if(hasAnticheat && AmongUsClient.Instance.GameState != InnerNetClient.GameStates.Started)
@@ -1081,11 +925,6 @@ namespace HydraMenu.ui.sections
 		private static void AttemptTelekill(PlayerControl target)
 		{
 			if (AmongUsClient.Instance == null || PlayerControl.LocalPlayer == null || PlayerControl.LocalPlayer.Data == null) return;
-			if (IsDevTarget(target))
-			{
-				Hydra.notifications.Send("Error", "Cannot target Developer");
-				return;
-			}
 			if (ShipStatus.Instance == null)
 			{
 				Hydra.notifications.Send("Telekill", "This feature can only be used inside of a game.");
@@ -1137,47 +976,46 @@ namespace HydraMenu.ui.sections
 			}
 		}
 
-		private static IEnumerator AttemptFrameForKillingAll(PlayerControl target)
+		private static void AttemptFrameForKillingAll(PlayerControl target)
 		{
-			if (AmongUsClient.Instance == null || PlayerControl.LocalPlayer == null) yield break;
-			if (IsDevTarget(target))
-			{
-				Hydra.notifications.Send("Error", "Cannot target Developer");
-				yield break;
-			}
+			if (AmongUsClient.Instance == null || PlayerControl.LocalPlayer == null) return;
 			Hydra.Log.LogInfo($"Attempting to frame {target.Data.PlayerName} for killing all players...");
 
 			bool hasAnticheat = Utilities.IsAnticheatPresent();
 			if(hasAnticheat && !AmongUsClient.Instance.AmHost)
 			{
 				Hydra.notifications.Send("Framer", "You must be the host of the lobby in order to use this option.");
-				yield break;
+				return;
 			}
 
 			if(hasAnticheat && AmongUsClient.Instance.GameState != InnerNetClient.GameStates.Started)
 			{
 				Hydra.notifications.Send("Framer", "The game must have started for this option for this option to work.");
-				yield break;
+				return;
 			}
-
-			ModuleManager.disableGameEnd.Enabled = true;
 
 			if(target != PlayerControl.LocalPlayer)
 			{
 				Utilities.ShapeshiftPlayer(PlayerControl.LocalPlayer, target, false);
 			}
 
+			BatchedMessage batch = new BatchedMessage();
+			int packingLimit = AmongUsClient.Instance.GetMaxMessagePackingLimit();
+
 			foreach(PlayerControl player in PlayerControl.AllPlayerControls)
 			{
 				if(player == target) continue;
-				if(player != null && player.Data != null && PresenceTracker.IsDevUser(player.Data) && player != PlayerControl.LocalPlayer) continue;
 
-				PlayerControl.LocalPlayer.RpcMurderPlayer(player, true);
+				if(batch.msgCount >= packingLimit)
+				{
+					batch.FinishBatch();
+					batch = new BatchedMessage();
+				}
+
+				batch.QueueMurderPlayer(target, player, MurderResultFlags.Succeeded);
 			}
 
-			yield return Effects.Wait(3.0f);
-
-			ModuleManager.disableGameEnd.Enabled = false;
+			batch.FinishBatch();
 			Hydra.notifications.Send("Framer", $"Framed {target.Data.PlayerName} for killing all players!");
 		}
 	}

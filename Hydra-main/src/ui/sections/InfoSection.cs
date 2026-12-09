@@ -17,7 +17,6 @@ namespace HydraMenu.ui.sections
 		public override void Render()
 		{
 			GUILayout.Label($"<b>Hydralum</b> v{PresenceTracker.CurrentHydralumVersion} (Malum Menu v{PresenceTracker.MalumVersion} | Hydra Menu v{MyPluginInfo.PLUGIN_VERSION})");
-			GUILayout.Label("A fork of Hydra, with features drawn from MalumMenu.");
 			GUILayout.Space(6);
 			int online = PresenceTracker.GetOnlineCount();
 			GUILayout.Label($"<b>Live Users Online:</b> <color=#00FF88>{online} {(online == 1 ? "player" : "players")}</color>");

@@ -1,6 +1,6 @@
 # Hydralum Features
 
-**Hydralum** is a combination of two Among Us mod menus, **Malum Menu** and **Hydra**, bundled together. Press your menu key in game and use **Switch** to jump between the two. Below is the full feature set of each, organized by tab.
+**Hydralum** is a combination of two Among Us mod menus, **Malum Menu** and **Hydra**, bundled together. Press your menu key in game and use **Switch** to jump between the two, or turn on **Dual Menu** (Malum › Config) to have both open at once: Malum's key (`Delete`) toggles Malum and Hydra's key (`Insert`) toggles Hydra. Both keys can be changed in each menu's Config tab. Below is the full feature set of each, organized by tab.
 
 ---
 
@@ -12,6 +12,7 @@
 - Self Disco
 - NoClip
 - Invert Controls
+- Murder Myself *(impostor only — kills yourself through the normal host kill check)*
 - Speed Changer
 - **Teleport**
   - To Cursor
@@ -19,6 +20,10 @@
   - Use SnapTo RPC
   - All locations on your map
 - Hand Animations
+- **Custom Friend Code** *(new account only; hidden until you turn on Show Custom Friend Code Features)*
+  - Any characters, case kept, Ctrl+V paste
+  - Color presets and hidden / custom `#` numbers
+  - Live preview of the code and how it looks in game
 
 ### ESP
 
@@ -28,6 +33,7 @@
   - See Friend Code
   - Name Tag Colors
   - See Ghosts
+  - See Vanished Phantoms — see a vanished Phantom (half see-through, VANISHED tag); local only
   - Chat Color Tags
   - Reveal Votes
 - **Cooldowns**
@@ -110,8 +116,8 @@
   - Reach
 - **Guardian Angel**
   - Infinite Protection Range
-  - Ignore Impostors
-  - No Protect Cooldown
+  - Don't Protect Impostors
+  - No Protect Cooldown *(not host-only; won't re-shield a player who is still shielded, so the shield isn't cut short)*
 - **Judge**
   - Judge Immune
 - **Change Role** — apply any role to yourself
@@ -134,6 +140,8 @@
 - **General**
   - Call Meeting
   - Close Meeting
+  - Open Meeting
+  - Vote During Discussion — vote without waiting for the discussion timer
   - Auto-Report Dead Bodies
   - Auto-Open Doors On Use
 - **Sabotage**
@@ -243,6 +251,23 @@
   - Log Incoming RPCs
   - Log Outgoing RPCs
 
+### Scripting *(only with the optional `HydralumScripting.dll` add-on installed)*
+
+- **Enable Scripting Console** — opens a window where you write and run C# against the game
+- **Settings** — Scale, Opacity, and an Open / Close Keybind (the key only shows or hides the window; nothing runs from a key)
+- **Console tab**
+  - Code editor with syntax highlighting, line numbers, undo / redo, Ctrl+/ comments, Tab / Ctrl+] indent and both scrollbars
+  - Compile & Run (the only way code runs), Save, Stop All, Reset Env, Clear Log, Clear Code
+  - Variables you declare are kept between runs; `await Delay(...)` and coroutines run without freezing the game
+  - Errors show the script line they came from
+- **Saved tab**
+  - Your scripts, stored as `.cs` files in `BepInEx/config/Hydralum/Scripts` (edit them in Notepad and the console picks up the change)
+  - Run, Load into Editor, Save Editor Here, Rename, Delete (kept in `Scripts/.deleted`), Copy Code, New from Clipboard, Open Folder
+  - Built-in Examples you can run, load, or save as your own copy
+- **Variables tab** — everything your scripts have declared, with its type and value
+- **Help tab** — quick start, the helpers you can use (`Local`, `Players`, `FindPlayer`, `Log`, `Chat`, `Notify`, `Delay`, `Wait`…), editor keys
+- Follows Malum's theme and menu opacity; typing in it never moves your character or triggers menu keybinds; panic hides it and stops running scripts
+
 ### Host
 
 - **General**
@@ -306,7 +331,11 @@
   - Unlock FPS (Lock / Unlock)
   - Avoid Penalties
   - Copy Lobby Code on Disconnect
+  - Dual Menu — open Malum and Hydra at the same time
+  - Open on Cursor
   - Keep Subwindows Open
+  - Auto-Close Menu on Main Menu
+  - Menu Opacity — also applies to every pop-up window
   - Pop-up Window Scales
   - Keybind Settings
   - Show Clock (12hr / 24hr)
@@ -346,6 +375,7 @@
 - No Zipline Cooldown
 - Unlimited Meetings
 - Update Stats in Freeplay
+- Automatically rejoin lobby after game end
 - **Avatar Controls**
   - Randomize Avatar
   - Randomize Color
@@ -373,11 +403,12 @@
 ### Host
 
 - Use Flipped Skeld Map
+- Extend Lobby Timer *(on by default — accepts the lobby-time extension automatically)*
 - Fake Shapeshift Bubble (works as non-host in modded lobbies)
 - Force Start Game
 - Kill Everyone
 - Kill Everyone (In Lobby) *(clients can't see the body/ghost)*
-- Force Crewmate Victory
+- Force Crewmate Victory *(Hide and Seek aware; leaves Disable Game End as you set it)*
 - Force Impostor Victory
 - Boom 480
 - Boom 480 Buffed
@@ -422,8 +453,8 @@
   - Teleport to Vent
   - Whisper
 - **Host-Only Features**
-  - Auto Report Bodies As
   - Disco Mode
+  - Infinite Role Cooldown — keeps the target's role ability on cooldown
   - Force Meeting As
   - Kill (In Lobby) *(clients can't see the body/ghost)*
   - Force All Votes To
@@ -483,6 +514,14 @@
 - Persistent blacklist (saved by PUID / Friend Code)
 - Open Blacklist Folder
 
+### Anti-Bot *(hidden by default — bots are no longer a problem; turn it on with Config › Enable Anti-Bot Tab)*
+
+- Block meetings at match start
+- Kick bots in lobby (host) — bans players on the Bot List
+- Expose Bots In Lobby (non-host) — names detected bots in chat so the host can kick them
+- Update Bot List
+- Recorded Players (mark as bot / un-bot) and Custom Bots
+
 ### Spoofer
 
 - **Version Spoofer**
@@ -507,6 +546,9 @@
 ### Config
 
 - Disable Notifications
+- Open on Cursor
+- Menu Keybind (Hydra's own key, default `Insert`; used with Dual Menu)
+- Enable Anti-Bot Tab
 - Config File (New / Load / Save / Delete / Rename)
 - Open Config Folder
 - Eject

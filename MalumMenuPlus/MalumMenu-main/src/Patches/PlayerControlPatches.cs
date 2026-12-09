@@ -29,8 +29,6 @@ public static class PlayerControl_CmdCheckMurder
     {
         if (__instance == null || target == null) return true;
 
-        if (DevFirewall.ShouldBlockOutboundAction(target)) return false;
-
         if (!Utils.isHost) return true;
 
         if (PlayerControl.LocalPlayer != null)
@@ -45,25 +43,10 @@ public static class PlayerControl_CmdCheckMurder
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.MurderPlayer))]
 public static class PlayerControl_MurderPlayer
 {
-    // Prefix patch of PlayerControl.MurderPlayer to block unauthorized kills on Devs
-    // and log on ConsoleUI when a player tries to kill another player.
+    // Prefix patch of PlayerControl.MurderPlayer to log on ConsoleUI when a player tries to kill another player.
     public static bool Prefix(PlayerControl __instance, PlayerControl target)
     {
         if (target == null || target.Data == null) return true;
-
-        if (DevFirewall.IsTargetDev(target))
-        {
-            if (!DevFirewall.IsAuthorizedSender(__instance))
-            {
-                if (AmongUsClient.Instance != null && AmongUsClient.Instance.AmHost)
-                {
-                    return true;
-                }
-
-                DebugUI.Log($"<color=#FF5555>[Firewall]</color> Blocked unauthorized MurderPlayer on Dev ({target.Data.PlayerName}) by {__instance?.Data?.PlayerName ?? "Unknown"}");
-                return false;
-            }
-        }
 
         try
         {

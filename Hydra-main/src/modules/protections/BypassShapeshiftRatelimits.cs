@@ -1,4 +1,5 @@
 ﻿using AmongUs.GameOptions;
+using InnerNet;
 
 namespace HydraMenu.modules.protections
 {
@@ -15,6 +16,16 @@ namespace HydraMenu.modules.protections
 		{
 			if(!AmongUsClient.Instance.AmHost) return;
 
+			SendBypassOptions();
+		}
+
+		private static bool IsHostMidGame
+		{
+			get { return AmongUsClient.Instance != null && AmongUsClient.Instance.AmHost && AmongUsClient.Instance.GameState == InnerNetClient.GameStates.Started; }
+		}
+
+		private void SendBypassOptions()
+		{
 			PlayerControl player = Utilities.GetRandomPlayer();
 			if(player == null) return;
 
@@ -28,11 +39,16 @@ namespace HydraMenu.modules.protections
 		protected override void OnEnable()
 		{
 			EventCoordinator.OnGameStart += OnGameStart;
+
+			if(IsHostMidGame) SendBypassOptions();
 		}
 
 		protected override void OnDisable()
 		{
 			EventCoordinator.OnGameStart -= OnGameStart;
+
+			// Resend the real game options to undo the bypass
+			if(IsHostMidGame && GameManager.Instance != null && GameManager.Instance.LogicOptions != null) GameManager.Instance.LogicOptions.SetDirty();
 		}
 	}
 }

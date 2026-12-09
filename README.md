@@ -19,8 +19,7 @@ For a complete catalog of all cheats, toggles, protections, and utilities across
 
 This package comes pre-packaged with BepInEx 6 IL2CPP and the Hydralum DLLs.
 
-1. Go to the [Releases page](https://github.com/NewTabGames/Hydralum/releases/latest) and download the `Hydralum-Standalone-Steam` zip under **Assets**.
-   - For the newest bleeding-edge builds, you can instead grab `Hydralum-Standalone-Steam` from the [Actions Tab](https://github.com/NewTabGames/Hydralum/actions) under **Artifacts**.
+1. Go to the [Releases page](https://github.com/NewTabGames/Hydralum/releases/latest) and download the `Hydralum-Standalone-Steam` zip under **Assets** (Microsoft Store / Xbox App players: use `Hydralum-Standalone-MicrosoftStore-XboxApp`).
 2. Open your Among Us game folder:
    - Steam: Right-click Among Us -> Manage -> Browse local files.
    - Epic Games: Open your Among Us installation folder.
@@ -31,15 +30,25 @@ This package comes pre-packaged with BepInEx 6 IL2CPP and the Hydralum DLLs.
 
 If you already have BepInEx 6 IL2CPP installed:
 
-1. Download `Hydralum-DLLs` from the [Releases page](https://github.com/NewTabGames/Hydralum/releases/latest) under **Assets** (or from the [Actions Tab](https://github.com/NewTabGames/Hydralum/actions) for bleeding-edge builds).
+1. Download `Hydralum-DLLs` from the [Releases page](https://github.com/NewTabGames/Hydralum/releases/latest) under **Assets**.
 2. Place `MalumMenuPlus.dll` and `HydraMenu.dll` into your `Among Us/BepInEx/plugins/` folder.
 3. Launch Among Us.
 
+### Optional: Scripting Console Add-on
+
+`HydralumScripting.dll` adds a C# scripting console to MalumMenu (a **Scripting** tab appears after Console). It's a separate, optional download and isn't included in the zips above.
+
+1. Download `HydralumScripting.dll` from the [Releases page](https://github.com/NewTabGames/Hydralum/releases/latest) under **Assets**.
+2. Place it in `Among Us/BepInEx/plugins/` next to `MalumMenuPlus.dll`.
+3. Launch Among Us, open MalumMenu, and turn on **Enable Scripting Console** in the Scripting tab.
+
+To remove it, delete the DLL; the Scripting tab disappears and nothing else changes.
+
 ### Manual BepInEx Setup
 
-Among Us uses Unity IL2CPP, so standard BepInEx 5 will not work. You need BepInEx 6 IL2CPP x86.
+Among Us uses Unity IL2CPP, so standard BepInEx 5 will not work. You need BepInEx 6 IL2CPP **x64** (Among Us has been 64-bit on Steam since the 2026-09-29 update; the old x86 loader no longer injects).
 
-1. Download BepInEx 6 IL2CPP x86 (Build 785): [Direct Download](https://builds.bepinex.dev/projects/bepinex_be/785/BepInEx-Unity.IL2CPP-win-x86-6.0.0-be.785%2B6abdba4.zip)
+1. Download BepInEx 6 IL2CPP x64 (Build 788): [Direct Download](https://builds.bepinex.dev/projects/bepinex_be/788/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.788%2B5b766a3.zip)
 2. Extract the zip into your Among Us folder so `winhttp.dll` and the `BepInEx` folder sit next to `Among Us.exe`.
 3. Run the game once to generate folders, then close it and add the mod DLLs to `BepInEx/plugins/`.
 
@@ -48,15 +57,16 @@ Among Us uses Unity IL2CPP, so standard BepInEx 5 will not work. You need BepInE
 | Key / Control | Action | Description |
 | :--- | :--- | :--- |
 | `Delete` | Toggle Menu | Opens or closes the active menu (changeable in MalumMenu's Config tab). |
+| `Insert` | Toggle HydraMenu | Only with Dual Menu on (see below); otherwise use `Delete` and the Switch button. Changeable in HydraMenu's Config tab. |
+| Dual Menu (Malum Config) | Both Menus | When on, both menus can be open at once: the Malum key (`Delete`) toggles only MalumMenu, the Hydra key (`Insert`) toggles only HydraMenu. The two keys can't be set to the same key. |
 | `Switch` (Button) | Switch Menus | Located in the top header of both menus to switch between MalumMenu and HydraMenu in-place. |
-| `Escape` **(Important)** | Close Menus & Fix Softlocks | Dismisses Match Info Guide, outfit laptop menus, dialogs, and resolves menu softlocks. |
-| `Left / Right Arrow` or `Left Click` | Vent Hop | Cycles between vents when vent walk is active, or click any vent to tp to it. |
+| `Escape` | Close Match Info Guide | Closes the Match Info guide if it gets stuck open (e.g. opened during a meeting). |
 
 ## Requirements
 
 - Game: Among Us (Steam or Epic Games)
 - OS: Windows 10 or 11 (64-bit)
-- Mod Loader: BepInEx 6 Unity IL2CPP (x86 Build 785 or newer)
+- Mod Loader: BepInEx 6 Unity IL2CPP (x64 Build 788 or newer)
 
 ## Building from Source
 
@@ -71,15 +81,18 @@ dotnet build MalumMenuPlus/MalumMenu-main/src/MalumMenu.csproj -c Release
 
 # Build HydraMenu
 dotnet build Hydra-main/src/HydraMenu.csproj -c Release
+
+# Build the optional Scripting Console add-on
+dotnet build HydralumScripting/src/HydralumScripting.csproj -c Release
 ```
 
-Compiled DLLs are output to their respective `bin/Release/net6.0/` folders and copied to `DLLs/`.
+Compiled DLLs are output to their respective `bin/Release/net6.0/` folders and copied to `Others/DLLs/` (and to your Among Us `BepInEx/plugins/` folder if it's at the default Steam path).
 
 ## Credits & Licensing
 
 - [MalumMenu](https://github.com/scp222thj/MalumMenu) by scp222thj & astra1dev (GPL-3.0)
 - [Hydra](https://github.com/MrDiamond64/Hydra) by MrDiamond64 (GPL-3.0)
 - [SickoMenu](https://github.com/g0aty/SickoMenu) by g0aty (GPL-3.0)
-- [OnyxMenu](https://github.com/Veltrix-s/OnyxMenu) by Veltrix-s (GPL-3.0) - (Mini-map from Onyx — Garbage Slop Menu)
+- [OnyxMenu](https://github.com/Veltrix-s/OnyxMenu) by Veltrix-s (GPL-3.0) - (Mini-map from Onyx, Garbage Slop Menu)
 
 This project is licensed under the GNU General Public License v3.0 (GPL-3.0).

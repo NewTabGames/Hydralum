@@ -1,5 +1,7 @@
 ﻿using AmongUs.GameOptions;
 using AmongUs.InnerNet.GameDataMessages;
+using AmongUs.QuickChat;
+using AmongUsServer;
 using Hazel;
 using InnerNet;
 using UnityEngine;
@@ -35,12 +37,22 @@ namespace HydraMenu.network
 
 		private bool IsGlobal
 		{
-			get { return targetClientId == (int)Constants.OwnerIds.Everyone; }
+			get { return !skipLocalHandling && targetClientId == (int)Constants.OwnerIds.Everyone; }
 		}
 
 		private bool AmTarget
 		{
-			get { return targetClientId == AmongUsClient.Instance.ClientId; }
+			get { return !skipLocalHandling && targetClientId == AmongUsClient.Instance.ClientId; }
+		}
+
+		public void QueueDataFlag(InnerNetObject netObj)
+		{
+			writer.StartMessage((byte)GameDataTypes.DataFlag);
+			writer.WritePacked(netObj.NetId);
+			netObj.Serialize(writer, false);
+			writer.EndMessage();
+
+			msgCount++;
 		}
 
 		public void QueueDataFlag(uint netId, MessageWriter msg)
@@ -481,6 +493,63 @@ namespace HydraMenu.network
 			msgCount++;
 		}
 
+		public void QueueProtectPlayer(PlayerControl source, PlayerControl target)
+		{
+			QueueProtectPlayer(source, target, source.Data.DefaultOutfit.ColorId);
+		}
+
+		public void QueueProtectPlayer(PlayerControl source, PlayerControl target, int colorId)
+		{
+			if(IsGlobal || AmTarget)
+			{
+				source.ProtectPlayer(target, colorId);
+				if(AmTarget) return;
+			}
+
+			writer.StartMessage((byte)GameDataTypes.RpcFlag);
+			writer.WritePacked(source.NetId);
+			writer.Write((byte)RpcCalls.ProtectPlayer);
+			writer.WriteNetObject(target);
+			writer.Write(colorId);
+			writer.EndMessage();
+
+			msgCount++;
+		}
+
+		public void QueueExtendLobbyTimer(int extensionId, bool successful = true, ExtensionFailureReasons failureReason = ExtensionFailureReasons.Invalid)
+		{
+			// Not handled by the client; the server answers it
+			writer.StartMessage((byte)GameDataTypes.RpcFlag);
+			writer.WritePacked(LobbyBehaviour.Instance.NetId);
+			writer.Write((byte)RpcCalls.ExtendLobbyTimer);
+			writer.WritePacked(extensionId);
+			writer.Write(successful);
+			if(!successful)
+			{
+				writer.Write((byte)failureReason);
+			}
+			writer.EndMessage();
+
+			msgCount++;
+		}
+
+		public void QueueSendQuickChat(PlayerControl source, QuickChatPhraseBuilderResult result)
+		{
+			if(IsGlobal || AmTarget)
+			{
+				HudManager.Instance.Chat.AddChat(source, result.ToChatText(), false);
+				if(AmTarget) return;
+			}
+
+			writer.StartMessage((byte)GameDataTypes.RpcFlag);
+			writer.WritePacked(source.NetId);
+			writer.Write((byte)RpcCalls.SendQuickChat);
+			QuickChatNetData.Serialize(result, writer);
+			writer.EndMessage();
+
+			msgCount++;
+		}
+
 		public void QueueShapeshift(PlayerControl source, PlayerControl target, bool shouldAnimate)
 		{
 			if(IsGlobal || AmTarget)
@@ -494,6 +563,46 @@ namespace HydraMenu.network
 			writer.Write((byte)RpcCalls.Shapeshift);
 			writer.WriteNetObject(target);
 			writer.Write(shouldAnimate);
+			writer.EndMessage();
+
+			msgCount++;
+		}
+
+		public void QueueSetScanner(PlayerControl source, bool scanning)
+		{
+			QueueSetScanner(source, scanning, (byte)(source.scannerCount + 1));
+		}
+
+		public void QueueSetScanner(PlayerControl source, bool scanning, byte seq)
+		{
+			if(IsGlobal || AmTarget)
+			{
+				source.SetScanner(scanning, seq);
+				if(AmTarget) return;
+			}
+
+			writer.StartMessage((byte)GameDataTypes.RpcFlag);
+			writer.WritePacked(source.NetId);
+			writer.Write((byte)RpcCalls.SetScanner);
+			writer.Write(scanning);
+			writer.Write(seq);
+			writer.EndMessage();
+
+			msgCount++;
+		}
+
+		public void QueueSetLevel(PlayerControl source, uint level)
+		{
+			if(IsGlobal || AmTarget)
+			{
+				source.SetLevel(level);
+				if(AmTarget) return;
+			}
+
+			writer.StartMessage((byte)GameDataTypes.RpcFlag);
+			writer.WritePacked(source.NetId);
+			writer.Write((byte)RpcCalls.SetLevel);
+			writer.WritePacked(level);
 			writer.EndMessage();
 
 			msgCount++;

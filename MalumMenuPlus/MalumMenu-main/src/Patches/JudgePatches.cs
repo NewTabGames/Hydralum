@@ -12,12 +12,21 @@ namespace MalumMenu;
 [HarmonyPatch]
 public static class JudgeTasksPatch
 {
+    private static MethodBase _target;
+    private static bool _resolved;
+
+    // JudgeRole lives in the game's own assembly (next to PlayerControl), so look there directly, once.
+    // AccessTools.TypeByName scans every loaded assembly, and three of the game's interop assemblies can't be
+    // fully read - that scan is what filled the startup log with HarmonyX "GetTypesFromAssembly" warnings.
     private static MethodBase ResolveTarget()
     {
-        var judgeType = AccessTools.TypeByName("JudgeRole");
+        if (_resolved) return _target;
+        _resolved = true;
+        var judgeType = typeof(PlayerControl).Assembly.GetType("JudgeRole");
         if (judgeType == null) return null;
-        return AccessTools.Method(judgeType, "IsBlockedByTasks")
+        _target = AccessTools.Method(judgeType, "IsBlockedByTasks")
             ?? AccessTools.PropertyGetter(judgeType, "IsBlockedByTasks");
+        return _target;
     }
 
     public static bool Prepare() => ResolveTarget() != null;

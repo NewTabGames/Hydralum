@@ -30,7 +30,8 @@ namespace HydraMenu.modules.host
 
 	// The "Anti-Bots" tab. A master toggle plus independent protections:
 	//
-	//  - BlockMeetings (host): holds ALL meetings from the start of the round until the role reveal finishes.
+	//  - BlockMeetings (host): holds early EMERGENCY meetings (the button) from the start of the round until
+	//    the role reveal finishes. Body reports are never blocked.
 	//  - KickBotsInLobby (host): bans any lobby player detected as a bot.
 	//  - NonHostAlert (non-host): names each detected bot in chat so the host can kick them.
 	//
@@ -518,7 +519,6 @@ namespace HydraMenu.modules.host
 			{
 				if(p == null || p.Data == null || p.Data.Disconnected) return;
 				if(p == PlayerControl.LocalPlayer || p.AmOwner) return;
-				try { if(PresenceTracker.IsDevUser(p.Data)) return; } catch { }
 				if(!IsKnownBot(p)) return;
 
 				// Flag it - adds to the persistent Blacklist (respects the Blacklist's Auto-Detect toggle).
@@ -603,7 +603,6 @@ namespace HydraMenu.modules.host
 					if(p == null || p.Data == null || p == PlayerControl.LocalPlayer || p.AmOwner) continue;
 					if(p.Data.Disconnected) continue;
 					if(!IsKnownBot(p)) continue;
-					try { if(PresenceTracker.IsDevUser(p.Data)) continue; } catch { }
 
 					string n = p.Data.PlayerName;
 					if(!string.IsNullOrEmpty(n)) names.Add(n);
@@ -707,11 +706,15 @@ namespace HydraMenu.modules.host
 		[HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.ReportDeadBody))]
 		class BlockReport
 		{
-			static bool Prefix(PlayerControl __instance)
+			// target == null  -> an EMERGENCY meeting (the button); this is what bots spam at round start.
+			// target != null  -> a BODY report; always allow it so legit reports work (incl. in freeplay,
+			// where the role-reveal signal may never flip _rolesRevealed and would otherwise block reports).
+			static bool Prefix(PlayerControl __instance, NetworkedPlayerInfo target)
 			{
 				AntiBot m = Instance;
 				if(!m.Enabled || !m.BlockMeetings) return true;
 				if(AmongUsClient.Instance == null || !AmongUsClient.Instance.AmHost) return true;
+				if(target != null) return true; // only hold emergency meetings, never block reporting a body
 				if(m._rolesRevealed) return true;
 				if(Time.time - m._introStartTime > MaxBlockSeconds) return true; // safety: never stuck blocking
 
@@ -719,10 +722,10 @@ namespace HydraMenu.modules.host
 				{
 					m._lastBlockNotify = Time.time;
 					string who = (__instance != null && __instance.Data != null) ? __instance.Data.PlayerName : "A player";
-					Hydra.notifications.Send("Anti-Bot", $"Held an early meeting by {who} until roles are revealed.");
+					Hydra.notifications.Send("Anti-Bot", $"Held an early emergency meeting by {who} until roles are revealed.");
 				}
 
-				return false; // skip ReportDeadBody -> no meeting starts for anyone
+				return false; // skip ReportDeadBody -> no emergency meeting starts for anyone
 			}
 		}
 

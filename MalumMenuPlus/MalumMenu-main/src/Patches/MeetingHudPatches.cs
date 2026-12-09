@@ -6,12 +6,87 @@ using Object = UnityEngine.Object;
 
 namespace MalumMenu;
 
+// Vote During Discussion (idea from SickoMenu's "No Vote Restrictions"): MeetingHud.Select refuses to pick a
+// vote until discussionTimer reaches the Discussion Time setting. Checked in the game code, that is the only
+// discussion check - Confirm doesn't look at the timer and neither does the host's CastVote / HandleRpc - so the
+// vote then goes through and counts normally. The timer is lifted only for the duration of Select and put back
+// straight after, so the on-screen countdown and the meeting's phases are unchanged.
+[HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Select))]
+public static class MeetingHud_Select_VoteDuringDiscussion
+{
+    public static void Prefix(MeetingHud __instance, out float __state)
+    {
+        __state = float.NaN;
+        if (!CheatToggles.voteDuringDiscussion || MalumMenu.isPanicked || __instance == null) return;
+        __state = __instance.discussionTimer;
+        __instance.discussionTimer = 100000f; // past any Discussion Time setting
+    }
+
+    public static void Postfix(MeetingHud __instance, float __state)
+    {
+        if (!float.IsNaN(__state) && __instance != null) __instance.discussionTimer = __state;
+    }
+}
+
+// MeetingHud.Confirm only sends the vote when the meeting is already in the voting stage (state NotVoted);
+// during Discussion it just closes the confirm buttons and the vote is dropped. Moving the state on to
+// NotVoted first lets Confirm mark the vote as cast (state Voted) and send it to the host as usual.
+[HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Confirm))]
+public static class MeetingHud_Confirm_VoteDuringDiscussion
+{
+    // Set when we voted during discussion in this meeting; cleared by MeetingHud.Start and once voting begins.
+    public static bool votedEarly;
+
+    public static void Prefix(MeetingHud __instance)
+    {
+        if (!CheatToggles.voteDuringDiscussion || MalumMenu.isPanicked || __instance == null) return;
+        if (__instance.state == MeetingHud.MeetingStates.Discussion)
+        {
+            __instance.state = MeetingHud.MeetingStates.NotVoted;
+            votedEarly = true;
+        }
+    }
+}
+
+// After an early vote the state is Voted, so MeetingHud.Update never runs its "discussion is over" step, which
+// brightens the cards, shows Skip Vote and starts the voting stage. So while discussion would still be running,
+// Update sees the state as Discussion again: it shows the discussion timer, and when the timer ends it does that
+// step itself (setting NotVoted). Afterwards the state goes back to Voted, so you still can't vote twice.
+[HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Update))]
+public static class MeetingHud_Update_VoteDuringDiscussion
+{
+    public static void Prefix(MeetingHud __instance, out bool __state)
+    {
+        __state = false;
+        if (!MeetingHud_Confirm_VoteDuringDiscussion.votedEarly || __instance == null) return;
+        if (__instance.state != MeetingHud.MeetingStates.Voted) return;
+        __instance.state = MeetingHud.MeetingStates.Discussion;
+        __state = true;
+    }
+
+    public static void Postfix(MeetingHud __instance, bool __state)
+    {
+        if (!__state || __instance == null) return;
+        if (__instance.state == MeetingHud.MeetingStates.NotVoted)
+        {
+            MeetingHud_Confirm_VoteDuringDiscussion.votedEarly = false; // the voting stage has begun
+            __instance.state = MeetingHud.MeetingStates.Voted;
+        }
+        else if (__instance.state == MeetingHud.MeetingStates.Discussion)
+        {
+            __instance.state = MeetingHud.MeetingStates.Voted;
+        }
+        // Anything else (Results / Proceeding) was set by the game during this Update: leave it.
+    }
+}
+
 [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start))]
 public static class MeetingHud_Start
 {
     public static void Postfix()
     {
         MeetingHud_Update.votedPlayers.Clear();
+        MeetingHud_Confirm_VoteDuringDiscussion.votedEarly = false;
         // A fresh meeting hud starting means the server now has a meeting running (used by Open Meeting).
         MalumCheats.isServerInMeeting = true;
     }

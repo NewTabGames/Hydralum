@@ -137,7 +137,10 @@ public static class ChatController_Update
         }
         catch { }
 
-        if (__instance?.scroller?.Inner != null)
+        // Restyle bubbles only while the chat is actually on screen. This loop runs every frame over every bubble
+        // in the session's chat history (GetComponent + translated colour-name strings per bubble), so doing it
+        // with the chat closed was pure per-frame garbage that grew the longer the session went on.
+        if (__instance?.scroller?.Inner != null && __instance.IsOpenOrOpening)
         {
             for (int i = 0; i < __instance.scroller.Inner.childCount; i++)
             {

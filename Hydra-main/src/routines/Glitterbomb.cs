@@ -1,3 +1,4 @@
+using AmongUs.GameOptions;
 using HydraMenu.modules;
 using HydraMenu.network;
 using UnityEngine;
@@ -10,6 +11,9 @@ namespace HydraMenu.routines
 
 		private readonly float PHANTOM_DELAY = 0.05f;
 		private float timeElapsed = 0.0f;
+
+		private bool _revertRole = false;
+		private RoleTypes _oldRole = RoleTypes.Crewmate;
 
 		public override void Run()
 		{
@@ -49,11 +53,26 @@ namespace HydraMenu.routines
 				return;
 			}
 
-			if(PlayerControl.LocalPlayer.Data.RoleType != AmongUs.GameOptions.RoleTypes.Phantom)
+			// The Phantom animations only play if our role is Phantom, so switch to it when we are allowed to
+			bool amPhantom = PlayerControl.LocalPlayer.Data.RoleType == RoleTypes.Phantom;
+			bool canChangeRole = (!Utilities.IsAnticheatPresent() || AmongUsClient.Instance.AmHost) && !PlayerControl.LocalPlayer.roleAssigned;
+			_revertRole = false;
+
+			if(!amPhantom && !canChangeRole)
 			{
 				Hydra.notifications.Send("Glitter Bomb", "You must be Phantom in order for this feature to work.", 10);
 				Enabled = false;
 				return;
+			}
+
+			if(!amPhantom)
+			{
+				_revertRole = true;
+				_oldRole = PlayerControl.LocalPlayer.Data.RoleType;
+
+				BatchedMessage batch = new BatchedMessage();
+				batch.QueueSetRole(PlayerControl.LocalPlayer, RoleTypes.Phantom, true);
+				batch.FinishBatch();
 			}
 
 			EventCoordinator.OnDisconnect += OnDisconnect;
@@ -64,6 +83,15 @@ namespace HydraMenu.routines
 		{
 			EventCoordinator.OnDisconnect -= OnDisconnect;
 			EventCoordinator.OnPlayerMurder -= OnPlayerMurder;
+
+			if(_revertRole && PlayerControl.LocalPlayer != null && PlayerControl.LocalPlayer.Data != null)
+			{
+				_revertRole = false;
+
+				BatchedMessage batch = new BatchedMessage();
+				batch.QueueSetRole(PlayerControl.LocalPlayer, _oldRole, true);
+				batch.FinishBatch();
+			}
 		}
 	}
 }

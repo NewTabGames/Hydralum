@@ -44,7 +44,11 @@ public partial class MalumMenu : BasePlugin
     public static ConfigEntry<float> menuScale;
     public static ConfigEntry<float> menuOpacity;
     public static ConfigEntry<bool> menuOpenOnMouse;
+    public static ConfigEntry<bool> dualMenu;
     public static ConfigEntry<bool> menuKeepSubwindowsOpen;
+    public static ConfigEntry<float> scriptingScale;
+    public static ConfigEntry<float> scriptingOpacity;
+    public static ConfigEntry<string> scriptingKeybind;
     public static ConfigEntry<bool> showVersionWarning;
     public static ConfigEntry<bool> autoCloseMenuOnMainMenu;
     public static ConfigEntry<string> spoofLevel;
@@ -101,10 +105,26 @@ public partial class MalumMenu : BasePlugin
                                 false,
                                 "When enabled, the MalumMenu GUI will always be opened at the current mouse position");
 
+        dualMenu = Config.Bind("MalumMenu.GUI",
+                                "DualMenu",
+                                false,
+                                "When enabled, MalumMenu and HydraMenu can be open at the same time: the Malum key (default Delete) toggles only Malum and the Hydra key (default Insert, set in HydraMenu > Config) toggles only Hydra");
+        MenuUI.PublishDualMenu();
+        // Keep Hydra in sync when the value changes any other way (e.g. Config > Reload Config).
+        dualMenu.SettingChanged += (_, _) => MenuUI.PublishDualMenu();
+        MenuUI.PublishMenuKey();
+        menuKeybind.SettingChanged += (_, _) => MenuUI.PublishMenuKey();
+
         menuKeepSubwindowsOpen = Config.Bind("MalumMenu.GUI",
                                 "KeepSubwindowsOpen",
                                 false,
                                 "When enabled, closing the MalumMenu GUI will not automatically close its subwindows");
+
+        // HydralumScripting add-on console (Scripting tab > Settings). Harmless without the add-on.
+        scriptingScale = Config.Bind("MalumMenu.Scripting", "Scale", 1.0f, "Scripting Console scale (0.5 to 2.0)");
+        scriptingOpacity = Config.Bind("MalumMenu.Scripting", "Opacity", 1.0f, "Scripting Console opacity (0.2 to 1.0)");
+        scriptingKeybind = Config.Bind("MalumMenu.Scripting", "Keybind", "None",
+                                "Key that opens/closes the Scripting Console (it never runs code). None = no key");
 
         showVersionWarning = Config.Bind("MalumMenu.GUI",
                                 "ShowVersionWarning",

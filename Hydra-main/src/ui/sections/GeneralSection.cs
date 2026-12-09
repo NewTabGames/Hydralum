@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using HydraMenu.modules;
+using UnityEngine;
 
 namespace HydraMenu.ui.sections
 {

@@ -57,6 +57,7 @@ public class ESPTab : ITab
         if (PresenceTracker.IsLocalDev())
             CheatToggles.hideMyDevTag = GUILayout.Toggle(CheatToggles.hideMyDevTag, " Hide My [DEV] Tag (local only)");
         CheatToggles.seeGhosts = GUILayout.Toggle(CheatToggles.seeGhosts, " See Ghosts");
+        CheatToggles.seeVanishedPhantoms = GUILayout.Toggle(CheatToggles.seeVanishedPhantoms, " See Vanished Phantoms");
         CheatToggles.chatColorTags = GUILayout.Toggle(CheatToggles.chatColorTags, " Chat Color Tags");
         CheatToggles.revealVotes = GUILayout.Toggle(CheatToggles.revealVotes, " Reveal Votes");
 

@@ -60,6 +60,37 @@ public class MovementTab : ITab
         CheatToggles.noClip = GUILayout.Toggle(CheatToggles.noClip, " NoClip");
 
         CheatToggles.invertControls = GUILayout.Toggle(CheatToggles.invertControls, " Invert Controls");
+
+        GUILayout.Space(6);
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button("Murder Myself", GUIStylePreset.NormalButton, GUILayout.Width(250f), GUILayout.Height(24)))
+            MurderMyself();
+        GUILayout.Label("<size=11><color=#888888>(Requires Impostor)</color></size>", GUILayout.Height(24));
+        GUILayout.EndHorizontal();
+    }
+
+    // Impostor self-kill. The game's host-side kill check (PlayerControl.CheckMurder) only requires the killer to
+    // be a living impostor and the target alive and not mid-vent/ladder - it never checks killer == target - so
+    // asking the host to kill ourselves goes through the normal kill path. CmdCheckMurder sends the request to the
+    // host, or (as host / in a local lobby) runs the check directly. Only an alive impostor in a match can use it.
+    private static void MurderMyself()
+    {
+        var local = PlayerControl.LocalPlayer;
+        var notifier = HudManager.Instance != null ? HudManager.Instance.Notifier : null;
+
+        string error = null;
+        if (local == null || local.Data == null) error = "Join a game first";
+        else if (ShipStatus.Instance == null) error = "This only works during a match";
+        else if (local.Data.IsDead) error = "You're already dead";
+        else if (local.Data.Role == null || !local.Data.Role.IsImpostor) error = "This requires being impostor";
+
+        if (error != null)
+        {
+            try { notifier?.AddDisconnectMessage(error); } catch { }
+            return;
+        }
+
+        try { local.CmdCheckMurder(local); } catch { }
     }
 
     private void DrawSpeed()
@@ -202,7 +233,7 @@ public class MovementTab : ITab
         CheatToggles.handAnimRadius = GUILayout.HorizontalSlider(CheatToggles.handAnimRadius, 0.2f, 3.5f, GUILayout.Width(250f));
 
         GUILayout.Space(6);
-        GUILayout.Label("Note: Visible to all players (serversided), but network latency causes faster speeds to look choppy/unrecognizable on other screens. Recommended speed: 0.8x - 1.3x.", GUIStylePreset.Hint);
+        GUILayout.Label("Note: Visible to all players (serversided), but network latency causes faster speeds to look choppy/unrecognizable on other screens. Recommended speed: 0.8x - 1.3x.", GUIStylePreset.Hint, GUILayout.Width(MenuUI.windowWidth * 0.40f));
     }
 
     private void DrawAccount()
@@ -214,6 +245,15 @@ public class MovementTab : ITab
             AchievementUnlocker.UnlockAll();
         }
 
+        CheatToggles.showCustomFriendCodeFeatures = GUILayout.Toggle(CheatToggles.showCustomFriendCodeFeatures, " Show Custom Friend Code Features");
+
+        // Hidden by default. Hiding only hides the controls; a code that's already set keeps working.
+        if (!CheatToggles.showCustomFriendCodeFeatures)
+        {
+            _isTypingFriendCode = false;
+            return;
+        }
+
         GUILayout.Space(8);
 
         CheatToggles.useCustomFriendCode = GUILayout.Toggle(CheatToggles.useCustomFriendCode, " Use Custom Friend Code (new account only)");
@@ -223,20 +263,206 @@ public class MovementTab : ITab
         // ourselves. The control is always a Button (constant control count), so toggling never jumps the
         // scroll view.
         string code = CheatToggles.customFriendCode ?? "";
+        string shown = EscapeRichText(code);
         string fcLabel = _isTypingFriendCode
-            ? $"<color=yellow>{(code.Length == 0 ? "Type a code..." : code)}_</color>"
-            : (code.Length == 0 ? "Friend Code: <i>click to type</i>" : $"Friend Code: <b>{code}</b>");
-        if (GUILayout.Button(fcLabel, GUIStylePreset.NormalButton, GUILayout.Width(220f), GUILayout.Height(24)))
+            ? $"<color=yellow>{(code.Length == 0 ? "Type a code..." : shown)}_</color>"
+            : (code.Length == 0 ? "Friend Code: <i>click to type</i>" : $"Friend Code: <b>{shown}</b>");
+        if (GUILayout.Button(fcLabel, GUIStylePreset.NormalButton, GUILayout.Width(280f), GUILayout.Height(24)))
             _isTypingFriendCode = !_isTypingFriendCode;
 
         if (_isTypingFriendCode) CaptureFriendCodeInput();
 
-        GUILayout.Label("<color=#9A9A9A>Turn this on, click the field to type a code, then create a new account.</color>",
-            GUIStylePreset.Hint, GUILayout.Width(MenuUI.windowWidth * 0.40f));
+        // Color presets: put a TextMeshPro short color tag (<#RGB>) in front of the code. The tag has no
+        // closing tag, so it also colors the #1234 discriminator the server appends.
+        // Every wrapped label and button row below is pinned to a width that fits inside this column.
+        // Anything wider (or an unpinned wrapped label) makes IMGUI re-flow the text while the window is
+        // dragged, which is what made these hints flicker.
+        float hintWidth = MenuUI.windowWidth * 0.40f;
+
+        GUILayout.Label("<color=#9A9A9A>Color:</color>", GUIStylePreset.Hint, GUILayout.Width(hintWidth));
+        for (int i = 0; i < FriendCodeColors.Length; i++)
+        {
+            if (i % 5 == 0) GUILayout.BeginHorizontal(GUILayout.Width(hintWidth));
+
+            var (name, hex) = FriendCodeColors[i];
+            string label = hex == null ? "None" : $"<color=#{ExpandHex(hex)}>{name}</color>";
+            if (GUILayout.Button(label, GUIStylePreset.NormalButton, GUILayout.Width(52f), GUILayout.Height(22)))
+                SetFriendCodeColor(hex);
+
+            if (i % 5 == 4 || i == FriendCodeColors.Length - 1) GUILayout.EndHorizontal();
+        }
+
+        // What happens to the #1234 the server adds: an unclosed tag at the very end applies to it.
+        GUILayout.Label("<color=#9A9A9A>Numbers:</color>", GUIStylePreset.Hint, GUILayout.Width(hintWidth));
+        GUILayout.BeginHorizontal(GUILayout.Width(hintWidth));
+        foreach (var (name, tag) in FriendCodeEndings)
+        {
+            if (GUILayout.Button(name, GUIStylePreset.NormalButton, GUILayout.Width(66f), GUILayout.Height(22)))
+                SetFriendCodeEnding(tag);
+        }
+        GUILayout.EndHorizontal();
+
+        // Always drawn (even when empty) so the control count never changes between layout and repaint.
+        string preview = code.Length == 0 ? "-" : BuildFriendCodePreview(code);
+        GUILayout.Label($"Code: {(code.Length == 0 ? "-" : shown)}", GUIStylePreset.Hint, GUILayout.Width(hintWidth));
+        string count = code.Length > FriendCodeServerLimit
+            ? $"<color=#FF8800>{code.Length}/{FriendCodeServerLimit} - too long, the server rejects this</color>"
+            : $"<color=#9A9A9A>{code.Length}/{FriendCodeServerLimit} characters (tags count)</color>";
+        GUILayout.Label($"In-Game: {preview}", GUIStylePreset.Hint, GUILayout.Width(hintWidth));
+        GUILayout.Label(count, GUIStylePreset.Hint, GUILayout.Width(hintWidth));
     }
 
-    // Builds the friend code from raw GUI key events (GUILayout.TextField crashes under IL2CPP). Friend codes
-    // are lower-case, <= 10 chars, letters/digits only (no spaces). Enter/Escape stop editing, Backspace deletes.
+    // The length the account server accepts for a friend code name (confirmed: 10 saves, 12 is a 400). Tags
+    // count towards it, so a <#RGB> color tag leaves 4 visible characters. We only warn past this in case the
+    // server changes; the hard cap is FriendCodeMaxLength.
+    private const int FriendCodeServerLimit = 10;
+    private const int FriendCodeMaxLength = 32;
+
+    private static readonly (string name, string hex)[] FriendCodeColors =
+    {
+        ("None", null),
+        ("Red", "F00"), ("Orange", "F80"), ("Yellow", "FF0"), ("Lime", "0F0"), ("Green", "080"),
+        ("Cyan", "0FF"), ("Blue", "00F"), ("Sky", "08F"), ("Purple", "80F"), ("Pink", "F0F"),
+        ("Rose", "F8C"), ("Gray", "888"), ("Black", "000")
+    };
+
+    private static readonly (string name, string tag)[] FriendCodeEndings =
+    {
+        ("Show", null), ("Hide", "<#0000>"), ("Tiny", "<sup>"), ("Below", "<br>")
+    };
+
+    // Replaces (or removes, when tag is null) the numbers tag at the end of the custom friend code.
+    private static void SetFriendCodeEnding(string tag)
+    {
+        string code = CheatToggles.customFriendCode ?? "";
+        foreach (var (_, known) in FriendCodeEndings)
+        {
+            if (known != null && code.EndsWith(known, System.StringComparison.OrdinalIgnoreCase))
+            {
+                code = code.Substring(0, code.Length - known.Length);
+                break;
+            }
+        }
+
+        if (tag != null) code += tag;
+        if (code.Length > FriendCodeMaxLength) return;
+        CheatToggles.customFriendCode = code;
+    }
+
+    // Replaces (or removes, when hex is null) the color tag at the start of the custom friend code.
+    private static void SetFriendCodeColor(string hex)
+    {
+        string code = CheatToggles.customFriendCode ?? "";
+        if (TryReadColorTag(code, 0, out _, out int tagLength)) code = code.Substring(tagLength);
+        if (hex != null) code = $"<#{hex}>" + code;
+        if (code.Length > FriendCodeMaxLength) code = code.Substring(0, FriendCodeMaxLength);
+        CheatToggles.customFriendCode = code;
+    }
+
+    // Reads a TextMeshPro short color tag (<#RGB>, <#RGBA>, <#RRGGBB>, <#RRGGBBAA>) at the given index.
+    private static bool TryReadColorTag(string text, int index, out string hex, out int tagLength)
+    {
+        hex = null;
+        tagLength = 0;
+        if (index + 1 >= text.Length || text[index] != '<' || text[index + 1] != '#') return false;
+
+        int end = text.IndexOf('>', index);
+        if (end < 0) return false;
+
+        string digits = text.Substring(index + 2, end - index - 2);
+        if (digits.Length != 3 && digits.Length != 4 && digits.Length != 6 && digits.Length != 8) return false;
+        foreach (char d in digits)
+            if (!System.Uri.IsHexDigit(d)) return false;
+
+        hex = digits;
+        tagLength = end - index + 1;
+        return true;
+    }
+
+    // IMGUI only understands #RRGGBB / #RRGGBBAA, so double up the short forms.
+    private static string ExpandHex(string hex)
+    {
+        if (hex.Length != 3 && hex.Length != 4) return hex;
+        var sb = new System.Text.StringBuilder(hex.Length * 2);
+        foreach (char d in hex) sb.Append(d).Append(d);
+        return sb.ToString();
+    }
+
+    // Stops IMGUI from treating typed text as its own rich text (an empty <b></b> splits every '<').
+    private static string EscapeRichText(string text)
+    {
+        return (text ?? "").Replace("<", "<<b></b>");
+    }
+
+    // Renders the code the way the game will: the server lower-cases it and appends #1234, then TextMeshPro
+    // applies the tags. IMGUI has its own (smaller) tag set, so each run of text is re-wrapped in IMGUI tags.
+    // Underline/strikethrough can't be drawn by IMGUI and are simply dropped; unknown tags show as typed.
+    private static string BuildFriendCodePreview(string code)
+    {
+        string text = (code ?? "").ToLowerInvariant() + "#1234";
+
+        var sb = new System.Text.StringBuilder();
+        var run = new System.Text.StringBuilder();
+        string color = null;
+        bool bold = false, italic = false, small = false, hidden = false;
+
+        void Flush()
+        {
+            if (run.Length == 0) return;
+            string piece = EscapeRichText(run.ToString());
+            run.Clear();
+            if (hidden) return;
+
+            if (small) piece = $"<size=8>{piece}</size>";
+            if (italic) piece = $"<i>{piece}</i>";
+            if (bold) piece = $"<b>{piece}</b>";
+            if (color != null) piece = $"<color=#{ExpandHex(color)}>{piece}</color>";
+            sb.Append(piece);
+        }
+
+        int i = 0;
+        while (i < text.Length)
+        {
+            int end = text[i] == '<' ? text.IndexOf('>', i) : -1;
+            if (end < 0)
+            {
+                run.Append(text[i]);
+                i++;
+                continue;
+            }
+
+            string tag = text.Substring(i + 1, end - i - 1);
+            bool known = true;
+
+            if (TryReadColorTag(text, i, out string hex, out _)) { Flush(); color = hex; }
+            else if (tag == "/color") { Flush(); color = null; }
+            else if (tag == "b" || tag == "/b") { Flush(); bold = tag == "b"; }
+            else if (tag == "i" || tag == "/i") { Flush(); italic = tag == "i"; }
+            else if (tag == "sup" || tag == "sub") { Flush(); small = true; }
+            else if (tag == "/sup" || tag == "/sub") { Flush(); small = false; }
+            else if (tag == "size=0") { Flush(); hidden = true; }
+            else if (tag == "/size") { Flush(); hidden = false; }
+            else if (tag == "br") { run.Append('\n'); }
+            else if (tag == "u" || tag == "/u" || tag == "s" || tag == "/s") { }
+            else known = false;
+
+            if (known)
+            {
+                i = end + 1;
+            }
+            else
+            {
+                run.Append(text[i]);
+                i++;
+            }
+        }
+
+        Flush();
+        return sb.ToString();
+    }
+
+    // Builds the friend code from raw GUI key events (GUILayout.TextField crashes under IL2CPP). Any printable
+    // character is accepted, case is kept, and Ctrl+V pastes. Enter/Escape stop editing, Backspace deletes.
     private void CaptureFriendCodeInput()
     {
         var e = Event.current;
@@ -249,18 +475,38 @@ public class MovementTab : ITab
             return;
         }
 
+        string cur = CheatToggles.customFriendCode ?? "";
+
         if (e.keyCode == KeyCode.Backspace)
         {
-            string cur = CheatToggles.customFriendCode ?? "";
             if (cur.Length > 0) CheatToggles.customFriendCode = cur.Substring(0, cur.Length - 1);
             e.Use();
             return;
         }
 
-        char c = e.character;
-        if (c != '\0' && char.IsLetterOrDigit(c) && (CheatToggles.customFriendCode?.Length ?? 0) < 10)
+        if ((e.control || e.command) && e.keyCode == KeyCode.V)
         {
-            CheatToggles.customFriendCode = (CheatToggles.customFriendCode ?? "") + char.ToLowerInvariant(c);
+            string clipboard = "";
+            try { clipboard = GUIUtility.systemCopyBuffer ?? ""; } catch { }
+
+            var pasted = new System.Text.StringBuilder(cur);
+            foreach (char p in clipboard)
+            {
+                if (pasted.Length >= FriendCodeMaxLength) break;
+                if (!char.IsControl(p)) pasted.Append(p);
+            }
+
+            CheatToggles.customFriendCode = pasted.ToString();
+            e.Use();
+            return;
+        }
+
+        if (e.control || e.command) return;
+
+        char c = e.character;
+        if (c != '\0' && !char.IsControl(c) && cur.Length < FriendCodeMaxLength)
+        {
+            CheatToggles.customFriendCode = cur + c;
             e.Use();
         }
     }

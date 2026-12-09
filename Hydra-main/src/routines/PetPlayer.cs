@@ -15,10 +15,14 @@ namespace HydraMenu.routines
 
 		public PlayerControl target;
 		private float timeElapsed = 0.0f;
+		private bool _frozeMovement = false;
 
 		public override void Run()
 		{
 			if(PlayerControl.LocalPlayer == null || target == null) return;
+
+			// The target can change while this stays enabled, so keep the movement lock in step with it
+			UpdateMovementLock();
 
 			timeElapsed += Time.deltaTime;
 			if(timeElapsed < PET_DELAY) return;
@@ -46,6 +50,18 @@ namespace HydraMenu.routines
 			AmongUsClient.Instance.FinishRpcImmediately(writer);
 		}
 
+		// Moving while petting someone else drags our petting hand along, so we freeze our player then.
+		// Petting ourselves is unaffected by our own movement, so we can keep walking.
+		private void UpdateMovementLock()
+		{
+			bool shouldFreeze = target != null && target != PlayerControl.LocalPlayer;
+			if(shouldFreeze == _frozeMovement) return;
+			_frozeMovement = shouldFreeze;
+
+			PlayerControl.LocalPlayer.moveable = !shouldFreeze;
+			if(shouldFreeze) PlayerControl.LocalPlayer.NetTransform.body.velocity = Vector2.zero;
+		}
+
 		private void OnDisconnect()
 		{
 			Hydra.notifications.Send("Pet Player", "Pet Player was disabled as you left the game.", 10);
@@ -68,10 +84,8 @@ namespace HydraMenu.routines
 				return;
 			}
 
-			// Attempting to move will result in our petting hand following our movement
-			// To avoid unexpected behavior, we prevent the player from moving
-			PlayerControl.LocalPlayer.moveable = false;
-			PlayerControl.LocalPlayer.NetTransform.body.velocity = Vector2.zero;
+			_frozeMovement = false;
+			UpdateMovementLock();
 
 			EventCoordinator.OnDisconnect += OnDisconnect;
 			EventCoordinator.OnPlayerDisconnect += OnPlayerDisconnect;
@@ -80,6 +94,8 @@ namespace HydraMenu.routines
 		protected override void OnDisable()
 		{
 			target = null;
+
+			_frozeMovement = false;
 
 			if(PlayerControl.LocalPlayer != null)
 			{

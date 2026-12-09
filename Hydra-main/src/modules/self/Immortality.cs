@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using Hazel;
 using HarmonyLib;
+using Il2CppInterop.Runtime;
 using InnerNet;
 
 namespace HydraMenu.modules.self
@@ -98,6 +99,7 @@ namespace HydraMenu.modules.self
 			if(_hooksReady) return;
 			_hooksReady = true;
 			EventCoordinator.OnGameLoad += ResendOthers;
+			EventCoordinator.OnNetObjectSpawn += OnShipSpawn; // re-vent OTHER immortal players on a new mid-game ShipStatus
 			EventCoordinator.OnMeetingEnd += ResendOthers;
 			EventCoordinator.OnPlayerMurder += OnKillAttempt; // alert on kill attempts vs us or immortal players
 		}
@@ -115,6 +117,15 @@ namespace HydraMenu.modules.self
 				if(p == null || p == PlayerControl.LocalPlayer || p.Data == null) continue;
 				if(ImmortalAll || _others.Contains(p.PlayerId)) ApplyVent(p, true);
 			}
+		}
+
+		// A new ShipStatus spawning mid-game (host map swap / respawn) wipes the custom-vent membership for
+		// EVERYONE, so re-send for the players we've marked immortal - mirroring the local-player re-send in
+		// OnNetObjectSpawn, which otherwise keeps only the local player immortal across that event.
+		private static void OnShipSpawn(InnerNetObject obj)
+		{
+			if(!EventCoordinator.ShipNetObjects.Contains(obj.GetIl2CppType())) return;
+			ResendOthers();
 		}
 
 		// Applies / removes immortality for one player by emitting a VentilationSystem operation for THEM -
@@ -217,8 +228,10 @@ namespace HydraMenu.modules.self
 			}
 		}
 
-		private void OnGameLoad()
+		private void OnNetObjectSpawn(InnerNetObject obj)
 		{
+			if(!EventCoordinator.ShipNetObjects.Contains(obj.GetIl2CppType())) return;
+
 			Hydra.Log.LogMessage($"A new instance of ShipStatus has spawned, sending the immortality RPC");
 			VentilationSystem.Update(VentilationSystem.Operation.Enter, CUSTOM_VENT_ID);
 		}
@@ -252,7 +265,7 @@ namespace HydraMenu.modules.self
 		protected override void OnEnable()
 		{
 			EnsureHooks(); // session-lived kill alerts + re-send for immortal players
-			EventCoordinator.OnGameLoad += OnGameLoad;
+			EventCoordinator.OnNetObjectSpawn += OnNetObjectSpawn;
 			EventCoordinator.OnMeetingEnd += OnMeetingEnd;
 
 			if(PlayerControl.LocalPlayer != null)
@@ -264,7 +277,7 @@ namespace HydraMenu.modules.self
 
 		protected override void OnDisable()
 		{
-			EventCoordinator.OnGameLoad -= OnGameLoad;
+			EventCoordinator.OnNetObjectSpawn -= OnNetObjectSpawn;
 			EventCoordinator.OnMeetingEnd -= OnMeetingEnd;
 
 			if(PlayerControl.LocalPlayer != null)

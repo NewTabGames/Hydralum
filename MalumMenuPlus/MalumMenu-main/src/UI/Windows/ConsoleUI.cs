@@ -30,6 +30,9 @@ public class ConsoleUI : MonoBehaviour
 
     private void OnGUI()
     {
+        // Malum's own skin copy: font sizes never leak to/from HydraMenu (see GUIStylePreset.UseMenuSkin).
+        GUIStylePreset.UseMenuSkin();
+
         bool keepOpen = MalumMenu.menuKeepSubwindowsOpen?.Value ?? false;
         if (!CheatToggles.showConsole || !(MenuUI.isGUIActive || keepOpen) || MalumMenu.isPanicked) return;
 
@@ -43,7 +46,17 @@ public class ConsoleUI : MonoBehaviour
         var prevMatrix = GUI.matrix;
         float scale = CheatToggles.GetWindowScale("Console");
         GUIUtility.ScaleAroundPivot(new Vector2(scale, scale), windowRect.position);
+        // Menu Opacity (Config tab) applies to the pop-up windows too.
+        var prevOpacityColor = GUI.color;
+        GUI.color = new Color(prevOpacityColor.r, prevOpacityColor.g, prevOpacityColor.b, prevOpacityColor.a * MenuUI.uiOpacity);
+        // Solid backdrop (like the main menu): Unity's own window texture is see-through, so without it 100%
+        // opacity still showed the game behind the window.
+        var prevPanelBg = GUI.backgroundColor;
+        GUI.backgroundColor = Color.white;
+        GUI.Box(windowRect, GUIContent.none, MenuUI.MenuPanelStyle);
+        GUI.backgroundColor = prevPanelBg;
         windowRect = GUI.Window((int)WindowId.ConsoleUI, windowRect, (GUI.WindowFunction)ConsoleWindow, "Console");
+        GUI.color = prevOpacityColor;
         GUI.matrix = prevMatrix;
     }
 

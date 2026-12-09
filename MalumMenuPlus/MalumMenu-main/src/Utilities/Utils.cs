@@ -10,7 +10,6 @@ using AmongUs.GameOptions;
 using BepInEx;
 using HarmonyLib;
 using UnityEngine.SceneManagement;
-using Sentry.Internal.Extensions;
 using System.Runtime.CompilerServices;
 using AmongUs.InnerNet.GameDataMessages;
 using Il2CppInterop.Runtime.Injection;
@@ -179,10 +178,64 @@ public static class Utils
 
     public static void ForceSetScanner(PlayerControl player, bool toggle)
     {
+        // Ghost scan: the SetScanner RPC is ignored for a dead player, so if we're a ghost in a
+        // host-authoritative lobby (no server anticheat) briefly mark ourselves alive around the scanner -
+        // all in ONE GameData message so every client processes alive -> scan -> dead in order - and the
+        // medbay animation plays for everyone even though we're dead. Funny.
+        if (player == PlayerControl.LocalPlayer && player.Data != null && player.Data.IsDead && !IsAnticheatPresent())
+        {
+            ForceSetScannerWhileDead(player, toggle);
+            return;
+        }
+
         var count = ++player.scannerCount;
         player.SetScanner(toggle, count);
         RpcSetScannerMessage rpcMessage = new(player.NetId, toggle, count);
         AmongUsClient.Instance.LateBroadcastReliableMessage(Unsafe.As<IGameDataMessage>(rpcMessage));
+    }
+
+    // Broadcasts, in a single GameData message: DataFlag (we're alive) -> SetScanner RPC -> DataFlag (we're
+    // dead again). Our local Data.IsDead ends back at true, so we stay a ghost; only the brief "alive" window
+    // inside the message lets the scanner animation through on every client. Host-authoritative lobbies only.
+    private static void ForceSetScannerWhileDead(PlayerControl player, bool toggle)
+    {
+        if (AmongUsClient.Instance == null) return;
+
+        var data = player.Data;
+        var count = ++player.scannerCount;
+
+        var writer = MessageWriter.Get(SendOption.Reliable);
+        writer.StartMessage((byte)Tags.GameData);
+        writer.Write(AmongUsClient.Instance.GameId);
+
+        // Mark alive, apply the scanner locally while "alive", and broadcast the alive state.
+        data.IsDead = false;
+        player.SetScanner(toggle, count);
+
+        writer.StartMessage(1); // 1 = DataFlag (NetworkedPlayerInfo update)
+        writer.WritePacked(data.NetId);
+        data.Serialize(writer, false);
+        writer.EndMessage();
+
+        // The scanner RPC itself.
+        writer.StartMessage(2); // 2 = RpcFlag
+        writer.WritePacked(player.NetId);
+        writer.Write((byte)RpcCalls.SetScanner);
+        writer.Write(toggle);
+        writer.Write(count);
+        writer.EndMessage();
+
+        // Restore dead and broadcast it so we stay a ghost everywhere.
+        data.IsDead = true;
+
+        writer.StartMessage(1); // DataFlag
+        writer.WritePacked(data.NetId);
+        data.Serialize(writer, false);
+        writer.EndMessage();
+
+        writer.EndMessage();
+        AmongUsClient.Instance.SendOrDisconnect(writer);
+        writer.Recycle();
     }
 
     public static void ForcePlayAnimation(byte animationType)
@@ -206,7 +259,6 @@ public static class Utils
     public static void MurderPlayer(PlayerControl target, MurderResultFlags result)
     {
         if (target == null) return;
-        if (DevFirewall.ShouldBlockOutboundAction(target)) return;
 
         if (isFreePlay)
         {
@@ -357,7 +409,7 @@ public static class Utils
     public static System.Collections.Generic.List<PlayerControl> GetPlayersSortedByDistance(PlayerControl source = null)
     {
 
-        if (source.IsNull())
+        if (source == null)
         {
             source = PlayerControl.LocalPlayer;
         }
@@ -960,6 +1012,9 @@ public static class Utils
         {
             SceneManager.LoadScene(scene.name);
         }
+
+        // Hide the scripting console add-on and stop its scripts before the menu that drives it is destroyed.
+        ScriptingAddon.Panic();
 
         UnityEngine.Object.Destroy(MalumMenu.menuUI);
 

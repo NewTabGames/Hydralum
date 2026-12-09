@@ -1,4 +1,6 @@
+using AmongUs.GameOptions;
 using BepInEx.Unity.IL2CPP.Utils.Collections;
+using Hazel;
 using HydraMenu.modules;
 using HydraMenu.network;
 using InnerNet;
@@ -33,6 +35,7 @@ namespace HydraMenu.ui.sections
 			}
 
 			ModuleManager.banMidGame.Enabled = GUILayout.Toggle(ModuleManager.banMidGame.Enabled, "Be able to ban players mid-game");
+			ModuleManager.extendLobbyTimer.Enabled = GUILayout.Toggle(ModuleManager.extendLobbyTimer.Enabled, "Extend Lobby Timer");
 
 			ModuleManager.flipSkeld.Enabled = GUILayout.Toggle(ModuleManager.flipSkeld.Enabled, "Use Flipped Skeld Map");
 
@@ -71,6 +74,11 @@ namespace HydraMenu.ui.sections
 				}
 			}
 
+			if(GUILayout.Button("Revive"))
+			{
+				Utilities.RevivePlayer(PlayerControl.LocalPlayer);
+			}
+
 			if(GUILayout.Button("Kill Everyone"))
 			{
 				KillAllPlayers();
@@ -90,20 +98,16 @@ namespace HydraMenu.ui.sections
 			GUILayout.BeginHorizontal();
 			if(GUILayout.Button("Force Crewmate Victory"))
 			{
-				// Just in case the user has this enabled
-				ModuleManager.disableGameEnd.Enabled = false;
+				GameOverReason reason = GameManager.Instance.IsNormal() ? GameOverReason.CrewmatesByTask : GameOverReason.HideAndSeek_CrewmatesByTimer;
 
-				GameManager.Instance.RpcEndGame(GameOverReason.CrewmatesByTask, false);
-				Hydra.notifications.Send("Game Finished", "You ended the game with a crewmate victory.", 5);
+				if(EndGame(reason)) Hydra.notifications.Send("Game Finished", "You ended the game with a crewmate victory.", 5);
 			}
 
 			if(GUILayout.Button("Force Imposter Victory"))
 			{
-				// Just in case the user has this enabled
-				ModuleManager.disableGameEnd.Enabled = false;
+				GameOverReason reason = GameManager.Instance.IsNormal() ? GameOverReason.ImpostorsByKill : GameOverReason.HideAndSeek_ImpostorsByKills;
 
-				GameManager.Instance.RpcEndGame(GameOverReason.ImpostorsByKill, false);
-				Hydra.notifications.Send("Game Finished", "You ended the game with an imposter victory.", 5);
+				if(EndGame(reason)) Hydra.notifications.Send("Game Finished", "You ended the game with an imposter victory.", 5);
 			}
 			GUILayout.EndHorizontal();
 
@@ -224,18 +228,18 @@ namespace HydraMenu.ui.sections
 			GUILayout.Label("Shapeshift Controls:");
 			if(GUILayout.Button("Shapeshift Everyone Into Me"))
 			{
-				AmongUsClient.Instance.StartCoroutine(ShapeshiftAll(PlayerControl.LocalPlayer).WrapToIl2Cpp());
+				ShapeshiftAll(PlayerControl.LocalPlayer);
 			}
 
 			if(GUILayout.Button("Shapeshift Everyone Into Random"))
 			{
 				PlayerControl target = Utilities.GetRandomPlayer(false, false, false, false);
-				AmongUsClient.Instance.StartCoroutine(ShapeshiftAll(target).WrapToIl2Cpp());
+				ShapeshiftAll(target);
 			}
 
 			if(GUILayout.Button("Revert All Shapeshifts"))
 			{
-				AmongUsClient.Instance.StartCoroutine(RevertAllShapeshift().WrapToIl2Cpp());
+				RevertAllShapeshift();
 			}
 
 			GUILayout.Space(5);
@@ -268,6 +272,37 @@ namespace HydraMenu.ui.sections
 		// Invisible All Players: despawns every player's NetTransform + MyPhysics
 		// netobjects so their body disappears for everyone, and hides them locally. Host-only; the despawns
 		// are broadcast to all clients.
+		// Force-ends the match. Guarded so a non-host (or a host before the match starts) on official servers
+		// can't send an end-game that the server answers by kicking them.
+		private static bool EndGame(GameOverReason reason, bool showAds = false)
+		{
+			bool hasAnticheat = Utilities.IsAnticheatPresent();
+			if(hasAnticheat && !AmongUsClient.Instance.AmHost)
+			{
+				Hydra.notifications.Send("End Game", "You must be the host of the lobby in order to use this feature.");
+				return false;
+			}
+
+			if(hasAnticheat && AmongUsClient.Instance.GameState != InnerNetClient.GameStates.Started)
+			{
+				Hydra.notifications.Send("End Game", "The game must have started in order for this feature to work.");
+				return false;
+			}
+
+			SendEndGame(reason, showAds);
+			return true;
+		}
+
+		// Writes the EndGame message directly instead of calling GameManager::RpcEndGame. Disable Game End
+		// patches RpcEndGame, so going around it lets a forced end work without turning that toggle off.
+		private static void SendEndGame(GameOverReason reason, bool showAds = false)
+		{
+			MessageWriter writer = AmongUsClient.Instance.StartEndGame();
+			writer.Write((byte)reason);
+			writer.Write(showAds);
+			AmongUsClient.Instance.FinishEndGame(writer);
+		}
+
 		private static void InvisibleAllPlayers()
 		{
 			AmongUsClient instance = AmongUsClient.Instance;
@@ -391,9 +426,8 @@ namespace HydraMenu.ui.sections
 				instance.StartGame();
 			}
 
-			// 3. One Force Crewmate Victory.
-			ModuleManager.disableGameEnd.Enabled = false;
-			GameManager.Instance.RpcEndGame(GameOverReason.CrewmatesByTask, false);
+			// 3. One Force Crewmate Victory (leaves Disable Game End as the user set it).
+			SendEndGame(GameOverReason.CrewmatesByTask);
 
 			Hydra.notifications.Send("Boom 480", "Boom.", 5);
 		}
@@ -417,9 +451,8 @@ namespace HydraMenu.ui.sections
 		        instance.StartGame();
 		    }
 
-		    // 3. One Force Crewmate Victory.
-		    ModuleManager.disableGameEnd.Enabled = false;
-		    GameManager.Instance.RpcEndGame(GameOverReason.CrewmatesByTask, false);
+		    // 3. One Force Crewmate Victory (leaves Disable Game End as the user set it).
+		    SendEndGame(GameOverReason.CrewmatesByTask);
 
 		    Hydra.notifications.Send("Boom 480 Buffed", "Boom.", 5);
 		}
@@ -554,41 +587,110 @@ namespace HydraMenu.ui.sections
 			Hydra.notifications.Send("Map Spawner", $"Despawned {count} spawned object(s).", 5);
 		}
 
-		private static IEnumerator ShapeshiftAll(PlayerControl target)
+		private static void ShapeshiftAll(PlayerControl target, bool shouldAnimate = true)
 		{
-			if(Utilities.IsAnticheatPresent() && !AmongUsClient.Instance.AmHost)
+			bool hasAnticheat = Utilities.IsAnticheatPresent();
+			if(hasAnticheat && !AmongUsClient.Instance.AmHost)
 			{
-				Hydra.notifications.Send("Shapeshift Player", "You need to be the host of the lobby in order to use this feature.");
-				yield break;
+				Hydra.notifications.Send("Shapeshift Player", "You must be the host of the lobby in order to use this feature.");
+				return;
 			}
 
-			foreach(PlayerControl player in PlayerControl.AllPlayerControls)
+			if(hasAnticheat && AmongUsClient.Instance.GameState != InnerNetClient.GameStates.Started)
 			{
-				if(player == target || player.shapeshiftTargetPlayerId == target.PlayerId) continue;
-
-				Utilities.ShapeshiftPlayer(player, target);
-
-				// This function can send up to 42 reliable messages at once, so we need to implement a delay to avoid getting disconnected
-				yield return Effects.Wait(0.05f);
+				Hydra.notifications.Send("Shapeshift Player", "The game must have started for this option to work.");
+				return;
 			}
+
+			if(hasAnticheat && ModuleManager.npiShim.Enabled)
+			{
+				Hydra.notifications.Send("Shapeshift Player", "This feature is unavailable.");
+				return;
+			}
+
+			int packingLimit = AmongUsClient.Instance.GetMaxMessagePackingLimit();
+
+			BatchedMessage batch = new BatchedMessage();
+
+			foreach(PlayerControl victim in PlayerControl.AllPlayerControls)
+			{
+				if((victim == target && victim.shapeshiftTargetPlayerId == -1) || victim.shapeshiftTargetPlayerId == target.PlayerId) continue;
+
+				bool useBypass = hasAnticheat && victim.Data.RoleType != RoleTypes.Shapeshifter;
+				if(batch.msgCount + (useBypass ? 3 : 1) > packingLimit)
+				{
+					batch.FinishBatch();
+					batch = new BatchedMessage();
+				}
+
+				if(useBypass)
+				{
+					RoleTypes currentRole = victim.Data.RoleType;
+
+					batch.QueueSetRole(victim, RoleTypes.Shapeshifter, true);
+					batch.QueueShapeshift(victim, target, shouldAnimate);
+					batch.QueueSetRole(victim, currentRole, true);
+				}
+				else
+				{
+					batch.QueueShapeshift(victim, target, shouldAnimate);
+				}
+			}
+
+			batch.FinishBatch();
 		}
 
-		private static IEnumerator RevertAllShapeshift()
+		private static void RevertAllShapeshift(bool shouldAnimate = true)
 		{
-			if(Utilities.IsAnticheatPresent() && !AmongUsClient.Instance.AmHost)
+			bool hasAnticheat = Utilities.IsAnticheatPresent();
+			if(hasAnticheat && !AmongUsClient.Instance.AmHost)
 			{
-				Hydra.notifications.Send("Shapeshift Player", "You need to be the host of the lobby in order to use this feature.");
-				yield break;
+				Hydra.notifications.Send("Shapeshift Player", "You must be the host of the lobby in order to use this feature.");
+				return;
 			}
 
-			foreach(PlayerControl player in PlayerControl.AllPlayerControls)
+			if(hasAnticheat && AmongUsClient.Instance.GameState != InnerNetClient.GameStates.Started)
 			{
-				if(player.shapeshiftTargetPlayerId == -1) continue;
-
-				Utilities.ShapeshiftPlayer(player, player);
-
-				yield return Effects.Wait(0.05f);
+				Hydra.notifications.Send("Shapeshift Player", "The game must have started for this option to work.");
+				return;
 			}
+
+			if(hasAnticheat && ModuleManager.npiShim.Enabled)
+			{
+				Hydra.notifications.Send("Shapeshift Player", "This feature is unavailable.");
+				return;
+			}
+
+			int packingLimit = AmongUsClient.Instance.GetMaxMessagePackingLimit();
+
+			BatchedMessage batch = new BatchedMessage();
+
+			foreach(PlayerControl victim in PlayerControl.AllPlayerControls)
+			{
+				if(victim.shapeshiftTargetPlayerId == -1) continue;
+
+				bool useBypass = hasAnticheat && victim.Data.RoleType != RoleTypes.Shapeshifter;
+				if(batch.msgCount + (useBypass ? 3 : 1) > packingLimit)
+				{
+					batch.FinishBatch();
+					batch = new BatchedMessage();
+				}
+
+				if(useBypass)
+				{
+					RoleTypes currentRole = victim.Data.RoleType;
+
+					batch.QueueSetRole(victim, RoleTypes.Shapeshifter, true);
+					batch.QueueShapeshift(victim, victim, shouldAnimate);
+					batch.QueueSetRole(victim, currentRole, true);
+				}
+				else
+				{
+					batch.QueueShapeshift(victim, victim, shouldAnimate);
+				}
+			}
+
+			batch.FinishBatch();
 		}
 	}
 }

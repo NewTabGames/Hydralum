@@ -8,7 +8,28 @@ public class ConfigTab : ITab
     public string name => "Config";
 
     private static bool _isListeningForKey = false;
+    private static int _listenDrawnFrame;
+    private static string _keyError;
+    private static float _keyErrorUntil;
     private static float _pendingUiScale = 0f;
+
+    // True while the Menu Keybind button is waiting for a key; both menus ignore their keys meanwhile.
+    public static bool IsCapturingMenuKey => _isListeningForKey;
+    public static float IgnoreMenuKeyUntil;
+
+    private static void SetListeningForKey(bool on)
+    {
+        _isListeningForKey = on;
+        if (on) _listenDrawnFrame = Time.frameCount;
+        MenuUI.SetMenuKeyCapture(MenuUI.MalumKeyCaptureDataKey, on);
+    }
+
+    // Called every frame from MenuUI.Update: if the Config tab stopped drawing (menu closed or tab changed)
+    // while waiting for a key, stop waiting - otherwise both menus' keys would stay blocked.
+    public static void CaptureWatchdog()
+    {
+        if (_isListeningForKey && Time.frameCount - _listenDrawnFrame > 3) SetListeningForKey(false);
+    }
 
     // Advanced profile manager state
     private static int _selectedProfileIndex = 0;
@@ -257,21 +278,45 @@ public class ConfigTab : ITab
         GUILayout.Label("Menu Keybind:");
 
         string currentKey = string.IsNullOrEmpty(MalumMenu.menuKeybind.Value) ? "Delete" : MalumMenu.menuKeybind.Value;
-        string btnText = _isListeningForKey ? "<color=yellow>Press any key...</color>" : $"Key: <b>{currentKey}</b>";
+        string btnText = _isListeningForKey ? "<color=yellow>Press any key... (Esc to cancel)</color>" : $"Key: <b>{currentKey}</b>";
 
         if (GUILayout.Button(btnText, GUIStylePreset.NormalButton, GUILayout.Height(24)))
         {
-            _isListeningForKey = !_isListeningForKey;
+            SetListeningForKey(!_isListeningForKey);
         }
 
         if (_isListeningForKey)
         {
-            if (Event.current.isKey && Event.current.type == EventType.KeyDown && Event.current.keyCode != KeyCode.None)
+            _listenDrawnFrame = Time.frameCount;
+            var e = Event.current;
+            if (e.isKey && e.type == EventType.KeyDown && e.keyCode != KeyCode.None)
             {
-                MalumMenu.menuKeybind.Value = Event.current.keyCode.ToString();
-                _isListeningForKey = false;
+                if (e.keyCode == KeyCode.Escape)
+                {
+                    SetListeningForKey(false);
+                }
+                else if (string.Equals(e.keyCode.ToString(), MenuUI.HydraKeyName, StringComparison.OrdinalIgnoreCase))
+                {
+                    // Both menus on one key would toggle together in Dual Menu - keep them apart.
+                    _keyError = $"{e.keyCode} is HydraMenu's key - pick another";
+                    _keyErrorUntil = Time.realtimeSinceStartup + 4f;
+                    SetListeningForKey(false);
+                }
+                else
+                {
+                    MalumMenu.menuKeybind.Value = e.keyCode.ToString();
+                    MenuUI.PublishMenuKey();
+                    // The press that set the key would otherwise be read as a menu toggle next frame
+                    // (Input.GetKeyDown on the new key) and close the menu.
+                    IgnoreMenuKeyUntil = Time.realtimeSinceStartup + 0.4f;
+                    SetListeningForKey(false);
+                }
+                e.Use();
             }
         }
+
+        if (!string.IsNullOrEmpty(_keyError) && Time.realtimeSinceStartup < _keyErrorUntil)
+            GUILayout.Label($"<color=#ff6666>{_keyError}</color>", GUIStylePreset.Hint);
 
         GUILayout.Space(4);
         if (GUIUtility.hotControl == 0)
@@ -304,6 +349,14 @@ public class ConfigTab : ITab
 
         MalumMenu.menuOpenOnMouse.Value =
             GUILayout.Toggle(MalumMenu.menuOpenOnMouse.Value, " Open on Cursor");
+
+        bool dual = GUILayout.Toggle(MalumMenu.dualMenu.Value,
+            $" Dual Menu <size=11><color=#888888>{currentKey} = Malum, {MenuUI.HydraKeyName} = Hydra</color></size>");
+        if (dual != MalumMenu.dualMenu.Value)
+        {
+            MalumMenu.dualMenu.Value = dual;
+            MenuUI.PublishDualMenu();
+        }
 
         MalumMenu.menuKeepSubwindowsOpen.Value =
             GUILayout.Toggle(MalumMenu.menuKeepSubwindowsOpen.Value, " Keep Subwindows Open");

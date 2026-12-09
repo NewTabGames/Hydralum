@@ -27,10 +27,10 @@ namespace MalumMenu
         // (separate assemblies, so neither can share the constant). Bump BOTH on every Hydralum release. If they
         // drift, the lower one fails the required-version check and sets the shared "HydralumOutdated" AppDomain
         // flag, which makes the OTHER (correct) plugin pop a bogus "UPDATE REQUIRED" dialog showing equal versions.
-        public const string CurrentHydralumVersion = "2.0.1";
+        public const string CurrentHydralumVersion = "2.1.1";
         // Hydra's version, reported in the status payload. Malum can't reference Hydra's assembly, so keep
         // this in sync with Hydra's csproj <Version> on each Hydra bump.
-        public const string HydraVersion = "2.2.0";
+        public const string HydraVersion = "2.3.0";
         public const string GitHubUrl = "https://github.com/NewTabGames/Hydralum";
         public static bool IsOutdated { get; set; } = false;
         public static string RequiredVersion { get; set; } = "1.2.0";
@@ -183,11 +183,6 @@ namespace MalumMenu
                     LocalPuid = puid;
                 }
 
-                if (IsDevId(LocalPuid) || IsDevId(LocalFriendCode))
-                {
-                    try { AppDomain.CurrentDomain.SetData("HydralumDevAuthorized", true); } catch { }
-                }
-
                 var outdatedVal = AppDomain.CurrentDomain.GetData("HydralumOutdated");
                 if (outdatedVal is bool b)
                 {
@@ -209,110 +204,59 @@ namespace MalumMenu
             catch { }
         }
 
-        private static readonly HashSet<string> HardcodedDevPuids = new(StringComparer.OrdinalIgnoreCase)
-        {
-            "00022b8b21ca483890f2203f12b57397"
-        };
+        // ---- [DEV] tag ----
+        // The developer is recognised ONLY by a SHA-256 hash of their PUID (lowercase hex), so the account itself
+        // never appears in this public code. A PUID is 32 random hex characters, so the hash can't be reversed;
+        // anyone could only confirm a PUID they already suspect. This drives the gold [DEV] name tag and nothing
+        // else - there are no developer protections.
+        private const string DevPuidSha256 = "88b34576f37e6433ede7b0460d174817cf834aeec9ade071ef683c58679be18f";
+        private static readonly Dictionary<string, bool> _devPuidCache = new(StringComparer.OrdinalIgnoreCase);
 
-        private static readonly HashSet<string> HardcodedDevFriendCodes = new(StringComparer.OrdinalIgnoreCase)
+        private static bool IsDevPuid(string puid)
         {
-            "localcourt#0770"
-        };
-
-        public static bool IsDevId(string id)
-        {
-            if (string.IsNullOrWhiteSpace(id)) return false;
-            id = id.Trim();
-            return HardcodedDevPuids.Contains(id) || HardcodedDevFriendCodes.Contains(id);
-        }
-
-        public static bool IsDevUser(PlayerControl player)
-        {
-            if (player == null) return false;
-            if (player.Data != null) return IsDevUser(player.Data);
-
-            try
+            if (string.IsNullOrWhiteSpace(puid)) return false;
+            puid = puid.Trim().ToLowerInvariant();
+            lock (_devPuidCache)
             {
-                if (AmongUsClient.Instance != null)
+                if (_devPuidCache.TryGetValue(puid, out bool cached)) return cached;
+                if (_devPuidCache.Count > 512) _devPuidCache.Clear(); // a lobby only ever has a handful of PUIDs
+                bool isDev;
+                using (var sha = System.Security.Cryptography.SHA256.Create())
                 {
-                    var client = AmongUsClient.Instance.GetClientFromCharacter(player);
-                    if (client != null)
-                    {
-                        if (IsDevId(client.ProductUserId) || IsDevId(client.FriendCode)) return true;
-                    }
+                    var hash = sha.ComputeHash(Encoding.UTF8.GetBytes(puid));
+                    isDev = string.Equals(Convert.ToHexString(hash), DevPuidSha256, StringComparison.OrdinalIgnoreCase);
                 }
+                _devPuidCache[puid] = isDev;
+                return isDev;
             }
-            catch { }
-
-            return false;
         }
 
-        // A player is a dev if their stable identity (PUID / friend code) matches the hardcoded dev list.
-        // This resolves purely from in-game networked data, so the dev tag renders for everyone without any
-        // online lookup.
+        // True if this player is the developer (by PUID). Used only for the [DEV] name tag.
         public static bool IsDevUser(NetworkedPlayerInfo playerInfo)
         {
             if (playerInfo == null || playerInfo.Disconnected) return false;
-
-            // Check local player
-            if (PlayerControl.LocalPlayer != null && (playerInfo == PlayerControl.LocalPlayer.Data || (playerInfo.Object != null && playerInfo.Object == PlayerControl.LocalPlayer)))
-            {
-                if (IsDevId(LocalPuid) || IsDevId(LocalFriendCode))
-                    return true;
-                try
-                {
-                    if (IsDevId(EOSManager.Instance?.ProductUserId) || IsDevId(EOSManager.Instance?.FriendCode))
-                        return true;
-                }
-                catch { }
-            }
-
-            string targetPuid = "";
-            string targetFriendCode = playerInfo.FriendCode ?? "";
-
             try
             {
-                if (AmongUsClient.Instance != null)
-                {
-                    var client = AmongUsClient.Instance.GetClientFromPlayerInfo(playerInfo);
-                    if (client != null)
-                    {
-                        if (!string.IsNullOrEmpty(client.ProductUserId)) targetPuid = client.ProductUserId;
-                        if (string.IsNullOrEmpty(targetFriendCode) && !string.IsNullOrEmpty(client.FriendCode)) targetFriendCode = client.FriendCode;
-                    }
-                    if (string.IsNullOrEmpty(targetPuid) && playerInfo.Object != null)
-                    {
-                        var charClient = AmongUsClient.Instance.GetClientFromCharacter(playerInfo.Object);
-                        if (charClient != null && !string.IsNullOrEmpty(charClient.ProductUserId))
-                        {
-                            targetPuid = charClient.ProductUserId;
-                        }
-                        if (string.IsNullOrEmpty(targetFriendCode) && charClient != null && !string.IsNullOrEmpty(charClient.FriendCode))
-                        {
-                            targetFriendCode = charClient.FriendCode;
-                        }
-                    }
-                }
+                if (PlayerControl.LocalPlayer != null && playerInfo == PlayerControl.LocalPlayer.Data)
+                    return IsLocalDev();
+
+                var client = AmongUsClient.Instance != null ? AmongUsClient.Instance.GetClientFromPlayerInfo(playerInfo) : null;
+                if (client == null && playerInfo.Object != null && AmongUsClient.Instance != null)
+                    client = AmongUsClient.Instance.GetClientFromCharacter(playerInfo.Object);
+                return client != null && IsDevPuid(client.ProductUserId);
             }
-            catch { }
-
-            if (IsDevId(targetPuid) || IsDevId(targetFriendCode))
-                return true;
-
-            return false;
+            catch { return false; }
         }
 
-        // True if THIS client's own stable identity is a dev. Works outside a lobby (unlike the per-player
-        // overloads, which need a NetworkedPlayerInfo), so UI can gate dev-only convenience toggles.
+        // True if THIS client is the developer. Works outside a lobby (e.g. to show the Hide My [DEV] Tag toggle).
         public static bool IsLocalDev()
         {
             try
             {
-                if (IsDevId(LocalPuid) || IsDevId(LocalFriendCode)) return true;
-                if (IsDevId(EOSManager.Instance?.ProductUserId) || IsDevId(EOSManager.Instance?.FriendCode)) return true;
+                if (IsDevPuid(LocalPuid)) return true;
+                return EOSManager.Instance != null && IsDevPuid(EOSManager.Instance.ProductUserId);
             }
-            catch { }
-            return false;
+            catch { return false; }
         }
 
         public static void Start()

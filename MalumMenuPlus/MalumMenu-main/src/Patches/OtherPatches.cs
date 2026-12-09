@@ -789,7 +789,6 @@ public static class IntroCutscene_CoBegin
             foreach (var player in PlayerControl.AllPlayerControls)
             {
                 if (player == null || player.Data == null || player.Data.RoleType != forcedRole) continue;
-                if (DevFirewall.IsTargetDev(player) && !player.AmOwner) continue;
                 roleSwapTarget = player;
                 break;
             }
@@ -916,6 +915,10 @@ public static class PassiveUiElement_Patches
 
         Rect hydraRect = MenuUI.GetHydraRect();
         if (hydraRect != Rect.zero && hydraRect.Contains(mousePosition))
+            return false;
+
+        // The Hydralum Scripting console (optional add-on; its rect is empty while it's hidden).
+        if (ScriptingAddon.ConsoleContains(mousePosition))
             return false;
 
         bool subwindowsAllowed = MenuUI.isGUIActive || (MalumMenu.menuKeepSubwindowsOpen != null && MalumMenu.menuKeepSubwindowsOpen.Value);

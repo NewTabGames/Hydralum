@@ -17,6 +17,16 @@ namespace HydraMenu.modules.visuals
 			Enabled = false;
 		}
 
+		// Picking a different player while spectating keeps this enabled, so OnEnable does not run again.
+		// The menu calls this after the selection so the camera actually moves to the new player.
+		public void RefreshCameraTarget()
+		{
+			if(!Enabled || target == null || Camera.main == null) return;
+
+			FollowerCamera camera = Camera.main.GetComponent<FollowerCamera>();
+			if(camera != null && camera.Target != target) camera.SetTarget(target);
+		}
+
 		protected override void OnEnable()
 		{
 			// In case this module was enabled as part of the config
@@ -26,8 +36,7 @@ namespace HydraMenu.modules.visuals
 				return;
 			}
 
-			FollowerCamera camera = Camera.main.GetComponent<FollowerCamera>();
-			camera.SetTarget(target);
+			RefreshCameraTarget();
 
 			HudManager.Instance.ShadowQuad.gameObject.SetActive(false);
 

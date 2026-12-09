@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
-using Sentry.Internal.Extensions;
 
 namespace MalumMenu;
 public static class MalumESP
@@ -60,6 +59,9 @@ public static class MalumESP
         }
 
         if (CheatToggles.showWardrobeOverlay && UIHelpers.ScaledWindowRect(InventoryOutfitsUI.windowRect, CheatToggles.GetWindowScale("Wardrobe")).Contains(guiMousePos)) return true;
+
+        // The Hydralum Scripting console (optional add-on).
+        if (ScriptingAddon.ConsoleContains(guiMousePos)) return true;
 
         var hydraRect = MenuUI.GetHydraRect();
         if (hydraRect.width > 0 && hydraRect.Contains(guiMousePos))
@@ -255,15 +257,22 @@ public static class MalumESP
             if (playerPhysics.myPlayer.AmOwner && CheatToggles.invisibility && ShipStatus.Instance != null)
                 nameTag = "<color=#8EC6FF><size=70%>INVISIBLE</size></color>\n" + nameTag;
 
-            playerPhysics.myPlayer.cosmetics.SetName(nameTag);
+            // See Vanished Phantoms: mark a vanished Phantom so it's clear others can't see them right now.
+            if (CheatToggles.seeVanishedPhantoms && !playerPhysics.myPlayer.AmOwner && IsVanishedPhantom(playerPhysics.myPlayer))
+                nameTag = "<color=#B58CFF><size=70%>VANISHED</size></color>\n" + nameTag;
+
+            // Only push the name when it actually changed: SetName marshals a new game-side string every call,
+            // and this runs for every player every frame.
+            var nt = playerPhysics.myPlayer.cosmetics.nameText;
+            if (nt == null || nt.text != nameTag) playerPhysics.myPlayer.cosmetics.SetName(nameTag);
 
             // Move the nameText up to prevent it overlapping with colorblind text or character sprite.
             if (playerPhysics.myPlayer.cosmetics.nameText != null)
             {
-                // The player's own name is always the last line of nameTag; everything else (dev/gem tag,
+                // The player's own name is always the last line of nameTag; everything else (gem tag,
                 // player info, role, friend code, kill/protect cooldown) stacks above it. Lift by one step
                 // per line above the name so the name stays at a consistent height however tall the stack
-                // gets - otherwise extra lines (e.g. the [DEV] tag on top of role + info) drop the name into
+                // gets - otherwise extra lines (e.g. friend code or cooldowns on top of role + info) drop the name into
                 // the character sprite and, with Colorblind mode on, into the colour-name text beneath it.
                 int linesAbove = 0;
                 for (int i = 0; i < nameTag.Length; i++) if (nameTag[i] == '\n') linesAbove++;
@@ -439,6 +448,51 @@ public static class MalumESP
         catch { }
     }
 
+    // See Vanished Phantoms: a Phantom that has vanished is shown to us half see-through (the way impostors and
+    // ghosts already see one), with a VANISHED tag over their name. Purely local - nothing is sent.
+    //
+    // How the game hides them (PlayerControl.SetInvisibility, checked in the game code): for a living crewmate it
+    // sets PlayerControl.shouldAppearInvisible = true, invisibilityAlpha = 0 and Visible = false. The Visible
+    // property itself is "cosmetics visible AND NOT shouldAppearInvisible", so setting Visible = true does nothing
+    // while vanished. PhantomRole.isInvisible is only kept up to date on the Phantom's own client. So: detect with
+    // shouldAppearInvisible, and show the cosmetics layer directly (leaving the game's flag alone, so the game still
+    // treats them as vanished). Turning this off calls SetInvisibility(true) so the game re-hides them itself.
+    private static readonly HashSet<byte> _revealedPhantoms = new HashSet<byte>();
+
+    public static bool IsVanishedPhantom(PlayerControl p)
+    {
+        if (p == null || p.Data == null || p.Data.IsDead) return false;
+        if (p.shouldAppearInvisible) return true;
+        var phantom = p.Data.Role != null ? p.Data.Role.TryCast<PhantomRole>() : null;
+        return phantom != null && phantom.isInvisible;
+    }
+
+    public static void SeeVanishedPhantomsCheat(PlayerPhysics playerPhysics)
+    {
+        try
+        {
+            var p = playerPhysics.myPlayer;
+            if (p == null || p.AmOwner) return;
+
+            bool vanished = IsVanishedPhantom(p);
+            if (vanished && CheatToggles.seeVanishedPhantoms && !MalumMenu.isPanicked && !p.inVent)
+            {
+                if (p.cosmetics != null)
+                {
+                    if (!p.cosmetics.Visible) p.cosmetics.Visible = true;
+                    p.invisibilityAlpha = 0.5f;
+                    p.cosmetics.SetPhantomRoleAlpha(0.5f);
+                }
+                _revealedPhantoms.Add(p.PlayerId);
+            }
+            else if (_revealedPhantoms.Remove(p.PlayerId) && vanished)
+            {
+                p.SetInvisibility(true); // hand them back to the game's own invisibility
+            }
+        }
+        catch { }
+    }
+
     public static void SeeGhostsCheat(PlayerPhysics playerPhysics)
     {
         try
@@ -501,6 +555,8 @@ public static class MalumESP
         catch { }
     }
 
+    private static bool _ventEspLabelsDirty = true; // true at start so a stale label from a previous run is cleared once
+
     public static void VentESPCheat()
     {
         try
@@ -523,6 +579,12 @@ public static class MalumESP
             bool localInVent = PlayerControl.LocalPlayer != null && PlayerControl.LocalPlayer.inVent;
             Vent currentLocalVent = Vent.currentVent;
 
+            // Only touch the per-vent ESP labels (transform.Find + GetComponent on every vent, which allocates)
+            // while the ESP has something to show, plus one cleanup pass right after it stops.
+            bool espActive = CheatToggles.ventEsp && ventingPlayers.Count > 0;
+            bool touchLabels = espActive || _ventEspLabelsDirty;
+            _ventEspLabelsDirty = espActive;
+
             for (int vIdx = 0; vIdx < allVents.Length; vIdx++)
             {
                 var vent = allVents[vIdx];
@@ -540,6 +602,8 @@ public static class MalumESP
                         }
                     }
                 }
+
+                if (!touchLabels) continue;
 
                 var textTransform = vent.transform.Find("VentEspText");
                 GameObject textObj = textTransform != null ? textTransform.gameObject : null;

@@ -1,3 +1,4 @@
+using AmongUs.QuickChat;
 using HarmonyLib;
 using HydraMenu.network;
 using InnerNet;
@@ -32,6 +33,27 @@ namespace HydraMenu.modules.misc
 				}
 
 				AddChatBubble(__instance, Instance.target, chatText);
+
+				return false;
+			}
+		}
+
+		[HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcSendQuickChat))]
+		class OnQuickChat
+		{
+			static bool Prefix(PlayerControl __instance, QuickChatPhraseBuilderResult data)
+			{
+				if(!Instance.Enabled) return true;
+
+				// Avoid two chat bubbles if we are whispering to ourselves
+				if(__instance != Instance.target)
+				{
+					BatchedMessage batch = new BatchedMessage(Instance.target.OwnerId);
+					batch.QueueSendQuickChat(__instance, data);
+					batch.FinishBatch();
+				}
+
+				AddChatBubble(__instance, Instance.target, data.ToChatText());
 
 				return false;
 			}
@@ -72,6 +94,12 @@ namespace HydraMenu.modules.misc
 			Hydra.notifications.Send("Whisper", "Whisper was disabled as the player you were whispering to left the game.");
 		}
 
+		private void OnGameEnd(EndGameResult result)
+		{
+			Hydra.notifications.Send("Whisper", "Whisper was disabled as the game has ended.", 10);
+			Enabled = false;
+		}
+
 		private void OnDisconnect()
 		{
 			Hydra.notifications.Send("Whisper", "Whisper was disabled as you left the game.");
@@ -88,6 +116,7 @@ namespace HydraMenu.modules.misc
 
 			EventCoordinator.OnPlayerDisconnect += OnPlayerDisconnect;
 			EventCoordinator.OnDisconnect += OnDisconnect;
+			EventCoordinator.OnGameEnd += OnGameEnd;
 		}
 
 		protected override void OnDisable()
@@ -96,6 +125,7 @@ namespace HydraMenu.modules.misc
 
 			EventCoordinator.OnPlayerDisconnect -= OnPlayerDisconnect;
 			EventCoordinator.OnDisconnect -= OnDisconnect;
+			EventCoordinator.OnGameEnd -= OnGameEnd;
 		}
 	}
 }

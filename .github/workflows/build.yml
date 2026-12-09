@@ -137,3 +137,44 @@ jobs:
           Hydralum-Standalone-MicrosoftStore-XboxApp.zip
           Hydralum-DLLs.zip
         generate_release_notes: true
+
+  # The optional Scripting Console add-on (HydralumScripting.dll, ~9 MB with Roslyn embedded) is its own
+  # download: it is not in Hydralum-DLLs or either standalone zip. A separate job, so a problem here never
+  # blocks the menus. On a version tag it waits for the main job and attaches the DLL to the same release.
+  build-scripting:
+    name: Build Scripting Add-on
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+    - name: Checkout Repository
+      uses: actions/checkout@v4
+
+    - name: Setup .NET SDK
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '6.0.x'
+
+    - name: Cache NuGet Packages
+      uses: actions/cache@v4
+      with:
+        path: ~/.nuget/packages
+        key: ${{ runner.os }}-nuget-scripting-${{ hashFiles('HydralumScripting/**/*.csproj', 'HydralumScripting/**/nuget.config') }}
+        restore-keys: |
+          ${{ runner.os }}-nuget-scripting-
+
+    - name: Build HydralumScripting
+      run: dotnet build HydralumScripting/src/HydralumScripting.csproj -c Release
+
+    - name: Upload Scripting Add-on Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: HydralumScripting
+        path: HydralumScripting/src/bin/Release/net6.0/HydralumScripting.dll
+        if-no-files-found: error
+
+    - name: Attach to GitHub Release
+      if: startsWith(github.ref, 'refs/tags/v')
+      uses: softprops/action-gh-release@v2
+      with:
+        files: HydralumScripting/src/bin/Release/net6.0/HydralumScripting.dll

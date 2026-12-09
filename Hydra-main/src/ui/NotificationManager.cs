@@ -60,6 +60,10 @@ namespace HydraMenu.ui
 		{
 			if(disableNotifications) return;
 
+			// Hydra's own skin copy, so the message size doesn't depend on whether MalumMenu was opened.
+			GUISkin hydraSkin = MainUI.GetHydraSkin();
+			if(hydraSkin != null) GUI.skin = hydraSkin;
+
 			int notificationCount = Math.Min(GetMaxNotifications(), notifications.Count);
 
 			for(byte i = 0; i < notificationCount; i++)
