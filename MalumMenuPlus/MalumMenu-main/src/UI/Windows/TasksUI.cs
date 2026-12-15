@@ -62,6 +62,8 @@ public class TasksUI : MonoBehaviour
     {
         try
         {
+            if (WindowControls.CloseButton(windowRect.width)) CheatToggles.showTasksMenu = false;
+
             GUILayout.BeginVertical();
 
             _scrollPosition = GUILayout.BeginScrollView(_scrollPosition, false, true);

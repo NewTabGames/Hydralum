@@ -77,6 +77,8 @@ public class KeybindsUI : MonoBehaviour
     {
         try
         {
+            if (WindowControls.CloseButton(windowRect.width)) CheatToggles.showKeybindSettings = false;
+
             // Capture the next key press for the row being rebound. Escape cancels; a bare modifier keeps
             // listening so combos like Ctrl+F are recorded when the real key finally lands.
             if (_listeningFor != null && Event.current.isKey && Event.current.type == EventType.KeyDown && Event.current.keyCode != KeyCode.None)

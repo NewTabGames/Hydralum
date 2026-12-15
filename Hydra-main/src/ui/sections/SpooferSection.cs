@@ -122,6 +122,10 @@ namespace HydraMenu.ui.sections
 			GUILayout.Label($"Spoofed Platform: {HydraMenu.modules.spoofer.SpoofDevice.PlatformName(ModuleManager.spoofDevice.SpoofedPlatform)}");
 			platformIdx = Mathf.Clamp((int)Mathf.Round(GUILayout.HorizontalSlider(platformIdx, 0, platforms.Length - 1)), 0, platforms.Length - 1);
 			ModuleManager.spoofDevice.SpoofedPlatform = platforms[platformIdx];
+
+			GUILayout.Space(5);
+			GUILayout.Label("Mod Spoofer:");
+			ModuleManager.spoofBetterAmongUs.Enabled = GUILayout.Toggle(ModuleManager.spoofBetterAmongUs.Enabled, "Spoof BetterAmongUs User");
 		}
 
 		// Builds the typed level from raw GUI key events (digits only). Enter/Set applies it; Escape cancels.

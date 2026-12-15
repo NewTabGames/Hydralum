@@ -64,6 +64,8 @@ public class ConsoleUI : MonoBehaviour
     {
         try
         {
+            if (WindowControls.CloseButton(windowRect.width)) CheatToggles.showConsole = false;
+
             GUILayout.BeginVertical(GUI.skin.box);
 
             _scrollPosition = GUILayout.BeginScrollView(_scrollPosition, false, false);

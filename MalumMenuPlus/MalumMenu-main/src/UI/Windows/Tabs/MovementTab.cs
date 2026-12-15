@@ -63,9 +63,10 @@ public class MovementTab : ITab
 
         GUILayout.Space(6);
         GUILayout.BeginHorizontal();
-        if (GUILayout.Button("Murder Myself", GUIStylePreset.NormalButton, GUILayout.Width(250f), GUILayout.Height(24)))
+        if (GUILayout.Button("Murder Myself", GUIStylePreset.NormalButton, GUILayout.Width(200f), GUILayout.Height(24)))
             MurderMyself();
-        GUILayout.Label("<size=11><color=#888888>(Requires Impostor)</color></size>", GUILayout.Height(24));
+        // No wrapping, so the note stays on one line beside the button instead of being cut off
+        GUILayout.Label("<size=11><color=#888888>(Requires Impostor)</color></size>", new GUIStyle(GUI.skin.label) { wordWrap = false }, GUILayout.Height(24));
         GUILayout.EndHorizontal();
     }
 

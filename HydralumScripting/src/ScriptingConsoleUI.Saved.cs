@@ -6,10 +6,12 @@ using UnityEngine;
 
 namespace HydralumScripting;
 
-// The Saved tab: scripts kept as .cs files in BepInEx/config/Hydralum/Scripts. Run them, load them into the
-// Console editor (whose Save button then writes back to that file), rename, delete (moved to Scripts/.deleted,
-// so nothing is lost for good), copy, import from the clipboard, or edit them in Notepad - a script open in the
-// editor reloads by itself when its file changes, as long as you haven't changed it in the editor meanwhile.
+// The Saved tab: scripts kept as .cs files in BepInEx/config/Hydralum/Scripts. Make a new one, run them (tick
+// several and Run Checked to start them together), load them into the Console editor (whose Save button then
+// writes back to that file), rename, delete (to the Recycle Bin), copy,
+// import from the clipboard or a .cs file, export to a .cs file, download from the Library
+// (ScriptingConsoleUI.Library.cs), or edit them in Notepad - a script open in the Console reloads by itself when
+// its file changes, as long as you haven't changed it in the editor meanwhile.
 internal static partial class ScriptingConsoleUI
 {
     private sealed class SavedScript
@@ -26,6 +28,8 @@ internal static partial class ScriptingConsoleUI
     private static Vector2 _listScroll, _previewScroll;
     private static float _lastRowClick;
     private static string _lastRowClicked;
+    // Ticked scripts, for Run Checked
+    private static readonly HashSet<string> _checked = new(StringComparer.OrdinalIgnoreCase);
 
     // Preview of the selected file (re-read when the file changes).
     private static string[] _previewLines = Array.Empty<string>();
@@ -34,7 +38,7 @@ internal static partial class ScriptingConsoleUI
     private static int _previewWidthChars;
 
     // Name prompt (Save as New / New from Clipboard / Rename).
-    private enum Prompt { None, NewFromEditor, FromClipboard, FromExample, Rename }
+    private enum Prompt { None, NewFromEditor, NewEmpty, FromClipboard, FromExample, Rename }
     private static Prompt _prompt;
     private static readonly LineInput NameInput = new();
     private static string _promptError, _clipboardPending, _renameFrom;
@@ -77,6 +81,7 @@ internal static partial class ScriptingConsoleUI
         catch (Exception ex) { ScriptingPlugin.Log.LogWarning($"Couldn't list saved scripts: {ex.Message}"); }
         _scripts.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
         if (_selectedName != null && Selected == null) _selectedName = null;
+        if (_checked.Count > 0) _checked.RemoveWhere(n => !_scripts.Exists(sc => string.Equals(sc.Name, n, StringComparison.OrdinalIgnoreCase)));
     }
 
     // A script loaded in the editor was changed outside (e.g. in Notepad): reload it if the editor still holds
@@ -89,7 +94,7 @@ internal static partial class ScriptingConsoleUI
         // that script, so Save must not write into it.
         if (Editor.HistoryPosition < _historyAtLink)
         {
-            AddOutput($"The editor no longer holds {_editingFile} (undone) - Save will ask for a name.");
+            AddOutput($"The Console no longer holds {_editingFile} (undone) - Save will ask for a name.");
             _editingFile = null;
             _editingConflict = false;
             return;
@@ -116,7 +121,7 @@ internal static partial class ScriptingConsoleUI
             {
                 _editingFileTime = time;
                 _editingConflict = true;
-                AddOutput($"{_editingFile} was changed outside the console. The editor still has your version: Save now asks for a second click (the outside version is kept in Scripts/.deleted), or use Load into Editor (Saved tab) to take the new one.");
+                AddOutput($"{_editingFile} was changed outside the game (e.g. in Notepad). The Console still has your version: Save now asks for a second click (the outside version is kept in Scripts/.deleted), or use Load into Editor (Saved tab) to take the new one.");
             }
         }
         catch { }
@@ -220,7 +225,15 @@ internal static partial class ScriptingConsoleUI
                 case Prompt.NewFromEditor:
                     WriteScript(file, Editor.Text);
                     MarkEditing(file);
-                    AddOutput($"Saved the editor's code as {file}. The Console's Save button now saves to it.");
+                    AddOutput($"Saved the Console's code as {file}. The Console's Save button now saves to it.");
+                    break;
+                case Prompt.NewEmpty:
+                    // A fresh script, opened in the editor: paste or write the code there, then press Save
+                    WriteScript(file, $"// {name}\n// Paste or write your code here, then press Save.\n");
+                    Editor.SetText(File.ReadAllText(PathOf(file)), undoable: true);
+                    MarkEditing(file, replacedEditorText: true);
+                    _tab = Tab.Console;
+                    AddOutput($"Made {file} and opened it in the Console. Paste your code, then press Save.");
                     break;
                 case Prompt.FromClipboard:
                     WriteScript(file, _clipboardPending);
@@ -255,14 +268,38 @@ internal static partial class ScriptingConsoleUI
         ScanScripts(true);
     }
 
+    // Queued, so a Run while another script is still compiling waits its turn instead of being refused
     private static void RunScript(SavedScript s)
     {
         try
         {
             string code = File.ReadAllText(s.Path); // always the file as it is now (e.g. just saved in Notepad)
-            ScriptEngine.CompileAndRun(code, System.IO.Path.GetFileNameWithoutExtension(s.Name));
+            if (ScriptEngine.IsCompiling || ScriptEngine.QueuedCount > 0) AddOutput($"[{System.IO.Path.GetFileNameWithoutExtension(s.Name)}] Queued - it starts after the one compiling now.");
+            ScriptEngine.Enqueue(code, System.IO.Path.GetFileNameWithoutExtension(s.Name));
         }
         catch (Exception ex) { AddOutput($"Couldn't read {s.Name}: {ex.Message}"); }
+    }
+
+    // Run Checked: every ticked script, in list order. They compile one after another, then all run together.
+    private static void RunChecked()
+    {
+        var picked = _scripts.FindAll(sc => _checked.Contains(sc.Name));
+        if (picked.Count == 0)
+        {
+            AddOutput("Tick the scripts you want to run first (the box left of each name).");
+            return;
+        }
+        int queued = 0;
+        foreach (var sc in picked)
+        {
+            try
+            {
+                ScriptEngine.Enqueue(File.ReadAllText(sc.Path), System.IO.Path.GetFileNameWithoutExtension(sc.Name));
+                queued++;
+            }
+            catch (Exception ex) { AddOutput($"Couldn't read {sc.Name}: {ex.Message}"); }
+        }
+        if (queued > 0) AddOutput($"Starting {queued} script{(queued == 1 ? "" : "s")}: they compile one after another, then run together.");
     }
 
     private static void LoadIntoEditor(SavedScript s)
@@ -273,7 +310,7 @@ internal static partial class ScriptingConsoleUI
             MarkEditing(s.Name, replacedEditorText: true);
             _tab = Tab.Console;
             ClosePrompt();
-            AddOutput($"Loaded {s.Name} into the editor. Save writes back to it. (Ctrl+Z in the editor brings back what was there before - and unlinks it from {s.Name}.)");
+            AddOutput($"Loaded {s.Name} into the Console. Save writes back to it. (Ctrl+Z in the Console brings back what was there before - and unlinks it from {s.Name}.)");
         }
         catch (Exception ex) { AddOutput($"Couldn't read {s.Name}: {ex.Message}"); }
     }
@@ -286,25 +323,63 @@ internal static partial class ScriptingConsoleUI
             WriteScript(s.Name, Editor.Text, keepOld: otherScript);
             MarkEditing(s.Name);
             AddOutput(otherScript
-                ? $"Saved the editor's code into {s.Name} (its old version was kept in Scripts/.deleted)."
-                : $"Saved the editor's code into {s.Name}.");
+                ? $"Saved the Console's code into {s.Name} (its old version was kept in Scripts/.deleted)."
+                : $"Saved the Console's code into {s.Name}.");
             ScanScripts(true);
         }
         catch (Exception ex) { AddOutput($"Couldn't save {s.Name}: {ex.Message}"); }
     }
 
-    // Deleted scripts are moved to Scripts/.deleted (hidden from the list), never destroyed.
+    // Delete: the file goes to the Windows Recycle Bin (gone from the Scripts folder, but restorable from the
+    // Recycle Bin). If the Recycle Bin isn't available it's deleted outright. The Delete button asks for a second
+    // click first.
     private static void DeleteScript(SavedScript s)
     {
         try
         {
-            File.Move(s.Path, TrashPath(s.Name, "deleted"));
+            bool recycled = MoveToRecycleBin(s.Path);
+            if (!recycled && File.Exists(s.Path)) File.Delete(s.Path);
             if (_editingFile == s.Name) _editingFile = null;
             _selectedName = null;
-            AddOutput($"Deleted {s.Name} (a copy was moved to Scripts/.deleted in case you need it back).");
+            _checked.Remove(s.Name);
+            AddOutput(recycled ? $"Deleted {s.Name} (it's in the Recycle Bin if you need it back)." : $"Deleted {s.Name}.");
             ScanScripts(true);
         }
         catch (Exception ex) { AddOutput($"Couldn't delete {s.Name}: {ex.Message}"); }
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private struct ShFileOp
+    {
+        public IntPtr hwnd;
+        public uint wFunc;
+        public string pFrom;
+        public string pTo;
+        public ushort fFlags;
+        public int fAnyOperationsAborted;
+        public IntPtr hNameMappings;
+        public string lpszProgressTitle;
+    }
+
+    [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int SHFileOperation(ref ShFileOp op);
+
+    private static bool MoveToRecycleBin(string path)
+    {
+        if (Environment.OSVersion.Platform != PlatformID.Win32NT) return false;
+        try
+        {
+            const uint FO_DELETE = 3;
+            const ushort FOF_SILENT = 0x4, FOF_NOCONFIRMATION = 0x10, FOF_ALLOWUNDO = 0x40, FOF_NOERRORUI = 0x400;
+            var op = new ShFileOp
+            {
+                wFunc = FO_DELETE,
+                pFrom = System.IO.Path.GetFullPath(path) + "\0\0", // double-null-terminated list
+                fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI,
+            };
+            return SHFileOperation(ref op) == 0 && op.fAnyOperationsAborted == 0 && !File.Exists(path);
+        }
+        catch { return false; }
     }
 
     private static void CopyScript(SavedScript s)
@@ -343,10 +418,11 @@ internal static partial class ScriptingConsoleUI
     {
         float x = body.x, y = body.y;
 
-        // Toolbar.
+        // Toolbar, two rows: making scripts, then running and files.
         float bw = (body.width - 4f * 3) / 4f;
-        if (Btn(new Rect(x, y, bw, Row), "Save Editor as New", _richButton)) StartPrompt(Prompt.NewFromEditor, SuggestName());
-        if (Btn(new Rect(x + (bw + 4f), y, bw, Row), "New from Clipboard", _richButton))
+        if (Btn(new Rect(x, y, bw, Row), "<b>New Script</b>", _richButton)) StartPrompt(Prompt.NewEmpty, SuggestName());
+        if (Btn(new Rect(x + (bw + 4f), y, bw, Row), "Save Console as New", _richButton)) StartPrompt(Prompt.NewFromEditor, SuggestName());
+        if (Btn(new Rect(x + (bw + 4f) * 2, y, bw, Row), "New from Clipboard", _richButton))
         {
             string clip = GUIUtility.systemCopyBuffer;
             if (string.IsNullOrWhiteSpace(clip)) AddOutput("The clipboard is empty - copy some code first.");
@@ -355,6 +431,16 @@ internal static partial class ScriptingConsoleUI
                 StartPrompt(Prompt.FromClipboard, "Pasted " + SuggestName().Replace("Script ", ""));
                 _clipboardPending = clip;
             }
+        }
+        if (Btn(new Rect(x + (bw + 4f) * 3, y, bw, Row), "Import .cs", _richButton)) ImportScriptFile();
+        y += Row + 4f;
+
+        string runLabel = _checked.Count == 0 ? "Run Checked" : $"<b>Run Checked ({_checked.Count})</b>";
+        if (Btn(new Rect(x, y, bw, Row), runLabel, _richButton)) RunChecked();
+        if (Btn(new Rect(x + (bw + 4f), y, bw, Row), _libraryOpen ? "<b>Library</b>" : "Library", _richButton))
+        {
+            if (_libraryOpen) _libraryOpen = false;
+            else OpenLibrary();
         }
         if (Btn(new Rect(x + (bw + 4f) * 2, y, bw, Row), "Open Folder", _richButton)) OpenScriptsFolder();
         if (Btn(new Rect(x + (bw + 4f) * 3, y, bw, Row), "Refresh", _richButton)) ScanScripts(true);
@@ -372,7 +458,8 @@ internal static partial class ScriptingConsoleUI
     {
         string title = _prompt switch
         {
-            Prompt.NewFromEditor => "Save the editor's code as:",
+            Prompt.NewFromEditor => "Save the Console's code as:",
+            Prompt.NewEmpty => "Name for the new script:",
             Prompt.FromClipboard => "Name for the pasted code:",
             Prompt.FromExample => "Save the example as:",
             _ => $"Rename {System.IO.Path.GetFileNameWithoutExtension(_renameFrom ?? "")} to:"
@@ -397,67 +484,108 @@ internal static partial class ScriptingConsoleUI
         return bottom;
     }
 
+    // Collapsible list sections ("Your scripts", "Examples"): click a header to fold it. Remembered between
+    // launches (config: Console / CollapsedSections).
+    private static bool SectionOpen(string key)
+    {
+        string v = ScriptingPlugin.CollapsedSections?.Value ?? "";
+        return Array.IndexOf(v.Split(','), key) < 0;
+    }
+
+    private static void ToggleSection(string key)
+    {
+        if (ScriptingPlugin.CollapsedSections == null) return;
+        var parts = new List<string>(ScriptingPlugin.CollapsedSections.Value.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
+        if (!parts.Remove(key)) parts.Add(key);
+        ScriptingPlugin.CollapsedSections.Value = string.Join(",", parts);
+    }
+
+    // A clickable section header with a fold arrow; returns whether the section is open
+    private static bool SectionHeader(Rect r, string key, string title)
+    {
+        bool open = SectionOpen(key);
+        if (GUI.Button(r, $"{(open ? "\u25BC" : "\u25BA")}  <b>{title}</b>", _richListItem)) ToggleSection(key);
+        return SectionOpen(key);
+    }
+
     private static void DrawScriptList(Rect r)
     {
         GUI.Box(r, GUIContent.none, _panel);
         var inner = new Rect(r.x + 2f, r.y + 2f, r.width - 4f, r.height - 4f);
-        const float rowH = 26f, headerH = 26f, emptyH = 52f;
-        float scriptsH = _scripts.Count == 0 ? emptyH : _scripts.Count * rowH;
-        float examplesTop = headerH + scriptsH + 8f;
-        var content = new Rect(0, 0, inner.width - 18f, Math.Max(inner.height, examplesTop + headerH + Snippets.All.Length * rowH + 4f));
+        const float rowH = 26f, headerH = 26f, emptyH = 52f, gap = 8f;
+        bool scriptsOpen = SectionOpen("scripts"), examplesOpen = SectionOpen("examples");
+        float scriptsH = !scriptsOpen ? 0f : (_scripts.Count == 0 ? emptyH : _scripts.Count * rowH);
+        float examplesTop = headerH + scriptsH + gap;
+        float examplesH = examplesOpen ? Snippets.All.Length * rowH : 0f;
+        var content = new Rect(0, 0, inner.width - 18f, Math.Max(inner.height, examplesTop + headerH + examplesH + 4f));
 
         _listScroll = GUI.BeginScrollView(inner, _listScroll, content);
-        GUI.Label(new Rect(4f, 2f, content.width - 8f, headerH), "<b>Your scripts</b>", _label);
-        if (_scripts.Count == 0)
+        if (SectionHeader(new Rect(2f, 0f, content.width - 4f, headerH - 2f), "scripts", $"Your scripts ({_scripts.Count})"))
         {
-            GUI.Label(new Rect(4f, headerH, content.width - 8f, emptyH),
-                "<color=#9A9A9A>None yet. Write code in the Console tab and press Save.</color>", _helpText);
-        }
-        for (int i = 0; i < _scripts.Count; i++)
-        {
-            var s = _scripts[i];
-            var row = new Rect(2f, headerH + i * rowH, content.width - 4f, rowH - 2f);
-            bool selected = s.Name == _selectedName;
-            string label = System.IO.Path.GetFileNameWithoutExtension(s.Name) + (s.Name == _editingFile ? "  <color=#9A9A9A>(in editor)</color>" : "");
-
-            var prev = GUI.backgroundColor;
-            GUI.backgroundColor = selected ? new Color(0.2f, 0.2f, 0.2f) : ScriptingBridge.Theme(row.y);
-            bool clicked = GUI.Button(row, label, _richListItem);
-            GUI.backgroundColor = prev;
-
-            if (clicked)
+            if (_scripts.Count == 0)
             {
-                // A second click on the same row soon after opens it in the editor.
-                bool doubleClick = _lastRowClicked == s.Name && Time.realtimeSinceStartup - _lastRowClick < 0.35f;
-                _lastRowClicked = s.Name;
-                _lastRowClick = Time.realtimeSinceStartup;
-                _selectedName = s.Name;
-                _selectedExample = -1;
-                _confirmKey = null;
-                if (doubleClick) LoadIntoEditor(s);
+                GUI.Label(new Rect(4f, headerH, content.width - 8f, emptyH),
+                    "<color=#9A9A9A>None yet. Write code in the Console tab and press Save.</color>", _helpText);
+            }
+            for (int i = 0; i < _scripts.Count; i++)
+            {
+                var s = _scripts[i];
+                const float tickW = 26f;
+                var tick = new Rect(2f, headerH + i * rowH, tickW, rowH - 2f);
+                var row = new Rect(tick.xMax + 2f, headerH + i * rowH, content.width - 6f - tickW, rowH - 2f);
+                bool selected = s.Name == _selectedName;
+                string label = System.IO.Path.GetFileNameWithoutExtension(s.Name) + (s.Name == _editingFile ? "  <color=#9A9A9A>(in Console)</color>" : "");
+
+                bool isChecked = _checked.Contains(s.Name);
+                if (GUI.Button(tick, isChecked ? "<color=#00FFAA><b>x</b></color>" : "", _richButton))
+                {
+                    if (isChecked) _checked.Remove(s.Name);
+                    else _checked.Add(s.Name);
+                }
+
+                var prev = GUI.backgroundColor;
+                GUI.backgroundColor = selected ? new Color(0.2f, 0.2f, 0.2f) : ScriptingBridge.Theme(row.y);
+                bool clicked = GUI.Button(row, label, _richListItem);
+                GUI.backgroundColor = prev;
+
+                if (clicked)
+                {
+                    // A second click on the same row soon after opens it in the Console.
+                    bool doubleClick = _lastRowClicked == s.Name && Time.realtimeSinceStartup - _lastRowClick < 0.35f;
+                    _lastRowClicked = s.Name;
+                    _lastRowClick = Time.realtimeSinceStartup;
+                    _selectedName = s.Name;
+                    _selectedExample = -1;
+                    _libraryOpen = false;
+                    _confirmKey = null;
+                    if (doubleClick) LoadIntoEditor(s);
+                }
             }
         }
 
         // Built-in examples (read-only; Save as My Script makes an editable copy).
-        GUI.Label(new Rect(4f, examplesTop, content.width - 8f, headerH), "<b>Examples</b>", _label);
-        for (int i = 0; i < Snippets.All.Length; i++)
+        if (SectionHeader(new Rect(2f, examplesTop, content.width - 4f, headerH - 2f), "examples", $"Examples ({Snippets.All.Length})"))
         {
-            var row = new Rect(2f, examplesTop + headerH + i * rowH, content.width - 4f, rowH - 2f);
-            bool selected = i == _selectedExample;
-            var prev = GUI.backgroundColor;
-            GUI.backgroundColor = selected ? new Color(0.2f, 0.2f, 0.2f) : ScriptingBridge.Theme(row.y);
-            bool clicked = GUI.Button(row, Snippets.All[i].name, _richListItem);
-            GUI.backgroundColor = prev;
-            if (clicked)
+            for (int i = 0; i < Snippets.All.Length; i++)
             {
-                string key = "example:" + i;
-                bool doubleClick = _lastRowClicked == key && Time.realtimeSinceStartup - _lastRowClick < 0.35f;
-                _lastRowClicked = key;
-                _lastRowClick = Time.realtimeSinceStartup;
-                _selectedExample = i;
-                _selectedName = null;
-                _confirmKey = null;
-                if (doubleClick) LoadExample(i);
+                var row = new Rect(2f, examplesTop + headerH + i * rowH, content.width - 4f, rowH - 2f);
+                bool selected = i == _selectedExample;
+                var prev = GUI.backgroundColor;
+                GUI.backgroundColor = selected ? new Color(0.2f, 0.2f, 0.2f) : ScriptingBridge.Theme(row.y);
+                bool clicked = GUI.Button(row, Snippets.All[i].name, _richListItem);
+                GUI.backgroundColor = prev;
+                if (clicked)
+                {
+                    string key = "example:" + i;
+                    bool doubleClick = _lastRowClicked == key && Time.realtimeSinceStartup - _lastRowClick < 0.35f;
+                    _lastRowClicked = key;
+                    _lastRowClick = Time.realtimeSinceStartup;
+                    _selectedExample = i;
+                    _selectedName = null;
+                    _libraryOpen = false;
+                    _confirmKey = null;
+                    if (doubleClick) LoadExample(i);
+                }
             }
         }
         GUI.EndScrollView();
@@ -465,6 +593,12 @@ internal static partial class ScriptingConsoleUI
 
     private static void DrawScriptDetails(Rect r)
     {
+        if (_libraryOpen)
+        {
+            DrawLibrary(r);
+            return;
+        }
+
         if (_selectedExample >= 0 && _selectedExample < Snippets.All.Length)
         {
             DrawExampleDetails(_selectedExample, r);
@@ -476,35 +610,36 @@ internal static partial class ScriptingConsoleUI
         {
             GUI.Box(r, GUIContent.none, _panel);
             GUI.Label(new Rect(r.x + 10f, r.y + 8f, r.width - 20f, 60f),
-                "<color=#9A9A9A>Pick a script or an example on the left.\nDouble-click one to open it in the editor.</color>", _helpText);
+                "<color=#9A9A9A>Pick a script or an example on the left.\nDouble-click one to open it in the Console.\nTick several and press Run Checked to start them together.</color>", _helpText);
             return;
         }
 
         float x = r.x, y = r.y;
-        string info = $"{Ago(s.Modified)}  ·  {Size(s.Size)}" + (s.Name == _editingFile ? "  ·  open in the editor" : "");
+        string info = $"{Ago(s.Modified)}  ·  {Size(s.Size)}" + (s.Name == _editingFile ? "  ·  open in the Console" : "");
         GUI.Label(new Rect(x, y, r.width, 24f), $"<b>{System.IO.Path.GetFileNameWithoutExtension(s.Name)}</b>   <color=#9A9A9A>{info}</color>", _label);
         y += 26f;
 
         float bw3 = (r.width - 8f) / 3f;
         if (Btn(new Rect(x, y, bw3, Row), "<b>Run</b>", _richButton)) RunScript(s);
-        if (Btn(new Rect(x + bw3 + 4f, y, bw3, Row), "Load into Editor", _richButton)) LoadIntoEditor(s);
-        // Writing the editor's code over a different script asks for a second click.
+        if (Btn(new Rect(x + bw3 + 4f, y, bw3, Row), "Load into Console", _richButton)) LoadIntoEditor(s);
+        // Writing the Console's code over a different script asks for a second click.
         if (s.Name == _editingFile)
         {
-            if (Btn(new Rect(x + (bw3 + 4f) * 2, y, bw3, Row), "Save Editor Here", _richButton)) OverwriteWithEditor(s);
+            if (Btn(new Rect(x + (bw3 + 4f) * 2, y, bw3, Row), "Save Console Here", _richButton)) OverwriteWithEditor(s);
         }
-        else if (ConfirmBtn(new Rect(x + (bw3 + 4f) * 2, y, bw3, Row), "Save Editor Here", "overwrite:" + s.Name)) OverwriteWithEditor(s);
+        else if (ConfirmBtn(new Rect(x + (bw3 + 4f) * 2, y, bw3, Row), "Save Console Here", "overwrite:" + s.Name)) OverwriteWithEditor(s);
         y += Row + 4f;
 
-        float bw4 = (r.width - 12f) / 4f;
-        if (Btn(new Rect(x, y, bw4, Row), "Rename", _richButton))
+        float bw5 = (r.width - 16f) / 5f;
+        if (Btn(new Rect(x, y, bw5, Row), "Rename", _richButton))
         {
             _renameFrom = s.Name;
             StartPrompt(Prompt.Rename, System.IO.Path.GetFileNameWithoutExtension(s.Name));
         }
-        if (ConfirmBtn(new Rect(x + bw4 + 4f, y, bw4, Row), "Delete", "delete:" + s.Name)) DeleteScript(s);
-        if (Btn(new Rect(x + (bw4 + 4f) * 2, y, bw4, Row), "Copy Code", _richButton)) CopyScript(s);
-        if (Btn(new Rect(x + (bw4 + 4f) * 3, y, bw4, Row), "Notepad", _richButton)) OpenInNotepad(s);
+        if (ConfirmBtn(new Rect(x + bw5 + 4f, y, bw5, Row), "Delete", "delete:" + s.Name)) DeleteScript(s);
+        if (Btn(new Rect(x + (bw5 + 4f) * 2, y, bw5, Row), "Copy Code", _richButton)) CopyScript(s);
+        if (Btn(new Rect(x + (bw5 + 4f) * 3, y, bw5, Row), "Export .cs", _richButton)) ExportScriptFile(s);
+        if (Btn(new Rect(x + (bw5 + 4f) * 4, y, bw5, Row), "Notepad", _richButton)) OpenInNotepad(s);
         y += Row + 6f;
 
         // Recent output, so a Run's result shows without leaving this tab.
@@ -522,7 +657,7 @@ internal static partial class ScriptingConsoleUI
 
         float bw3 = (r.width - 8f) / 3f;
         if (Btn(new Rect(x, y, bw3, Row), "<b>Run</b>", _richButton)) ScriptEngine.CompileAndRun(code, name);
-        if (Btn(new Rect(x + bw3 + 4f, y, bw3, Row), "Load into Editor", _richButton)) LoadExample(i);
+        if (Btn(new Rect(x + bw3 + 4f, y, bw3, Row), "Load into Console", _richButton)) LoadExample(i);
         if (Btn(new Rect(x + (bw3 + 4f) * 2, y, bw3, Row), "Save as My Script", _richButton))
         {
             StartPrompt(Prompt.FromExample, name);
@@ -543,7 +678,7 @@ internal static partial class ScriptingConsoleUI
         _editingConflict = false;
         _tab = Tab.Console;
         ClosePrompt();
-        AddOutput($"Loaded the \"{Snippets.All[i].name}\" example into the editor. Ctrl+Z there brings back what was there before.");
+        AddOutput($"Loaded the \"{Snippets.All[i].name}\" example into the Console. Ctrl+Z there brings back what was there before.");
     }
 
     // key + stamp identify what's shown; read() is called again only when either changes.

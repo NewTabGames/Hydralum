@@ -119,8 +119,8 @@ public static class MalumESP
         {
             bool lobbyBusy = Utils.isLobby && (
                 (FriendsListUI.Instance != null && FriendsListUI.Instance.IsOpen) ||
-                (GameStartManager.Instance != null && GameStartManager.Instance.LobbyInfoPane != null && GameStartManager.Instance.LobbyInfoPane.LobbyViewSettingsPane != null && GameStartManager.Instance.LobbyInfoPane.LobbyViewSettingsPane.gameObject.activeSelf) ||
-                (GameStartManager.Instance != null && GameStartManager.Instance.RulesEditPanel != null && GameStartManager.Instance.RulesEditPanel.gameObject.activeSelf)
+                (GameStartManager.InstanceExists && GameStartManager.Instance.LobbyInfoPane != null && GameStartManager.Instance.LobbyInfoPane.LobbyViewSettingsPane != null && GameStartManager.Instance.LobbyInfoPane.LobbyViewSettingsPane.gameObject.activeSelf) ||
+                (GameStartManager.InstanceExists && GameStartManager.Instance.RulesEditPanel != null && GameStartManager.Instance.RulesEditPanel.gameObject.activeSelf)
             );
             bool isWardrobeOpen = PlayerCustomizationMenu.Instance != null && PlayerCustomizationMenu.Instance.gameObject != null && PlayerCustomizationMenu.Instance.gameObject.activeInHierarchy;
             if (IsMouseOverActiveMenuGUI() || (hudManager.Chat != null && hudManager.Chat.IsOpenOrOpening) || IsMatchInfoGuideActive() || isWardrobeOpen || lobbyBusy) return;
@@ -432,13 +432,21 @@ public static class MalumESP
             else
                 sentAsGhost = hasRecord ? recorded : true;
 
-            // Only the bubble BACKGROUND is greyed for ghost messages - the name, message text and avatar keep
-            // their full colour. Applied both ways because bubbles are pooled/reused.
+            // Re-apply the Dark Mode colours every frame, not only in SetName: the game can repaint a bubble's
+            // background white after SetName, which left light (dark-mode) text on a white bubble - a "white
+            // overlay" with the message invisible. Only the bubble BACKGROUND is greyed for ghost messages; the
+            // name, message text and avatar keep their full colour. Applied both ways (bubbles are pooled/reused).
+            bool dark = CheatToggles.chatDarkMode;
             if (chatBubble.Background != null)
             {
-                var c = chatBubble.Background.color;
+                var c = dark ? new Color(0.13f, 0.13f, 0.16f, 1f) : Color.white;
                 c.a = sentAsGhost ? GhostChatAlpha : 1f;
-                chatBubble.Background.color = c;
+                if (chatBubble.Background.color != c) chatBubble.Background.color = c;
+            }
+            if (chatBubble.TextArea != null)
+            {
+                var t = dark ? new Color(0.93f, 0.93f, 0.96f, 1f) : Color.black;
+                if (chatBubble.TextArea.color != t) chatBubble.TextArea.color = t;
             }
 
             // Keep the red "dead" X on messages sent while dead; hide it on messages sent while alive.

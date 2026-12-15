@@ -27,7 +27,7 @@ namespace MalumMenu
         // (separate assemblies, so neither can share the constant). Bump BOTH on every Hydralum release. If they
         // drift, the lower one fails the required-version check and sets the shared "HydralumOutdated" AppDomain
         // flag, which makes the OTHER (correct) plugin pop a bogus "UPDATE REQUIRED" dialog showing equal versions.
-        public const string CurrentHydralumVersion = "2.1.1";
+        public const string CurrentHydralumVersion = "2.2.1";
         // Hydra's version, reported in the status payload. Malum can't reference Hydra's assembly, so keep
         // this in sync with Hydra's csproj <Version> on each Hydra bump.
         public const string HydraVersion = "2.3.0";
@@ -204,11 +204,6 @@ namespace MalumMenu
             catch { }
         }
 
-        // ---- [DEV] tag ----
-        // The developer is recognised ONLY by a SHA-256 hash of their PUID (lowercase hex), so the account itself
-        // never appears in this public code. A PUID is 32 random hex characters, so the hash can't be reversed;
-        // anyone could only confirm a PUID they already suspect. This drives the gold [DEV] name tag and nothing
-        // else - there are no developer protections.
         private const string DevPuidSha256 = "88b34576f37e6433ede7b0460d174817cf834aeec9ade071ef683c58679be18f";
         private static readonly Dictionary<string, bool> _devPuidCache = new(StringComparer.OrdinalIgnoreCase);
 

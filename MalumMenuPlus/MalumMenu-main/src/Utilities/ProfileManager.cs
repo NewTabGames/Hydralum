@@ -9,13 +9,29 @@ namespace MalumMenu;
 
 // Advanced multi-profile manager. Each profile is a .txt (same format as the legacy MalumProfile.txt)
 // stored in BepInEx/config/MalumProfiles. Supports add / delete / rename / update (save) / load, with
-// one profile marked "current". The legacy single-file profile is migrated in as "Default" on startup.
+// one profile marked "current". The current profile is remembered in the config (MalumMenu.Profile /
+// CurrentProfile), so it's the one selected and auto-loaded next launch.
+//
+// The legacy single-file profile is migrated in as "Default" only on the very first run (no profiles yet).
+// It used to be copied in whenever Default.txt was missing, and Default was always picked at startup: so
+// deleting or renaming Default brought back an old Default on every launch, and Auto Load then loaded it
+// over your own profile.
 public static class ProfileManager
 {
     public static string ProfilesDir => Path.Combine(Paths.ConfigPath, "MalumProfiles");
 
     public static readonly List<string> Profiles = new();
-    public static string CurrentProfile = "Default";
+    private static string _currentProfile = "Default";
+    public static string CurrentProfile
+    {
+        get => _currentProfile;
+        set
+        {
+            _currentProfile = value;
+            // Remembered for next launch
+            try { if (MalumMenu.currentProfile != null && MalumMenu.currentProfile.Value != value) MalumMenu.currentProfile.Value = value; } catch { }
+        }
+    }
 
     public static string PathFor(string name) => Path.Combine(ProfilesDir, name + ".txt");
     public static string CurrentProfilePath => PathFor(CurrentProfile);
@@ -25,14 +41,14 @@ public static class ProfileManager
         try
         {
             if (!Directory.Exists(ProfilesDir)) Directory.CreateDirectory(ProfilesDir);
+            RefreshList();
 
-            // Migrate the legacy single-file profile (config/MalumProfile.txt) into the folder as "Default"
-            if (File.Exists(MalumMenu.ProfilePath) && !File.Exists(PathFor("Default")))
+            // First run only: bring the legacy single-file profile (config/MalumProfile.txt) in as "Default"
+            if (Profiles.Count == 0 && File.Exists(MalumMenu.ProfilePath))
             {
                 try { File.Copy(MalumMenu.ProfilePath, PathFor("Default")); } catch { }
+                RefreshList();
             }
-
-            RefreshList();
 
             if (Profiles.Count == 0)
             {
@@ -43,7 +59,10 @@ public static class ProfileManager
             }
             else
             {
-                CurrentProfile = Profiles.Contains("Default") ? "Default" : Profiles[0];
+                // The one used last time, if it's still there; otherwise Default, otherwise the first one
+                string last = MalumMenu.currentProfile?.Value;
+                string remembered = string.IsNullOrWhiteSpace(last) ? null : Profiles.FirstOrDefault(p => string.Equals(p, last, StringComparison.OrdinalIgnoreCase));
+                CurrentProfile = remembered ?? (Profiles.Contains("Default") ? "Default" : Profiles[0]);
             }
         }
         catch { }

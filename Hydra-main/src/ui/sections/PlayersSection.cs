@@ -55,7 +55,6 @@ namespace HydraMenu.ui.sections
 		private Controls.PlayerColors selectedColor = Controls.PlayerColors.Red;
 		private int selectedVent = 0;
 		private uint selectedLevel = 200;
-		private RoleTypes selectedFakeRole = RoleTypes.Crewmate;
 
 		public override void HandleSubsectionMove(int offset)
 		{
@@ -320,16 +319,6 @@ namespace HydraMenu.ui.sections
 			{
 				Utilities.AttemptStartMeeting(target, null);
 			}
-
-			GUILayout.Label($"Fake Role: {Utilities.GetRoleDisplayName(selectedFakeRole)}");
-			GUILayout.BeginHorizontal();
-			selectedFakeRole = Controls.HorizontalRoleSlider(selectedFakeRole);
-			if(GUILayout.Button("Set Fake Role"))
-			{
-				SetFakeRole(target, selectedFakeRole);
-			}
-			GUILayout.EndHorizontal();
-			GUILayout.Label("<color=#9A9A9A>(Only the target sees themselves as this role; their real role is unchanged)</color>");
 
 			if(GUILayout.Button("Invisible"))
 			{
@@ -839,31 +828,6 @@ namespace HydraMenu.ui.sections
 			if(target != PlayerControl.LocalPlayer) target.Visible = false;
 			if(target.NetTransform != null) instance.Despawn(target.NetTransform);
 			if(target.MyPhysics != null) instance.Despawn(target.MyPhysics);
-		}
-
-		// Set Fake Role: sends a SetRole RPC addressed only to the target's own client, so the target sees
-		// themselves as the chosen role while their real role - and what everyone else sees - stays unchanged.
-		// A SetRole RPC from a NON-host is NOT ignored on official servers - the server anticheat kicks the
-		// sender - so this only sends when we're the host or in a host-authoritative (modded/local) lobby.
-		private static void SetFakeRole(PlayerControl target, RoleTypes role)
-		{
-			if(AmongUsClient.Instance == null || target == null) return;
-
-			if(Utilities.IsAnticheatPresent() && !AmongUsClient.Instance.AmHost)
-			{
-				Hydra.notifications.Send("Fake Role", "You must be the host of the lobby in order to use this feature.");
-				return;
-			}
-
-			int clientId = AmongUsClient.Instance.GetClientIdFromCharacter(target);
-			if(clientId == -1) return;
-
-			MessageWriter writer = AmongUsClient.Instance.StartRpcImmediately(target.NetId, (byte)RpcCalls.SetRole, SendOption.Reliable, clientId);
-			writer.Write((ushort)(int)role);
-			writer.Write(false);
-			AmongUsClient.Instance.FinishRpcImmediately(writer);
-
-			Hydra.notifications.Send("Fake Role", $"{target.Data.PlayerName} now sees themselves as {Utilities.GetRoleDisplayName(role)}.", 5);
 		}
 
 		private static void AttemptMurder(PlayerControl target)

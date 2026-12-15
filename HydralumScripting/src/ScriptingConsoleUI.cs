@@ -79,7 +79,7 @@ internal static partial class ScriptingConsoleUI
 
     // ---- Styles --------------------------------------------------------------------------------------------
 
-    private static GUIStyle _label, _small, _outStyle, _tabOn, _tabOff, _listItem, _richListItem, _panel, _richButton;
+    private static GUIStyle _label, _small, _smallRich, _outStyle, _tabOn, _tabOff, _listItem, _richListItem, _panel, _richButton;
     private static GUIStyle _helpTitle, _helpText, _helpKey, _helpNote, _stripe, _rule, _codeBg, _gripHint;
 
     private static void EnsureStyles()
@@ -87,6 +87,7 @@ internal static partial class ScriptingConsoleUI
         if (_label != null && _panel != null && _panel.normal.background != null) return;
         _label = new GUIStyle(GUI.skin.label) { fontSize = 13, wordWrap = false, richText = true };
         _small = new GUIStyle(GUI.skin.label) { fontSize = 12, wordWrap = false, richText = false, clipping = TextClipping.Clip };
+        _smallRich = new GUIStyle(GUI.skin.label) { fontSize = 12, wordWrap = true, richText = true, clipping = TextClipping.Clip };
         _outStyle = new GUIStyle(GUI.skin.label) { fontSize = 13, wordWrap = true, richText = false, padding = new RectOffset { left = 4, right = 4, top = 1, bottom = 1 } };
         _tabOn = new GUIStyle(GUI.skin.button) { fontSize = 13, fontStyle = FontStyle.Bold };
         _tabOff = new GUIStyle(GUI.skin.button) { fontSize = 13 };
@@ -186,6 +187,7 @@ internal static partial class ScriptingConsoleUI
     // Called every frame from ScriptingBehaviour.Update (main thread), before OnGUI.
     public static void Update()
     {
+        ScriptEngine.PumpQueue(); // scripts queued by Run Checked start one after another, shown or not
         bool shown = ScriptingBridge.ShouldShow;
         if (!shown)
         {
@@ -526,6 +528,30 @@ internal static partial class ScriptingConsoleUI
 
     private static void DrawHelp(Rect body)
     {
+        if (_rpcListOpen)
+        {
+            DrawRpcList(body);
+            return;
+        }
+        if (_cosListOpen)
+        {
+            DrawCosmeticsList(body);
+            return;
+        }
+
+        // Tools above the help text
+        if (Btn(new Rect(body.x, body.y, 160f, Row), "Game RPC List", _richButton))
+        {
+            _rpcListOpen = true;
+            _rpcList = null; // fresh scan every time it's opened
+        }
+        if (Btn(new Rect(body.x + 164f, body.y, 160f, Row), "Cosmetics List", _richButton))
+        {
+            _cosListOpen = true;
+            _cosRows = null; // fresh read every time it's opened
+        }
+        body = new Rect(body.x, body.y + Row + 4f, body.width, body.height - Row - 4f);
+
         GUI.Box(body, GUIContent.none, _panel);
         var inner = new Rect(body.x + 8f, body.y + 4f, body.width - 12f, body.height - 8f);
         float w = Math.Max(200f, inner.width - 20f);

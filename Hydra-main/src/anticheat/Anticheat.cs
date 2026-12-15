@@ -29,6 +29,7 @@ namespace HydraMenu.anticheat
 			{ RpcCalls.SetName, new SetName() },
 			{ RpcCalls.SetColor, new SetColor() },
 			{ RpcCalls.ReportDeadBody, new ReportDeadBody() },
+			{ RpcCalls.MurderPlayer, new HostBroadcastRpc(RpcCalls.MurderPlayer) },
 			{ RpcCalls.SendChat, new SendChat() },
 			{ RpcCalls.SetScanner, new SetScanner() },
 			{ RpcCalls.SetStartCounter, new SetStartCounter() },
@@ -39,12 +40,26 @@ namespace HydraMenu.anticheat
 			{ RpcCalls.CloseDoorsOfType, new CloseDoorsOfType() },
 			{ RpcCalls.ClimbLadder, new ClimbLadder() },
 			{ RpcCalls.UsePlatform, new UsePlatform() },
+			{ RpcCalls.SendQuickChat, new SendQuickChat() },
 			{ RpcCalls.UpdateSystem, new UpdateSystem() },
 			{ RpcCalls.SetLevel, new SetLevel() },
 			{ RpcCalls.SetHatStr, new SetHatStr() },
 			{ RpcCalls.SetSkinStr, new SetSkinStr() },
 			{ RpcCalls.SetVisorStr, new SetVisorStr() },
-			{ RpcCalls.SetPetStr, new SetPetStr() }
+			{ RpcCalls.SetPetStr, new SetPetStr() },
+			{ RpcCalls.SetRole, new HostBroadcastRpc(RpcCalls.SetRole) },
+			{ RpcCalls.ProtectPlayer, new HostBroadcastRpc(RpcCalls.ProtectPlayer) },
+			{ RpcCalls.Shapeshift, new HostBroadcastRpc(RpcCalls.Shapeshift) },
+			{ RpcCalls.CheckMurder, new CheckMurder() },
+			{ RpcCalls.CheckProtect, new CheckProtect() },
+			{ RpcCalls.Pet, new Pet() },
+			{ RpcCalls.UseZipline, new HostBroadcastRpc(RpcCalls.UseZipline) },
+			{ RpcCalls.CheckShapeshift, new RoleAbilityRequest(RpcCalls.CheckShapeshift, AmongUs.GameOptions.RoleTypes.Shapeshifter) },
+			{ RpcCalls.RejectShapeshift, new HostBroadcastRpc(RpcCalls.RejectShapeshift) },
+			{ RpcCalls.CheckVanish, new RoleAbilityRequest(RpcCalls.CheckVanish, AmongUs.GameOptions.RoleTypes.Phantom) },
+			{ RpcCalls.StartVanish, new HostBroadcastRpc(RpcCalls.StartVanish) },
+			{ RpcCalls.CheckAppear, new RoleAbilityRequest(RpcCalls.CheckAppear, AmongUs.GameOptions.RoleTypes.Phantom) },
+			{ RpcCalls.StartAppear, new HostBroadcastRpc(RpcCalls.StartAppear) }
 		};
 
 		public static bool CheckSpoofedPlatforms { get; set; } = true;

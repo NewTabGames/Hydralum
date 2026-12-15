@@ -56,6 +56,22 @@ internal static class ScriptEngine
     private static readonly AsyncLocal<CancellationToken?> _runToken = new();
     public static CancellationToken StopToken => _runToken.Value ?? _cts.Token;
 
+    // Several scripts started together (the Saved tab's Run Checked, or a Run while another script is still
+    // compiling): compiled one after another as each compile finishes. Each one then runs - and keeps running,
+    // if it waits or loops - alongside the others. Main thread only.
+    private static readonly Queue<(string code, string label)> _runQueue = new();
+    public static int QueuedCount => _runQueue.Count;
+
+    public static void Enqueue(string code, string label) => _runQueue.Enqueue((code, label));
+
+    // Called every frame (ScriptingConsoleUI.Update): starts the next queued script once the compiler is free
+    public static void PumpQueue()
+    {
+        if (IsCompiling || _runQueue.Count == 0) return;
+        var (code, label) = _runQueue.Dequeue();
+        CompileAndRun(code, label);
+    }
+
     // ---- Session -------------------------------------------------------------------------------------------
 
     public static void Reset()
@@ -68,7 +84,8 @@ internal static class ScriptEngine
     // Stops every script that is waiting (await Delay / coroutines). A script that never yields can't be stopped.
     public static void StopAll()
     {
-        int stopped = RunningCount;
+        int stopped = RunningCount + _runQueue.Count;
+        _runQueue.Clear(); // queued scripts that haven't started yet don't start either
         var old = _cts;
         _cts = new CancellationTokenSource();
         ScriptCoroutines.StopAll();

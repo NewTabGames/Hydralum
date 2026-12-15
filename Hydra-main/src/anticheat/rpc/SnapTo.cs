@@ -10,6 +10,14 @@ namespace HydraMenu.anticheat.rpc
 			// Vector2 position = NetHelpers.ReadVector2(reader);
 			// ushort seqId = reader.ReadUInt16();
 
+			// The host's dummies (extra bodies of a player, owned by the host with no client of their own, see
+			// modules/host/DummySpawner.cs) teleport with SnapTo. That isn't the copied player doing it.
+			// Only for non-hosts: the host is the only one allowed to send it, and never receives its own
+			if(!AmongUsClient.Instance.AmHost && player.OwnerId == (int)network.Constants.OwnerIds.Host && AmongUsClient.Instance.GetClientFromCharacter(player) == null)
+			{
+				return true;
+			}
+
 			if(LobbyBehaviour.Instance != null)
 			{
 				Anticheat.Flag(player, $"{player.Data.PlayerName} sent the SnapTo RPC while inside the lobby.");

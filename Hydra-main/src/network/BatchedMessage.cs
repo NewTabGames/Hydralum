@@ -17,9 +17,12 @@ namespace HydraMenu.network
 		// No Phantom Animation to move our avatar to the void on remote screens while we stay put locally).
 		public bool skipLocalHandling = false;
 
-		public BatchedMessage(int targetClientId = (int)Constants.OwnerIds.Everyone)
+		public BatchedMessage(int targetClientId = (int)Constants.OwnerIds.Everyone) : this(targetClientId, SendOption.Reliable) { }
+
+		// SendOption.None (unreliable) is what the game itself uses for movement updates
+		public BatchedMessage(int targetClientId, SendOption sendOption)
 		{
-			writer = MessageWriter.Get(SendOption.Reliable);
+			writer = MessageWriter.Get(sendOption);
 
 			this.targetClientId = targetClientId;
 			if(targetClientId == (int)Constants.OwnerIds.Everyone)
@@ -218,6 +221,20 @@ namespace HydraMenu.network
 
 			writer.StartMessage((byte)GameDataTypes.RpcFlag);
 			writer.WritePacked(source.NetTransform.NetId);
+			writer.Write((byte)RpcCalls.SnapTo);
+			NetHelpers.WriteVector2(position, writer);
+			writer.Write(seqId);
+			writer.EndMessage();
+
+			msgCount++;
+		}
+
+		// Network only: sends a SnapTo for `netTransform` with an exact sequence id, and does nothing locally.
+		// For callers that track sequence ids themselves (DummyMover).
+		public void QueueSnapToRaw(CustomNetworkTransform netTransform, Vector2 position, ushort seqId)
+		{
+			writer.StartMessage((byte)GameDataTypes.RpcFlag);
+			writer.WritePacked(netTransform.NetId);
 			writer.Write((byte)RpcCalls.SnapTo);
 			NetHelpers.WriteVector2(position, writer);
 			writer.Write(seqId);

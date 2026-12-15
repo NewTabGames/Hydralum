@@ -94,6 +94,7 @@ namespace HydraMenu.modules
 
 				HostSection.lobbyList.Clear();
 				HostSection.shipList.Clear();
+				host.DummySpawner.Reset();
 
 				PublishEvent(OnDisconnect);
 			}

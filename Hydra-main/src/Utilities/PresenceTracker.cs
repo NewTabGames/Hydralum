@@ -27,10 +27,10 @@ namespace HydraMenu
         // (separate assemblies, so neither can share the constant). Bump BOTH on every Hydralum release. If they
         // drift, the lower one fails the required-version check and sets the shared "HydralumOutdated" AppDomain
         // flag, which makes the OTHER (correct) plugin pop a bogus "UPDATE REQUIRED" dialog showing equal versions.
-        public const string CurrentHydralumVersion = "2.1.1";
+        public const string CurrentHydralumVersion = "2.2.1";
         // Malum's version, reported in the status payload. Hydra can't reference Malum's assembly, so keep
         // this in sync with MalumMenu.malumVersion on each Malum bump.
-        public const string MalumVersion = "3.3.1";
+        public const string MalumVersion = "3.4.0";
         public const string GitHubUrl = "https://github.com/NewTabGames/Hydralum";
         public static bool IsOutdated { get; set; } = false;
         public static string RequiredVersion { get; set; } = "1.2.0";

@@ -21,6 +21,14 @@ namespace HydraMenu.anticheat.gamedata
 				return false;
 			}
 
+			// Host-spawned dummies (Hydra's Spawn Dummy) are an extra body linked to an existing player's info, owned by
+			// the host placeholder (-2), and they are not any client's character. The host removing one is expected, so
+			// let it through instead of leaving a ghost dummy on our screen. Real characters are owned by their own
+			// client (never -2) and our own is AmOwner, so neither can slip through here.
+			PlayerControl dummy = netObject.GetComponent<PlayerControl>();
+			if(dummy != null && !netObject.AmOwner && netObject.OwnerId == (int)OwnerIds.Host && dummy != PlayerControl.LocalPlayer
+				&& AmongUsClient.Instance.GetClientFromCharacter(dummy) == null) return true;
+
 			// Nobody should be despawning net objects we own (our PlayerControl, PlayerPhysics, or CustomNetworkTransform)
 			bool isVanilla = Utilities.IsAnticheatPresent();
 			if(isVanilla && netObject.AmOwner)

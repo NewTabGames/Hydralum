@@ -12,6 +12,8 @@ public static class GUIStylePreset
     private static GUIStyle _tabTitle;
     private static GUIStyle _tabSubtitle;
     private static GUIStyle _hint;
+    private static GUIStyle _flatButton;
+    private static Texture2D _flatButtonTex;
 
     public static GUIStyle Separator
     {
@@ -80,6 +82,37 @@ public static class GUIStylePreset
             }
 
             return _normalToggle;
+        }
+    }
+
+    // Borderless button that only shows a background on hover (window close buttons). From upstream Malum v3.4.0.
+    public static GUIStyle FlatButton
+    {
+        get
+        {
+            if (_flatButton == null)
+            {
+                var style = new GUIStyle(GUI.skin.label)
+                {
+                    alignment = TextAnchor.MiddleCenter
+                };
+
+                var toggle = GUI.skin.toggle;
+                style.normal.textColor = toggle.normal.textColor;
+                style.hover.textColor = toggle.hover.textColor;
+
+                _flatButtonTex = new Texture2D(1, 1)
+                {
+                    hideFlags = HideFlags.HideAndDontSave
+                };
+                _flatButtonTex.SetPixels(new[] { new Color(0.5f, 0.5f, 0.5f, 0.5f) });
+                _flatButtonTex.Apply();
+                style.hover.background = _flatButtonTex;
+
+                _flatButton = style;
+            }
+
+            return _flatButton;
         }
     }
 

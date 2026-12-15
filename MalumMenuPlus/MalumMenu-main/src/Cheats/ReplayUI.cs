@@ -212,6 +212,10 @@ public sealed class ReplayUI : MonoBehaviour
         _tMin = _tMax = 0f;
     }
 
+    // Where the replay window is on screen and the frame it was last drawn (for the click guard)
+    public static Rect ScreenRect;
+    public static int ScreenRectFrame = -100;
+
     internal void DrawGui()
     {
         if (!Open)
@@ -232,6 +236,9 @@ public sealed class ReplayUI : MonoBehaviour
             float sw = Screen.width / sc, sh = Screen.height / sc;
             Event e = Event.current;
             GuiDraw.ClampWindow(ref _win, sw, sh, 360f, 260f);
+            // GUI.matrix scales from the screen origin, so the window's screen rect is _win times sc
+            ScreenRect = new Rect(_win.x * sc, _win.y * sc, _win.width * sc, _win.height * sc);
+            ScreenRectFrame = Time.frameCount;
 
             GuiPalette p = GuiDraw.Current;
             float w = _win.width, h = _win.height;

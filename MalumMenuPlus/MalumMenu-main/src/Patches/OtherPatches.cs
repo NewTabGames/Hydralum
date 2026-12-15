@@ -51,7 +51,9 @@ public static class PlatformSpoofHelper
             case Platforms.Playstation:
                 data.PlatformName = "";
                 data.XboxPlatformId = 0;
-                data.PsnPlatformId = 0;
+                // A real PSN account id is 14-20 digits; 0 got caught as a spoof (BetterAmongUs checks the length,
+                // and Hydra's own check wants it non-zero)
+                data.PsnPlatformId = 8203594176452839017;
                 break;
 
             case Platforms.Switch:
@@ -829,6 +831,9 @@ public static class GameContainer_SetupGameInfo
 
         var age = (int)__instance.gameListing.Age;
         var lobbyTime = $"Age: {age / 60}:{(age % 60 < 10 ? "0" : "")}{age % 60}";
+        // Lobbies close after a fixed time unless the host extends them; past that the time left can't be known.
+        int left = (int)LobbyTimerEstimate.LobbyLengthSeconds - age;
+        lobbyTime += left > 0 ? $" (closes ~{left / 60}:{left % 60:00})" : " (extended)";
 
         var platform = Utils.PlatformTypeToString(__instance.gameListing.Platform);
 
@@ -890,64 +895,131 @@ public static class PlayerPurchasesData_GetPurchase
 [HarmonyPatch]
 public static class PassiveUiElement_Patches
 {
+    // A press that starts on one of our windows belongs to the menu until just after it's released, even if the
+    // window is gone by then. The game clicks most buttons when the mouse is RELEASED, and a window's close
+    // button hides it during that same click - so without this the game button under the close button got the
+    // release and clicked "through" the window that just closed. Tracked from raw input every frame
+    // (MenuUI.Update + the patches, whichever runs first), not only when the game happens to call a button.
+    private static bool _pressOnMenu;
+    private static int _trackedFrame = -1;
+    private static int _blockUntilFrame = -100;
+    private static float _blockUntilTime;
+    private const int FramesAfterRelease = 3;
+    private const float SecondsAfterRelease = 0.12f;
+
+    private static Vector2 MousePosition()
+    {
+        // Input.mousePosition has a bottom-left origin: flip Y for GUI coordinates (top-left origin)
+        return new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
+    }
+
+    public static void Track()
+    {
+        int frame = Time.frameCount;
+        if (frame == _trackedFrame) return;
+        _trackedFrame = frame;
+
+        if (MalumMenu.isPanicked)
+        {
+            _pressOnMenu = false;
+            return;
+        }
+
+        bool down = Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1);
+        bool held = Input.GetMouseButton(0) || Input.GetMouseButton(1);
+        if (down && IsOverMenu(MousePosition())) _pressOnMenu = true;
+        if (_pressOnMenu && !held)
+        {
+            _pressOnMenu = false;
+            _blockUntilFrame = frame + FramesAfterRelease;
+            _blockUntilTime = Time.unscaledTime + SecondsAfterRelease;
+        }
+    }
+
+    // True while the game must not see the mouse: it's over a menu window, or the current press (or one that
+    // just ended) started on one.
+    public static bool ShouldBlock()
+    {
+        if (MalumMenu.isPanicked) return false;
+        Track();
+        if (_pressOnMenu) return true;
+        if (Time.frameCount <= _blockUntilFrame || Time.unscaledTime < _blockUntilTime) return true;
+        return IsOverMenu(MousePosition());
+    }
+
     [HarmonyPrefix]
     [HarmonyPatch(typeof(PassiveButton), nameof(PassiveButton.ReceiveClickDown))]
     [HarmonyPatch(typeof(PassiveButton), nameof(PassiveButton.ReceiveClickUp))]
+    [HarmonyPatch(typeof(PassiveButton), nameof(PassiveButton.ReceiveRepeatDown))]   // hold-to-repeat buttons click from here
     [HarmonyPatch(typeof(PassiveButton), nameof(PassiveButton.ReceiveMouseOver))]
     [HarmonyPatch(typeof(GameOptionButton), nameof(GameOptionButton.ReceiveClickDown))]
     [HarmonyPatch(typeof(GameOptionButton), nameof(GameOptionButton.ReceiveClickUp))]
     [HarmonyPatch(typeof(GameOptionButton), nameof(GameOptionButton.ReceiveMouseOver))]
     [HarmonyPatch(typeof(SlideBar), nameof(SlideBar.ReceiveClickDrag))]
     [HarmonyPatch(typeof(Scrollbar), nameof(Scrollbar.ReceiveClickDrag))]
+    [HarmonyPatch(typeof(Scroller), nameof(Scroller.ReceiveClickDown))]
+    [HarmonyPatch(typeof(Scroller), nameof(Scroller.ReceiveClickUp))]
+    [HarmonyPatch(typeof(Scroller), nameof(Scroller.ReceiveClickDrag))]
     [HarmonyPatch(typeof(Scroller), nameof(Scroller.UpdateScrollBars))]
+    [HarmonyPatch(typeof(ButtonBehavior), nameof(ButtonBehavior.Update))]          // older buttons that click from their own Update
 
     // Prefix patch for all classes that inherit from PassiveUiElement to prevent clicks from going through Malum's UI
-    public static bool Prefix()
+    public static bool Prefix() => !ShouldBlock();
+
+    // Every window and overlay that can be on screen, each with the same rule it uses to draw itself.
+    // Cached per frame: ButtonBehavior.Update and Scroller.UpdateScrollBars ask once per instance per frame.
+    private static int _overFrame = -1;
+    private static Vector2 _overPos;
+    private static bool _overResult;
+
+    private static bool IsOverMenu(Vector2 mousePosition)
     {
-        if (MalumMenu.isPanicked) return true;
+        if (_overFrame == Time.frameCount && _overPos == mousePosition) return _overResult;
+        _overFrame = Time.frameCount;
+        _overPos = mousePosition;
+        _overResult = ComputeOverMenu(mousePosition);
+        return _overResult;
+    }
 
-        // Input.mousePosition has a bottom-left origin
-        // Convert it to a top-left origin by flipping the Y coordinate
-        Vector2 mousePosition = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
+    // Drawn this frame or the last couple (OnGUI runs after Update, so the latest draw is a frame old)
+    private static bool DrawnRecently(int frame) => Time.frameCount - frame <= 2;
 
-        if (MenuUI.isGUIActive && MenuUI.windowRect.Contains(mousePosition))
-            return false;
+    private static bool Over(bool shown, Rect windowRect, string scaleKey, Vector2 mousePosition)
+        => shown && UIHelpers.ScaledWindowRect(windowRect, CheatToggles.GetWindowScale(scaleKey)).Contains(mousePosition);
+
+    private static bool ComputeOverMenu(Vector2 mousePosition)
+    {
+        // Main window: scaled by Menu Scale around its top-left corner
+        if (MenuUI.isGUIActive && UIHelpers.ScaledWindowRect(MenuUI.windowRect, MenuUI.uiScale).Contains(mousePosition))
+            return true;
 
         Rect hydraRect = MenuUI.GetHydraRect();
         if (hydraRect != Rect.zero && hydraRect.Contains(mousePosition))
-            return false;
+            return true;
 
         // The Hydralum Scripting console (optional add-on; its rect is empty while it's hidden).
         if (ScriptingAddon.ConsoleContains(mousePosition))
-            return false;
+            return true;
 
+        // Pop-out windows: each draws when its toggle is on and the menu is open (or kept open)
         bool subwindowsAllowed = MenuUI.isGUIActive || (MalumMenu.menuKeepSubwindowsOpen != null && MalumMenu.menuKeepSubwindowsOpen.Value);
         if (subwindowsAllowed)
         {
-            if (CheatToggles.showConsole && UIHelpers.ScaledWindowRect(ConsoleUI.windowRect, CheatToggles.GetWindowScale("Console")).Contains(mousePosition))
-                return false;
-
-            if (CheatToggles.showDoorsMenu && Utils.isShip && UIHelpers.ScaledWindowRect(DoorsUI.windowRect, CheatToggles.GetWindowScale("Doors")).Contains(mousePosition))
-                return false;
-
-            if (CheatToggles.showProtectMenu && (Utils.isInGame || Utils.isLobby) && UIHelpers.ScaledWindowRect(ProtectUI.windowRect, CheatToggles.GetWindowScale("Protect")).Contains(mousePosition))
-                return false;
-
-            if (CheatToggles.showRolesMenu && Utils.isHost && UIHelpers.ScaledWindowRect(RolesUI.windowRect, CheatToggles.GetWindowScale("Roles")).Contains(mousePosition))
-                return false;
-
-            if (CheatToggles.showTasksMenu && Utils.isPlayer && UIHelpers.ScaledWindowRect(TasksUI.windowRect, CheatToggles.GetWindowScale("Tasks")).Contains(mousePosition))
-                return false;
-
-            if (CheatToggles.showChatLog && UIHelpers.ScaledWindowRect(ChatLogUI.windowRect, CheatToggles.GetWindowScale("ChatLog")).Contains(mousePosition))
-                return false;
-
-            if (CheatToggles.showWindowScales && UIHelpers.ScaledWindowRect(WindowScalesUI.windowRect, CheatToggles.GetWindowScale("WindowScales")).Contains(mousePosition))
-                return false;
-
-            if (CheatToggles.showKeybindSettings && UIHelpers.ScaledWindowRect(KeybindsUI.windowRect, CheatToggles.GetWindowScale("Keybinds")).Contains(mousePosition))
-                return false;
+            if (Over(CheatToggles.showConsole, ConsoleUI.windowRect, "Console", mousePosition)) return true;
+            if (Over(CheatToggles.showDebugConsole, DebugUI.windowRect, "RPCConsole", mousePosition)) return true;
+            if (Over(CheatToggles.showDoorsMenu, DoorsUI.windowRect, "Doors", mousePosition)) return true;
+            if (Over(CheatToggles.showProtectMenu, ProtectUI.windowRect, "Protect", mousePosition)) return true;
+            if (Over(CheatToggles.showTasksMenu, TasksUI.windowRect, "Tasks", mousePosition)) return true;
+            if (Over(CheatToggles.showChatLog, ChatLogUI.windowRect, "ChatLog", mousePosition)) return true;
+            if (Over(CheatToggles.showWindowScales, WindowScalesUI.windowRect, "WindowScales", mousePosition)) return true;
+            if (Over(CheatToggles.showKeybindSettings, KeybindsUI.windowRect, "Keybinds", mousePosition)) return true;
         }
+
+        // Overlays with their own buttons: Match Replay and the radar
+        if (DrawnRecently(ReplayUI.ScreenRectFrame) && ReplayUI.ScreenRect.Contains(mousePosition))
+            return true;
+        if (DrawnRecently(RadarUI.WindowRectFrame) && RadarUI.WindowRect.Contains(mousePosition))
+            return true;
 
         try
         {
@@ -957,13 +1029,13 @@ public static class PassiveUiElement_Patches
                 if (wardrobe != null && wardrobe.gameObject != null && wardrobe.gameObject.activeInHierarchy)
                 {
                     if (UIHelpers.ScaledWindowRect(InventoryOutfitsUI.windowRect, CheatToggles.GetWindowScale("Wardrobe")).Contains(mousePosition))
-                        return false;
+                        return true;
                 }
             }
         }
         catch { }
 
-        return true;
+        return false;
     }
 }
 

@@ -36,6 +36,8 @@ public sealed class RadarUI : MonoBehaviour
 
     // Exposed so the cursor-teleport can tell when the mouse is over the radar (and skip world-TP there).
     public static Rect WindowRect;
+    // Frame WindowRect was last set (the radar was drawn): lets the click guard ignore a stale rect
+    public static int WindowRectFrame = -100;
     // Door-button click state (for single vs double-click detection).
     private static float _lastDoorClickTime = -1f;
     private static int _lastDoorRoom = -1;
@@ -104,6 +106,7 @@ public sealed class RadarUI : MonoBehaviour
         var chevRect = new Rect(box.x + 4f * _sc, box.y + 3f * _sc, head - 6f * _sc, head - 6f * _sc);
         bool locked = CheatToggles.radarLocked;
         WindowRect = box;
+        WindowRectFrame = Time.frameCount;
 
         Event e = Event.current;
         if (e != null)

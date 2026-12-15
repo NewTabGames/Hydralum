@@ -35,8 +35,8 @@ public partial class MalumMenu : BasePlugin
     public static WindowScalesUI windowScalesUI;
     public static KeybindsUI keybindsUI;
 
-    public static string malumVersion = "3.3.1";
-    public static List<string> supportedAU = new List<string> { "2026.9.29", "2026.9.29s", "2026.8.18", "2026.8.18s", "2026.6.5", "2026.3.31" };
+    public static string malumVersion = "3.4.0";
+    public static List<string> supportedAU = new List<string> { "2026.12.1", "2026.9.29", "2026.9.29s", "2026.8.18", "2026.8.18s", "2026.6.5", "2026.3.31" };
     public static bool isPanicked = false;
 
     public static ConfigEntry<string> menuKeybind;
@@ -58,6 +58,7 @@ public partial class MalumMenu : BasePlugin
     public static ConfigEntry<string> guestFriendCode;
     public static ConfigEntry<bool> guestMode;
     public static ConfigEntry<bool> autoLoadProfile;
+    public static ConfigEntry<string> currentProfile;
     public static ConfigEntry<string> configEditor;
     public static ConfigEntry<int> fpsLimit;
     public static ConfigEntry<byte> colorSniperTargetColor;
@@ -140,6 +141,11 @@ public partial class MalumMenu : BasePlugin
                                 "AutoLoadProfile",
                                 false,
                                 "When enabled, your saved keybind and toggle profile will be automatically loaded at game startup");
+
+        currentProfile = Config.Bind("MalumMenu.Profile",
+                                "CurrentProfile",
+                                "",
+                                "The profile in use last time (set automatically). It's the one selected, and auto-loaded, at startup");
 
         configEditor = Config.Bind("MalumMenu.Config",
                                 "ConfigEditor",

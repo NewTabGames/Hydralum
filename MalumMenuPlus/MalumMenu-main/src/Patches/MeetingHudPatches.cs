@@ -204,9 +204,15 @@ public static class MeetingHud_Deserialize
 [HarmonyPatch]
 public static class MatchInfoGuide_Update
 {
+    // Skip quietly if a game update renames the class
+    public static bool Prepare() => TargetMethod() != null;
+
     public static System.Reflection.MethodBase TargetMethod()
     {
-        return AccessTools.Method("MatchInfoGuide:Update");
+        // Looked up in the game's own assembly: AccessTools.Method("Type:Method") scans every loaded assembly,
+        // and the unreadable interop ones fill the startup log with HarmonyX GetTypesFromAssembly warnings.
+        var type = typeof(PlayerControl).Assembly.GetType("MatchInfoGuide");
+        return type == null ? null : AccessTools.Method(type, "Update");
     }
 
     public static void Postfix(object __instance)

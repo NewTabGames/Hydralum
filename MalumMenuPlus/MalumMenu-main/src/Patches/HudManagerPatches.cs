@@ -44,9 +44,15 @@ public static class HudManager_SetMapAndInfoButtonsEnabled
 [HarmonyPatch]
 public static class MatchInfoHudButton_Update
 {
+	// Skip quietly if a game update renames the class
+	public static bool Prepare() => TargetMethod() != null;
+
 	public static System.Reflection.MethodBase TargetMethod()
 	{
-		return AccessTools.Method("MatchInfoHudButton:Update");
+		// Looked up in the game's own assembly: AccessTools.Method("Type:Method") scans every loaded assembly,
+		// and the unreadable interop ones fill the startup log with HarmonyX GetTypesFromAssembly warnings.
+		var type = typeof(PlayerControl).Assembly.GetType("MatchInfoHudButton");
+		return type == null ? null : AccessTools.Method(type, "Update");
 	}
 
 	// Keep the Match Info button pinned just left of the Chat + Settings box. Letting the game place it

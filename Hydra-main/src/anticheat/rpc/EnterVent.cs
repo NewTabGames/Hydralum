@@ -7,6 +7,13 @@ namespace HydraMenu.anticheat.rpc
 	{
 		public override bool Validate(PlayerControl player, MessageReader reader)
 		{
+			// The host's dummies (extra bodies of a player, owned by the host with no client of their own, see
+			// modules/host/DummySpawner.cs) vent with the host's Vent button. That isn't the copied player doing it.
+			if(!AmongUsClient.Instance.AmHost && player.OwnerId == (int)network.Constants.OwnerIds.Host && AmongUsClient.Instance.GetClientFromCharacter(player) == null)
+			{
+				return true;
+			}
+
 			if(ShipStatus.Instance == null)
 			{
 				Anticheat.Flag(player, $"{player.Data.PlayerName} tried to vent when there is no instance of ShipStatus.");

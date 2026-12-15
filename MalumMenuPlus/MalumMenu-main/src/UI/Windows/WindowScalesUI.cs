@@ -69,6 +69,8 @@ public class WindowScalesUI : MonoBehaviour
     {
         try
         {
+            if (WindowControls.CloseButton(windowRect.width)) CheatToggles.showWindowScales = false;
+
             _scroll = GUILayout.BeginScrollView(_scroll, false, true);
 
             GUILayout.Label("Window Scale", GUIStylePreset.TabSubtitle);

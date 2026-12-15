@@ -88,6 +88,7 @@ public struct CheatToggles
     public static bool seeLobbyInfo;
     public static bool chatColorTags;
     public static bool ventEsp;
+    public static bool visionRangeEsp;
     public static bool killCooldownEsp;
     public static bool gaProtectCooldownEsp;
     public static bool advancedRoleCooldownEsp;
@@ -123,6 +124,7 @@ public struct CheatToggles
     public static float radarY = 60f;
     public static int radarSize = 100;
     public static int radarOpacity = 93;
+    public static int visionRangeOpacity = 50;   // Vision Range ESP circle opacity, percent
 
     // Tracers
     public static bool tracersImps;
@@ -355,6 +357,7 @@ public struct CheatToggles
     internal static bool makeTyGamer4WorkHarder;
     internal static bool goonToFortegreenFeet;
     internal static bool fuckPlayer;
+    public static bool showLevelTab; // Config tab toggle: shows the Level tab (hidden by default)
     public static bool showStuffTab;
 
     // Opens the "Pop-up Window Scales" submenu (Config tab).
@@ -504,6 +507,7 @@ public struct CheatToggles
         writer.WriteLine($"RadarY = {CheatToggles.radarY.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
         writer.WriteLine($"RadarSize = {CheatToggles.radarSize}");
         writer.WriteLine($"RadarOpacity = {CheatToggles.radarOpacity}");
+        writer.WriteLine($"VisionRangeOpacity = {CheatToggles.visionRangeOpacity}");
 
         writer.WriteLine();
         writer.WriteLine("# Replay config");
@@ -592,6 +596,7 @@ public struct CheatToggles
             if (name == "RadarY" && float.TryParse(parts[1].Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ry)) { CheatToggles.radarY = ry; continue; }
             if (name == "RadarSize" && int.TryParse(parts[1].Trim(), out var rsize)) { CheatToggles.radarSize = rsize; continue; }
             if (name == "RadarOpacity" && int.TryParse(parts[1].Trim(), out var ropac)) { CheatToggles.radarOpacity = ropac; continue; }
+            if (name == "VisionRangeOpacity" && int.TryParse(parts[1].Trim(), out var vropac)) { CheatToggles.visionRangeOpacity = vropac; continue; }
 
             if (name == "ReplaySize" && int.TryParse(parts[1].Trim(), out var rpsize)) { CheatToggles.replaySize = rpsize; continue; }
             if (name == "ReplayOpacity" && int.TryParse(parts[1].Trim(), out var rpopac)) { CheatToggles.replayOpacity = rpopac; continue; }

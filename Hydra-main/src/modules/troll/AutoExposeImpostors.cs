@@ -56,6 +56,8 @@ namespace HydraMenu.modules.troll
 		private void OnPlayerPhantom(PlayerControl phantom)
 		{
 			if(!ExposeOnPhantom || ShipStatus.Instance == null || Sabotage.IsSabotageActive(SystemTypes.Electrical) || phantom.shapeshiftTargetPlayerId != -1) return;
+			// A host dummy being made to vanish (Dummies tab) isn't a Phantom using their ability
+			if(host.DummySpawner.IsDummy(phantom)) return;
 
 			Vent selectedVent = FindClosestVent(phantom, 0.0f, MAX_DISTANCE);
 			if(selectedVent == null)

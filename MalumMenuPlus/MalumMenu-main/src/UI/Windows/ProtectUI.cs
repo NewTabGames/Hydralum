@@ -55,6 +55,8 @@ public class ProtectUI : MonoBehaviour
     {
         try
         {
+            if (WindowControls.CloseButton(windowRect.width)) CheatToggles.showProtectMenu = false;
+
             GUILayout.BeginVertical();
 
             _scrollPosition = GUILayout.BeginScrollView(_scrollPosition, false, true);

@@ -61,6 +61,8 @@ public class ChatLogUI : MonoBehaviour
     {
         try
         {
+            if (WindowControls.CloseButton(windowRect.width)) CheatToggles.showChatLog = false;
+
             GUILayout.BeginVertical();
 
             // Recording control + message count

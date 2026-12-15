@@ -16,6 +16,7 @@ namespace HydraMenu.ui
 		
 
 		public static Vector2 windowPosition = new Vector2(250, 100);
+		private static string lastDrawError = "";
 		public static Vector2 WindowSize
 		{
 			get { return new Vector2(500, 470) * scale; }
@@ -33,7 +34,7 @@ namespace HydraMenu.ui
 		}
 
 		// UI Section Pane
-		private readonly Section[] sections = { new GeneralSection(), new SelfSection(), new TrollSection(), new HostSection(), new RolesSection(), new PlayersSection(), new VisualSection(), new ProtectionsSection(), new AnticheatSection(), new BlacklistSection(), new AntiBotSection(), new SpooferSection(), new ThemesSection(), new MenuSection(), new InfoSection() };
+		private readonly Section[] sections = { new GeneralSection(), new SelfSection(), new TrollSection(), new HostSection(), new DummiesSection(), new RolesSection(), new PlayersSection(), new VisualSection(), new ProtectionsSection(), new AnticheatSection(), new BlacklistSection(), new AntiBotSection(), new SpooferSection(), new ThemesSection(), new MenuSection(), new ChatSection(), new InfoSection() };
 		public byte activeTab = 0;
 
 		public static Vector2 SectionListSize
@@ -65,6 +66,10 @@ namespace HydraMenu.ui
 		public void Update()
 		{
 			PresenceTracker.UpdateMainThread();
+			// Keeps the shared typing flag right in the menus too (KeyboardJoystick only runs in a game), so a closed
+			// Chat tab can never leave it stuck on and lock the menu key
+			ChatSection.UpdateFocus();   // clicking off the chat box stops typing
+			DummiesSection.PublishTyping();
 
 			// Everything below is keyboard handling: skip it while you type in the HydralumScripting code editor.
 			if(TextInputActive()) return;
@@ -253,7 +258,13 @@ namespace HydraMenu.ui
 			}
 			catch (Exception ex)
 			{
-				Hydra.Log.LogError($"Exception during DrawHydraWindow: {ex.Message}");
+				// Full trace once per distinct error instead of the same line every frame
+				string trace = ex.ToString();
+				if(trace != lastDrawError)
+				{
+					lastDrawError = trace;
+					Hydra.Log.LogError($"Exception during DrawHydraWindow (repeats are not logged): {trace}");
+				}
 			}
 			finally
 			{

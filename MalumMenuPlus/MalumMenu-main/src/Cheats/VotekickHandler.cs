@@ -25,6 +25,9 @@ public static class VotekickHandler
 			// Fresh connection: reset votes cast in this session so you can vote once per target again
 			VotedThisSession.Clear();
 
+			// Names remembered from the previous lobby don't belong here.
+			if (!isSameLobby) KnownNames.Clear();
+
 			// When rejoining a brand new lobby, reset cumulative vote tracking
 			if (!isSameLobby && !_isRejoining && !IsVotekickRejoinLoopRunning && !ForceHost.ForceHostRunning)
 			{
@@ -47,6 +50,7 @@ public static class VotekickHandler
 	{
 		public static void Postfix()
 		{
+			KnownNames.Clear(); // leaving the lobby: forget its players' names
 			if (!IsVotekickRejoinLoopRunning && !_isRejoining && !ForceHost.ForceHostRunning)
 			{
 				VotekickRejoinStatus = "";
@@ -65,6 +69,7 @@ public static class VotekickHandler
 		public static void Postfix()
 		{
 			VotedThisSession.Clear();
+			KnownNames.Clear(); // disconnected from the lobby: forget its players' names
 
 			// Do not interfere if the automated Votekick & Rejoin loop or Force Host is running
 			if (IsVotekickRejoinLoopRunning || ForceHost.ForceHostRunning)
@@ -569,10 +574,43 @@ public static class VotekickHandler
 		try { HudManager.Instance?.Notifier?.AddDisconnectMessage("Vote tracking reset."); } catch { }
 	}
 
+	// Names of clients seen in the CURRENT lobby, kept after they leave it. Vote-kicks often arrive for a player who
+	// was already kicked or left, when their player data is gone - without this they showed as "Client <id>".
+	// Flushed when we leave or disconnect, and when we join a different lobby.
+	private static readonly Dictionary<int, string> KnownNames = new Dictionary<int, string>();
+
+	private static void RememberName(int clientId, string name)
+	{
+		if (string.IsNullOrEmpty(name)) return;
+		if (KnownNames.Count > 1000) KnownNames.Clear(); // bounded; client ids aren't reused within a session
+		KnownNames[clientId] = name;
+	}
+
+	// Save a leaving client's name before the game drops their data.
+	[HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnPlayerLeft))]
+	public static class RememberLeavingName_Patch
+	{
+		[HarmonyPrefix]
+		public static void Prefix(ClientData data)
+		{
+			try
+			{
+				if (data == null) return;
+				string n = null;
+				var info = data.Character != null ? data.Character.Data : null;
+				if (info != null)
+					n = (info.DefaultOutfit != null && !string.IsNullOrEmpty(info.DefaultOutfit.PlayerName)) ? info.DefaultOutfit.PlayerName : info.PlayerName;
+				if (string.IsNullOrEmpty(n)) n = data.PlayerName;
+				RememberName(data.Id, n);
+			}
+			catch { }
+		}
+	}
+
 	// Resolves a client id to a display name. The player object (NetworkedPlayerInfo) is the reliable source -
-	// a client's ClientData.PlayerName can be empty/stale, which is what made a vote target show as
-	// "Client <id>" instead of their name. Falls back to ClientData, then "Client <id>".
-	private static string ResolveClientName(int clientId)
+	// a client's ClientData.PlayerName can be empty/stale. Then ClientData, then names remembered from players
+	// who already left, then "Client <id> (left)" / "Client <id>".
+	internal static string ResolveClientName(int clientId)
 	{
 		try
 		{
@@ -581,17 +619,19 @@ public static class VotekickHandler
 			{
 				string n = (data.DefaultOutfit != null && !string.IsNullOrEmpty(data.DefaultOutfit.PlayerName))
 					? data.DefaultOutfit.PlayerName : data.PlayerName;
-				if (!string.IsNullOrEmpty(n)) return n;
+				if (!string.IsNullOrEmpty(n)) { RememberName(clientId, n); return n; }
 			}
 		}
 		catch { }
+		ClientData cd = null;
 		try
 		{
-			var cd = AmongUsClient.Instance != null ? AmongUsClient.Instance.GetClient(clientId) : null;
-			if (cd != null && !string.IsNullOrEmpty(cd.PlayerName)) return cd.PlayerName;
+			cd = AmongUsClient.Instance != null ? AmongUsClient.Instance.GetClient(clientId) : null;
+			if (cd != null && !string.IsNullOrEmpty(cd.PlayerName)) { RememberName(clientId, cd.PlayerName); return cd.PlayerName; }
 		}
 		catch { }
-		return $"Client {clientId}";
+		if (KnownNames.TryGetValue(clientId, out var known)) return known;
+		return cd == null ? $"Client {clientId} (left)" : $"Client {clientId}";
 	}
 
 	private static void ShowInfo(string src, string tgt)

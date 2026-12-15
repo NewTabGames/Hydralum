@@ -23,6 +23,21 @@ namespace HydraMenu.ui.sections
 		public static readonly Queue<InnerNetObject> lobbyList = new Queue<InnerNetObject>();
 		public static readonly Queue<InnerNetObject> shipList = new Queue<InnerNetObject>();
 
+		// Both queues are filled only by EventCoordinator's TryAddNetObject hook. The game's CreateSpawnMessage
+		// calls TryAddNetObject itself, so our own spawns are already tracked there - enqueueing them again here
+		// listed every spawned map/lobby twice. Entries can also go stale (Boom 480, the host, or an earlier press
+		// despawning them), so skip anything Unity has already destroyed.
+		private static InnerNetObject DequeueLive(Queue<InnerNetObject> queue)
+		{
+			while(queue.Count > 0)
+			{
+				InnerNetObject obj = queue.Dequeue();
+				if(obj != null) return obj;
+			}
+
+			return null;
+		}
+
 		public override void Render()
 		{
 			if(PlayerControl.LocalPlayer == null)
@@ -130,9 +145,9 @@ namespace HydraMenu.ui.sections
 			GUILayout.BeginHorizontal();
 			if(GUILayout.Button("Despawn Map"))
 			{
-				if(shipList.Count != 0)
+				InnerNetObject ship = DequeueLive(shipList);
+				if(ship != null)
 				{
-					InnerNetObject ship = shipList.Dequeue();
 					ship.Despawn();
 
 					Hydra.notifications.Send("Game Map", "The current map has been despawned.", 5);
@@ -168,9 +183,8 @@ namespace HydraMenu.ui.sections
 				{
 					Hydra.notifications.Send("Despawn Lobby", "This feature can only be used if you are the host of the lobby.");
 				}
-				else if(lobbyList.Count > 0)
+				else if(DequeueLive(lobbyList) is InnerNetObject lobby)
 				{
-					InnerNetObject lobby = lobbyList.Dequeue();
 					lobby.Despawn();
 
 					Hydra.notifications.Send("Lobby Map", "The lobby map has been despawned.", 5);
@@ -186,6 +200,7 @@ namespace HydraMenu.ui.sections
 				SpawnLobby();
 			}
 			GUILayout.EndHorizontal();
+
 
 			GUILayout.Space(5);
 			GUILayout.Label("Assign roles for next round:");
@@ -400,7 +415,6 @@ namespace HydraMenu.ui.sections
 			BatchedMessage batch = new BatchedMessage();
 			batch.QueueSpawn(lobby, -2, SpawnFlags.None);
 			batch.FinishBatch();
-			lobbyList.Enqueue(lobby);
 
 			Hydra.notifications.Send("Lobby Spawner", "A new instance of the lobby has been spawned", 5);
 		}
@@ -499,8 +513,6 @@ namespace HydraMenu.ui.sections
 			batch.QueueSpawn(ship, -2, SpawnFlags.None);
 			batch.FinishBatch();
 
-			shipList.Enqueue(ship);
-
 			Hydra.notifications.Send("Map Spawner", $"{(MapNames)mapId} has been spawned.", 5);
 		}
 
@@ -546,7 +558,6 @@ namespace HydraMenu.ui.sections
 				batch.QueueSpawn(ship, -2, SpawnFlags.None);
 				batch.FinishBatch();
 
-				shipList.Enqueue(ship);
 				spawned++;
 
 				yield return Effects.Wait(0.05f);

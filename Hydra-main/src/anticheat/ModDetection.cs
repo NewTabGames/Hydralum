@@ -47,6 +47,11 @@ namespace HydraMenu.anticheat
 			{ 218, "BanMod" },
 			{ 144, "Gaff Menu" },
 			{ 145, "Gaff Menu" },
+			// Seen together from one player (2026-12-11, whose name happened to be "ECLIPSE"). Both belong to Aura
+			// Menu and Choco Menu, but not known which is which, so both read as either. (EclipseMenu itself is
+			// stealth: it sends only vanilla RPCs, so it has no callId here.)
+			{ 146, "Aura/Choco Menu" },
+			{ 148, "Aura/Choco Menu" },
 			{ 188, "GMM" },
 			{ 189, "GMM" },
 			// NOTE: callId 169 was mapped to "Malum Menu" but current base Malum (and this fork) are stealth -
@@ -104,6 +109,14 @@ namespace HydraMenu.anticheat
 			// handling.
 			try { CheckFlood(player, callId); } catch { }
 
+			// BetterAmongUs hides its handshake inside a vanilla CancelPet (normally empty). Labelled and
+			// auto-blacklisted like other detected clients. Also feeds the BAU spoof (Spoofer tab).
+			if(callId == (byte)RpcCalls.CancelPet)
+			{
+				try { CheckBetterAmongUs(player, reader); } catch { }
+				return;
+			}
+
 			string label;   // short tag kept per player (shown as the "Client" label)
 			string reason;  // longer text stored on the blacklist entry - always includes the raw callId
 			if(KnownMods.TryGetValue(callId, out var mod))
@@ -134,6 +147,23 @@ namespace HydraMenu.anticheat
 			// when auto-detect is off, or for ourselves / a menu dev). The reason records the exact callId so
 			// a false positive (e.g. a new vanilla RPC mislabelled as a known menu) can be traced.
 			Blacklist.AutoFlag(player, reason);
+		}
+
+		// BetterAmongUs messages: CancelPet + string "bau:rpc" + message number (151 handshake start, 152 its
+		// answer). Reads without disturbing the reader the game then gets.
+		private static void CheckBetterAmongUs(PlayerControl player, MessageReader reader)
+		{
+			if(reader == null || reader.BytesRemaining < 2) return;
+			int pos = reader.Position;
+			try
+			{
+				if(reader.ReadString() != modules.spoofer.SpoofBetterAmongUs.RpcFlag || reader.BytesRemaining < 1) return;
+				byte msg = reader.ReadByte();
+				Record(player.PlayerId, "BetterAmongUs");
+				Blacklist.AutoFlag(player, $"BetterAmongUs client (handshake message {msg} hidden in CancelPet)");
+				modules.spoofer.SpoofBetterAmongUs.OnBauMessage(player, msg, reader);
+			}
+			finally { try { reader.Position = pos; } catch { } }
 		}
 
 		// Flags a sender who emits an abnormal burst of the SAME callId in a short window (e.g. a pet-flood /

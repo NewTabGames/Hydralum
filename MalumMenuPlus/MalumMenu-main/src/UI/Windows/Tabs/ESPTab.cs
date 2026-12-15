@@ -60,6 +60,12 @@ public class ESPTab : ITab
         CheatToggles.seeVanishedPhantoms = GUILayout.Toggle(CheatToggles.seeVanishedPhantoms, " See Vanished Phantoms");
         CheatToggles.chatColorTags = GUILayout.Toggle(CheatToggles.chatColorTags, " Chat Color Tags");
         CheatToggles.revealVotes = GUILayout.Toggle(CheatToggles.revealVotes, " Reveal Votes");
+        CheatToggles.visionRangeEsp = GUILayout.Toggle(CheatToggles.visionRangeEsp, " Vision Range");
+        if (CheatToggles.visionRangeEsp)
+        {
+            GUILayout.Label($"<size=11><color=#888888>Blue = crewmate, red = impostor. Opacity: {CheatToggles.visionRangeOpacity}%</color></size>");
+            CheatToggles.visionRangeOpacity = Mathf.RoundToInt(GUILayout.HorizontalSlider(CheatToggles.visionRangeOpacity, 5f, 100f));
+        }
 
         GUILayout.Space(10);
         GUILayout.Label("Cooldowns", GUIStylePreset.TabSubtitle);

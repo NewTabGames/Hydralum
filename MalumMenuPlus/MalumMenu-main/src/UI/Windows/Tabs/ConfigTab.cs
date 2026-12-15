@@ -441,6 +441,7 @@ public class ConfigTab : ITab
         }
 
         GUILayout.Space(6);
+        CheatToggles.showLevelTab = GUILayout.Toggle(CheatToggles.showLevelTab, " Show \"Level\" Tab");
         CheatToggles.showStuffTab = GUILayout.Toggle(CheatToggles.showStuffTab, " Show \"Stuff\" Tab...... <size=11><color=#888888>(Contains Inappropriate Options)</color></size>");
     }
 }

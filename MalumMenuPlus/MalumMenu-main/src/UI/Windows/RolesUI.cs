@@ -52,6 +52,8 @@ public class RolesUI : MonoBehaviour
     {
         try
         {
+            if (WindowControls.CloseButton(windowRect.width)) CheatToggles.showRolesMenu = false;
+
             GUILayout.BeginVertical();
 
             _scrollPosition = GUILayout.BeginScrollView(_scrollPosition, false, true);

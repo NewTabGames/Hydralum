@@ -66,6 +66,7 @@ namespace HydraMenu.modules
 		public static SpoofDevice spoofDevice = new SpoofDevice();
 		public static SpoofLevel spoofLevel = new SpoofLevel();
 		public static SpoofVersion spoofVersion = new SpoofVersion();
+		public static SpoofBetterAmongUs spoofBetterAmongUs = new SpoofBetterAmongUs();
 
 		// Troll
 		public static AutoExposeImpostors autoExposeImpostors = new AutoExposeImpostors();

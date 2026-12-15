@@ -60,7 +60,9 @@ namespace HydraMenu.modules.spoofer
 				case Platforms.Playstation:
 					data.PlatformName = "";
 					data.XboxPlatformId = 0;
-					data.PsnPlatformId = 0;
+					// A real PSN account id is 14-20 digits; 0 got caught as a spoof (BetterAmongUs checks the length,
+					// and Hydra's own check wants it non-zero)
+					data.PsnPlatformId = 8203594176452839017;
 					break;
 
 				case Platforms.Switch:

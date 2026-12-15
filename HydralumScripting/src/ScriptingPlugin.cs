@@ -27,6 +27,7 @@ public class ScriptingPlugin : BasePlugin
     public static bool IsMainThread => System.Threading.Thread.CurrentThread.ManagedThreadId == _mainThreadId;
 
     internal static ConfigEntry<string> ConsoleLayout;
+    internal static ConfigEntry<string> CollapsedSections;
 
     public static string ScriptsFolder => Path.Combine(Paths.ConfigPath, "Hydralum", "Scripts");
 
@@ -36,6 +37,7 @@ public class ScriptingPlugin : BasePlugin
         _mainThreadId = System.Threading.Thread.CurrentThread.ManagedThreadId;
         RoslynLoader.Install();
         ConsoleLayout = Config.Bind("Console", "Layout", "", "Scripting Console window position/size and editor split (saved automatically)");
+        CollapsedSections = Config.Bind("Console", "CollapsedSections", "", "Saved tab sections you folded away (saved automatically)");
         // If a game update breaks this patch, the console still works - only "WASD doesn't walk while typing" is lost.
         try { new Harmony(Id).PatchAll(typeof(KeyboardJoystickPatch)); }
         catch (Exception ex) { Log.LogWarning($"Movement block while typing is unavailable: {ex.Message}"); }

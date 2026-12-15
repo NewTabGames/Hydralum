@@ -64,6 +64,8 @@ public class DebugUI : MonoBehaviour
     {
         try
         {
+            if (WindowControls.CloseButton(windowRect.width)) CheatToggles.showDebugConsole = false;
+
             GUILayout.BeginVertical(GUI.skin.box);
 
             _scrollPosition = GUILayout.BeginScrollView(_scrollPosition, false, false);

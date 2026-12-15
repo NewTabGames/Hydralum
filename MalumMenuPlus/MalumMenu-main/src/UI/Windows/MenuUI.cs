@@ -127,6 +127,11 @@ public class MenuUI : MonoBehaviour
         // in anything below can't stop the console's "still shown" heartbeat and make it flicker away.
         ScriptingAddon.Sync();
 
+        // Who owns the current mouse press (a Malum/Hydra window or the game): see PassiveUiElement_Patches
+        PassiveUiElement_Patches.Track();
+
+        try { VisionRangeEsp.Update(); } catch { }
+
         FpsUnlocker.Apply();
 
         // Remember we've been in a lobby/game this session. The MainMenu scene-load handler reads this so
@@ -463,9 +468,9 @@ public class MenuUI : MonoBehaviour
         GUI.color = previousColor;
     }
 
-    // Stuff tab: only with Show "Stuff" Tab. Scripting tab: only when the HydralumScripting.dll add-on is present.
+    // Level tab: only with Show "Level" Tab. Stuff tab: only with Show "Stuff" Tab. Scripting tab: only when the HydralumScripting.dll add-on is present.
     private static bool IsTabHidden(ITab tab) =>
-        (tab is PhysicsTab && !CheatToggles.showStuffTab) || (tab is ScriptingTab && !ScriptingAddon.Available);
+        (tab is LevelTab && !CheatToggles.showLevelTab) || (tab is PhysicsTab && !CheatToggles.showStuffTab) || (tab is ScriptingTab && !ScriptingAddon.Available);
 
     public void WindowFunction(int windowID)
     {

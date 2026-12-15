@@ -55,6 +55,8 @@ public class DoorsUI : MonoBehaviour
     {
         try
         {
+            if (WindowControls.CloseButton(windowRect.width)) CheatToggles.showDoorsMenu = false;
+
             if (!Utils.isShip)
             {
                 GUI.DragWindow();
