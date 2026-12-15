@@ -15,15 +15,15 @@ jobs:
 
     steps:
     - name: Checkout Repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
 
     - name: Setup .NET SDK
-      uses: actions/setup-dotnet@v4
+      uses: actions/setup-dotnet@v5
       with:
         dotnet-version: '6.0.x'
 
     - name: Cache NuGet Packages
-      uses: actions/cache@v4
+      uses: actions/cache@v5
       with:
         path: ~/.nuget/packages
         key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', '**/nuget.config') }}
@@ -43,7 +43,7 @@ jobs:
         cp Hydra-main/src/bin/Release/net6.0/HydraMenu.dll DLLs/
 
     - name: Upload DLL Artifacts
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: Hydralum-DLLs
         path: DLLs/*.dll
@@ -51,7 +51,7 @@ jobs:
 
     - name: Cache BepInEx Download
       id: cache-bepinex
-      uses: actions/cache@v4
+      uses: actions/cache@v5
       with:
         path: .bepinex_cache
         key: bepinex-788-win-x64-steam
@@ -74,7 +74,7 @@ jobs:
         printf "[Logging.Console]\nEnabled = true\nPreventClose = false\nStandardOutType = Auto\nLogLevels = Fatal, Error, Warning, Message, Info\n" > standalone_build/BepInEx/config/BepInEx.cfg
 
     - name: Upload Standalone Artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: Hydralum-Standalone-Steam
         path: standalone_build/
@@ -89,7 +89,7 @@ jobs:
     # download differs by cache path.
     - name: Cache BepInEx Download (x64)
       id: cache-bepinex-x64
-      uses: actions/cache@v4
+      uses: actions/cache@v5
       with:
         path: .bepinex_cache_x64
         key: bepinex-788-win-x64
@@ -112,7 +112,7 @@ jobs:
         printf "[Logging.Console]\nEnabled = true\nPreventClose = false\nStandardOutType = Auto\nLogLevels = Fatal, Error, Warning, Message, Info\n" > msstore_build/BepInEx/config/BepInEx.cfg
 
     - name: Upload Standalone Artifact (Microsoft Store / Xbox)
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: Hydralum-Standalone-MicrosoftStore-XboxApp
         path: msstore_build/
@@ -130,7 +130,7 @@ jobs:
 
     - name: Publish GitHub Release
       if: startsWith(github.ref, 'refs/tags/v')
-      uses: softprops/action-gh-release@v2
+      uses: softprops/action-gh-release@v3
       with:
         files: |
           Hydralum-Standalone-Steam.zip
@@ -148,15 +148,15 @@ jobs:
 
     steps:
     - name: Checkout Repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
 
     - name: Setup .NET SDK
-      uses: actions/setup-dotnet@v4
+      uses: actions/setup-dotnet@v5
       with:
         dotnet-version: '6.0.x'
 
     - name: Cache NuGet Packages
-      uses: actions/cache@v4
+      uses: actions/cache@v5
       with:
         path: ~/.nuget/packages
         key: ${{ runner.os }}-nuget-scripting-${{ hashFiles('HydralumScripting/**/*.csproj', 'HydralumScripting/**/nuget.config') }}
@@ -167,7 +167,7 @@ jobs:
       run: dotnet build HydralumScripting/src/HydralumScripting.csproj -c Release
 
     - name: Upload Scripting Add-on Artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: HydralumScripting
         path: HydralumScripting/src/bin/Release/net6.0/HydralumScripting.dll
@@ -175,6 +175,6 @@ jobs:
 
     - name: Attach to GitHub Release
       if: startsWith(github.ref, 'refs/tags/v')
-      uses: softprops/action-gh-release@v2
+      uses: softprops/action-gh-release@v3
       with:
         files: HydralumScripting/src/bin/Release/net6.0/HydralumScripting.dll

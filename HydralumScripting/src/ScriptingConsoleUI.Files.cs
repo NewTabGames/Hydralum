@@ -114,7 +114,11 @@ internal static partial class ScriptingConsoleUI
             });
         });
         thread.IsBackground = true;
-        try { thread.SetApartmentState(ApartmentState.STA); } catch { }
+        // Always true in game (PC only); the check just tells the compiler this Windows-only call is guarded
+        if (OperatingSystem.IsWindows())
+        {
+            try { thread.SetApartmentState(ApartmentState.STA); } catch { }
+        }
         thread.Start();
     }
 
