@@ -36,6 +36,7 @@
   - See Vanished Phantoms — see a vanished Phantom (half see-through, VANISHED tag); local only
   - Chat Color Tags
   - Reveal Votes
+  - Vision Range — a circle showing how far each player can see (blue = crewmate, red = impostor), with an opacity setting
 - **Cooldowns**
   - Impostor Kill
   - Guardian Angel Protect
@@ -122,7 +123,7 @@
   - Judge Immune
 - **Change Role** — apply any role to yourself
 
-### Level
+### Level *(hidden by default — turn it on with Config › Show "Level" Tab)*
 
 - Shield Method
 - Auto Loop
@@ -186,6 +187,7 @@
   - Copy lobby code
   - Join
   - Clear history
+- **Lobby closing estimate** — "Closes in ~m:ss" beside the room code when you're not the host (lobbies joined from Find Game)
 
 ### Chat
 
@@ -260,12 +262,16 @@
   - Compile & Run (the only way code runs), Save, Stop All, Reset Env, Clear Log, Clear Code
   - Variables you declare are kept between runs; `await Delay(...)` and coroutines run without freezing the game
   - Errors show the script line they came from
+  - Pressing Run while another script is still starting queues it instead of refusing
 - **Saved tab**
   - Your scripts, stored as `.cs` files in `BepInEx/config/Hydralum/Scripts` (edit them in Notepad and the console picks up the change)
-  - Run, Load into Editor, Save Editor Here, Rename, Delete (kept in `Scripts/.deleted`), Copy Code, New from Clipboard, Open Folder
+  - Run, Run Checked (tick several and run them together), Load into Console, Save Console Here / as New, Rename, Delete (to the Recycle Bin), Copy Code, New from Clipboard, Open Folder
+  - Import .cs / Export .cs with the normal Windows file windows
+  - **Library** — browse and download shared scripts; downloads only go into Saved and never run by themselves
   - Built-in Examples you can run, load, or save as your own copy
 - **Variables tab** — everything your scripts have declared, with its type and value
 - **Help tab** — quick start, the helpers you can use (`Local`, `Players`, `FindPlayer`, `Log`, `Chat`, `Notify`, `Delay`, `Wait`…), editor keys
+  - Game RPC List and Cosmetics List (hats, skins, visors, pets, nameplates) — click a row to copy the script line
 - Follows Malum's theme and menu opacity; typing in it never moves your character or triggers menu keybinds; panic hides it and stops running scripts
 
 ### Host
@@ -339,6 +345,7 @@
   - Pop-up Window Scales
   - Keybind Settings
   - Show Clock (12hr / 24hr)
+  - Show "Level" Tab
   - Version Warning Popup
   - Wardrobe Overlay on Inventory
 
@@ -402,6 +409,7 @@
 
 ### Host
 
+- Cancel Start — during the start countdown the Start button becomes "Cancel: N" and stops the start for everyone
 - Use Flipped Skeld Map
 - Extend Lobby Timer *(on by default — accepts the lobby-time extension automatically)*
 - Fake Shapeshift Bubble (works as non-host in modded lobbies)
@@ -416,6 +424,24 @@
 - Revert All Shapeshifts
 - Schizo Colors — each client sees a different set of colors
 - Clear All
+
+### Dummies *(host only)*
+
+> Spawn copies of players that everyone in the lobby can see.
+
+- **Spawning**
+  - Copy of: you, any player, or Everyone (each dummy copies the next player)
+  - Amount, Spawn Dummy, Despawn All
+  - Discreet spawning (spawns off the map)
+- **Movement**
+  - Wander, Follow (+ Delay Follow), Copy, Swarm, Chase, Surround All, Do Tasks, Control (walk a dummy with your movement keys)
+  - Formation — Circle, Heart, Line, Cross, Grid, Text (still or scrolling) and Custom shapes (your own JSON files in `BepInEx/config/Hydra/Shapes`), with spacing, rotation, spin and pulse
+  - Pattern — hand patterns with speed, size and auto-cycle
+  - Gather (walk), Bring (instant), Vent
+- **Actions** — Vanish / Appear, for one dummy or all of them
+- **Buggy Dummy** *(can break the game for others)*
+  - No-Body Kill — kills a player and leaves no body
+  - Report Nearest Body, Call Meeting
 
 ### Roles
 
@@ -500,7 +526,8 @@
 ### Anticheat
 
 - Enable Hydra Anticheat
-- RPCs that should be checked by the anticheat
+- RPCs that should be checked by the anticheat — includes kill, protect, shapeshift and vanish requests, host-only RPCs, pets and quick chat
+- Everything it detects is added to the Blacklist automatically
 - When a cheater is detected (punishment)
 - Send notification
 - Discard RPC
@@ -534,6 +561,7 @@
   - Send Level Update
 - **Platform Spoofer**
   - Enable Platform Spoofing
+- Spoof BetterAmongUs User — BetterAmongUs players see you as a verified BetterAmongUs user
 
 ### Themes
 
@@ -552,6 +580,12 @@
 - Config File (New / Load / Save / Delete / Rename)
 - Open Config Folder
 - Eject
+
+### Chat
+
+- **Hydralum Chat** — one global chat room for everyone running Hydralum
+  - Uses your Among Us name and color; times shown in your local time
+  - Messages disappear after 30 minutes; one message every 5 seconds
 
 ### Info
 
