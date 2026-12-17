@@ -13,11 +13,13 @@ namespace HydraMenu.routines
 		public DoorTrollerRoutine doorTroller = new DoorTrollerRoutine();
 		public GlitterBomb glitterBomb = new GlitterBomb();
 		public InfiniteRoleCooldown infiniteRoleCooldown = new InfiniteRoleCooldown();
-		public JailPlayerRoutine jailPlayer = new JailPlayerRoutine();
 		public PetPlayerRoutine petPlayer = new PetPlayerRoutine();
+		public PlatformTroller platformTroller = new PlatformTroller();
 		public PlayerFollowerRoutine playerFollower = new PlayerFollowerRoutine();
 		public ReportBodySpam reportBodySpam = new ReportBodySpam();
+		public RoomLockRoutine roomLock = new RoomLockRoutine();
 		public SchizoColorsRoutine schizoColors = new SchizoColorsRoutine();
+		public ShapeshiftSpam shapeshiftSpam = new ShapeshiftSpam();
 		public SpamInfluencerCues spamInfluencerCues = new SpamInfluencerCues();
 		public TeleportSpammer teleportSpammer = new TeleportSpammer();
 		public VoteSpammer voteSpammer = new VoteSpammer();
@@ -26,7 +28,7 @@ namespace HydraMenu.routines
 
 		public RoutineManager()
 		{
-			routineList = [ autoTriggerSpores, discoHost, doorTroller, glitterBomb, infiniteRoleCooldown, jailPlayer, petPlayer, playerFollower, reportBodySpam, schizoColors, spamInfluencerCues, teleportSpammer, voteSpammer ];
+			routineList = [ autoTriggerSpores, discoHost, doorTroller, glitterBomb, infiniteRoleCooldown, petPlayer, platformTroller, playerFollower, reportBodySpam, roomLock, schizoColors, shapeshiftSpam, spamInfluencerCues, teleportSpammer, voteSpammer ];
 
 			EventCoordinator.OnGameEnd += OnGameEnd;
 		}

@@ -181,12 +181,16 @@
   - Close a specific room's doors
   - Close All Doors
 
-### Lobbies
+### Logging
 
-- **Lobby History**
-  - Copy lobby code
-  - Join
-  - Clear history
+Two pages, switched with the Lobbies / Players buttons next to the tab name.
+
+- **Lobbies**
+  - Lobby History — copy a lobby code, join, clear history
+- **Players**
+  - Player Log — everyone you've met online: name (and earlier names), friend code, PUID, platform, level, detected client, last lobby, when, and how many lobbies you've shared. Copy, clear
+  - In This Lobby — while you're in a lobby: player info, Copy Info, Teleport to Player, Copy Avatar, Restore Avatar, Murder
+  - **Multi-Target Actions** — hold Ctrl to select multiple, then teleport / copy avatar / murder the selection
 - **Lobby closing estimate** — "Closes in ~m:ss" beside the room code when you're not the host (lobbies joined from Find Game)
 
 ### Chat
@@ -205,17 +209,6 @@
   - Show Votekick Counter
   - Show Friend Code
 - **Chat Sender** — send a message as any player
-
-### Players
-
-- Copy Name
-- Copy PUID
-- Copy Info
-- Teleport to Player
-- Copy Avatar
-- Restore Avatar
-- Murder
-- **Multi-Target Actions** — hold Ctrl to select multiple, then teleport / copy avatar / murder the selection
 
 ### Outfits
 
@@ -388,6 +381,7 @@
   - Randomize Color
   - Restore Avatar
   - Player Randomizer
+- Blocked You — the players who blocked you (friend code + PUID, and their name if they're in your lobby), with Copy. The friends list is refreshed once when you log in
 
 ### Troll
 
@@ -399,6 +393,7 @@
 - Glitterbomb
 - Kick All Players
 - Trigger All Spores (exclude yourself)
+- Room Lock/Block — pick a room; Lock keeps the chosen players inside (sends them back to the room's vent), Block keeps them out (sends them to the nearest vent outside). Pick players right there (Ctrl+click for more than one) or everyone
 - Door Troller
 - Auto Expose Impostors
 - **Host-Authoritative** *(modded lobbies only)*
@@ -421,7 +416,12 @@
 - Boom 480
 - Boom 480 Buffed
 - Spam Report Bodies
-- Revert All Shapeshifts
+- Platform Troller (Airship only) — keeps snapping the moving platform between sides so nobody can ride it, with a flip delay slider
+- **Shapeshift Controls**
+  - Who: everyone, or picked players (Ctrl+click for more than one; nobody picked = you)
+  - Into: a random player, Shuffle (each becomes someone different), or a specific player
+  - Shapeshift / Revert, with optional Skip Animation
+  - Shapeshift Spam — the picked players keep turning into different random players every 0.1s; turning it off changes them back
 - Schizo Colors — each client sees a different set of colors
 - Clear All
 
@@ -468,7 +468,6 @@
   - Spectate
   - Pet Player
   - Follow
-  - Place in Jail
   - Immortal
   - Teleport (to player / all to player)
   - Murder
@@ -585,7 +584,7 @@
 
 - **Hydralum Chat** — one global chat room for everyone running Hydralum
   - Uses your Among Us name and color; times shown in your local time
-  - Messages disappear after 30 minutes; one message every 5 seconds
+  - Messages disappear after 12 hours; one message every 5 seconds
 
 ### Info
 

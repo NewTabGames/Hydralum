@@ -13,10 +13,15 @@ namespace HydraMenu.anticheat.rpc
 	internal sealed class HostBroadcastRpc : RpcCheck
 	{
 		private readonly RpcCalls id;
+		// On Innersloth's servers the server, not the host, answers kill and zipline requests, so the host
+		// receives these as normal broadcasts. They're only host-only when the host answers them itself
+		// (local games and modded hosts).
+		private readonly bool serverAnswers;
 
-		public HostBroadcastRpc(RpcCalls id)
+		public HostBroadcastRpc(RpcCalls id, bool serverAnswers = false)
 		{
 			this.id = id;
+			this.serverAnswers = serverAnswers;
 		}
 
 		public override bool Validate(PlayerControl player, MessageReader reader)
@@ -26,7 +31,10 @@ namespace HydraMenu.anticheat.rpc
 
 		public override bool IsHostOnly()
 		{
-			return true;
+			if(!serverAnswers) return true;
+
+			AmongUsClient client = AmongUsClient.Instance;
+			return client != null && (client.AmLocalHost || client.AmModdedHost);
 		}
 
 		public override RpcCalls GetId()

@@ -17,7 +17,7 @@ namespace HydraMenu
 	//   rate-limit it and to stop it writing messages as someone else's uid.
 	// - Sending is one multi-path PATCH: the message (uid, Among Us name, text, server time) plus chat/last/<uid>.
 	//   The rules only accept it if both carry the server time and the previous message was 5s+ ago.
-	// - Messages are kept for 30 minutes: clients only fetch/show the last 30 minutes, and the rules let any
+	// - Messages are kept for 12 hours: clients only fetch/show the last 12 hours, and the rules let any
 	//   signed-in client delete a message once it's older than that, which every open chat does in the background.
 	//
 	// The rules live with the other private backend files: Others/hydralum-chat/database.rules.json.
@@ -29,7 +29,7 @@ namespace HydraMenu
 
 		public const int MaxTextLength = 150;
 		public const int MaxNameLength = 24;
-		private const long KeepMs = 30L * 60 * 1000;
+		private const long KeepMs = 12L * 60 * 60 * 1000;
 		private const double SendCooldownSeconds = 5.2;   // the rules allow one message per 5s
 		private const double PollSeconds = 5;
 		private const double CleanupSeconds = 60;
@@ -207,7 +207,8 @@ namespace HydraMenu
 			long windowStart = ServerNowMs - KeepMs;
 			if(since < windowStart) since = windowStart;
 
-			string json = await GetAsync($"{DatabaseUrl}/chat/messages.json?orderBy=%22ts%22&startAt={since}&auth={idToken}");
+			// Only the newest MaxKept: we'd throw the rest away anyway, so opening the chat on a busy day stays a small download
+			string json = await GetAsync($"{DatabaseUrl}/chat/messages.json?orderBy=%22ts%22&startAt={since}&limitToLast={MaxKept}&auth={idToken}");
 			if(json == null) return;
 
 			bool changed = false;
@@ -232,7 +233,7 @@ namespace HydraMenu
 
 			lock(Gate)
 			{
-				// Forget anything past 30 minutes, and keep the list a sane size
+				// Forget anything past 12 hours, and keep the list a sane size
 				long cutoff = ServerNowMs - KeepMs;
 				var keep = new List<Message>(byKey.Count);
 				foreach(var m in byKey.Values) if(m.Ts >= cutoff) keep.Add(m);
@@ -251,7 +252,7 @@ namespace HydraMenu
 			pollStatus = "";
 		}
 
-		// Deletes messages older than 30 minutes (the rules allow anyone signed in to do that, and nothing else).
+		// Deletes messages older than 12 hours (the rules allow anyone signed in to do that, and nothing else).
 		private static async Task CleanupAsync()
 		{
 			long cutoff = ServerNowMs - KeepMs - 5000;   // a little slack for clock differences

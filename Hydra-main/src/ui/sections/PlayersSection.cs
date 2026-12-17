@@ -98,6 +98,9 @@ namespace HydraMenu.ui.sections
 				}
 			}
 
+			// Read before any button: once a button takes the click, Ctrl no longer shows on the event
+			ctrlHeld = Controls.CtrlHeld();
+
 			// Render all player selection buttons first (so button clicks update selectedPlayerIds immediately)
 			byte visualIndex = 0;
 			for(int i = 0; i < PlayerControl.AllPlayerControls.Count; i++)
@@ -140,6 +143,8 @@ namespace HydraMenu.ui.sections
 			GUILayout.EndArea();
 		}
 
+		private bool ctrlHeld;
+
 		private void RenderPlayerSelection(byte position, PlayerControl player)
 		{
 			Rect playerInfo = new Rect(0, position * PlayerButtonSize.y, PlayerButtonSize.x, PlayerButtonSize.y);
@@ -158,8 +163,7 @@ namespace HydraMenu.ui.sections
 			if (isSelected) UIHelpers.ApplyUIColor(position * 35f);
 			if(GUI.Button(playerInfo, playerName, style))
 			{
-				bool isCtrl = (Event.current != null && Event.current.control) || Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
-				if(isCtrl)
+				if(ctrlHeld)
 				{
 					if(selectedPlayerIds.Contains(player.PlayerId))
 					{
@@ -239,7 +243,6 @@ namespace HydraMenu.ui.sections
 
 			Hydra.routines.petPlayer.Enabled = Controls.PlayerSpecificToggle("Pet Player", target, ref Hydra.routines.petPlayer.target);
 			Hydra.routines.playerFollower.Enabled = Controls.PlayerSpecificToggle("Follow", target, ref Hydra.routines.playerFollower.target);
-			Hydra.routines.jailPlayer.Enabled = Controls.PlayerSpecificToggle("Place in Jail", target, Hydra.routines.jailPlayer.targets);
 
 			bool wasImmortal = HydraMenu.modules.self.Immortality.IsImmortal(target.PlayerId);
 			bool nowImmortal = GUILayout.Toggle(wasImmortal, "Immortal");
@@ -605,20 +608,6 @@ namespace HydraMenu.ui.sections
 			GUILayout.EndHorizontal();
 
 			GUILayout.BeginHorizontal();
-			bool allJailed = validTargets.Count > 0 && validTargets.All(t => Hydra.routines.jailPlayer.targets.Contains(t.GetHashCode()));
-			if(GUILayout.Button(allJailed ? "Release All from Jail" : "Place All in Jail"))
-			{
-				if(allJailed)
-				{
-					foreach(var t in validTargets) Hydra.routines.jailPlayer.targets.Remove(t.GetHashCode());
-				}
-				else
-				{
-					foreach(var t in validTargets) Hydra.routines.jailPlayer.targets.Add(t.GetHashCode());
-				}
-				Hydra.routines.jailPlayer.Enabled = Hydra.routines.jailPlayer.targets.Count > 0;
-			}
-
 			if(GUILayout.Button("Kick Selected"))
 			{
 				foreach(var target in validTargets)

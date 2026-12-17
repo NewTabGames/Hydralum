@@ -8,6 +8,9 @@ public class LobbiesTab : ITab
     public string name => "Lobbies";
 
     private Vector2 _scroll = Vector2.zero;
+    private const int PageSize = 100;
+    private int _shown = PageSize;     // rows drawn (drawing hundreds every frame would lag)
+    private bool _showMore;
 
     public void Draw()
     {
@@ -15,6 +18,7 @@ public class LobbiesTab : ITab
         // the IMGUI control count stable within the frame.
         var entries = new List<LobbyEntry>(LobbyHistory.Entries);
         bool doClear = false;
+        if (_showMore && Event.current != null && Event.current.type == EventType.Layout) { _shown += PageSize; _showMore = false; }
 
         GUILayout.BeginHorizontal();
         GUILayout.Label($"Lobby History ({entries.Count})", GUIStylePreset.TabSubtitle);
@@ -22,9 +26,8 @@ public class LobbiesTab : ITab
         if (entries.Count > 0 && GUILayout.Button("Clear", GUIStylePreset.NormalButton, GUILayout.Width(90)))
             doClear = true;
         GUILayout.EndHorizontal();
-
-        GUILayout.Label("<size=11><color=#888888>Lobbies you've joined – code, host, map, players, region. Copy a code or rejoin.</color></size>");
-        GUILayout.Space(6);
+        MalumMenu.clearLobbyLogOnStartup.Value = GUILayout.Toggle(MalumMenu.clearLobbyLogOnStartup.Value, " Clear Logs On Startup");
+        GUILayout.Space(4);
 
         if (entries.Count == 0)
         {
@@ -33,11 +36,14 @@ public class LobbiesTab : ITab
         }
 
         _scroll = GUILayout.BeginScrollView(_scroll, false, true);
-        foreach (var e in entries)
+        int count = Mathf.Min(_shown, entries.Count);
+        for (int i = 0; i < count; i++)
         {
-            DrawRow(e);
+            DrawRow(entries[i]);
             GUILayout.Space(4);
         }
+        if (count < entries.Count && GUILayout.Button($"Show more ({entries.Count - count} left)", GUIStylePreset.NormalButton))
+            _showMore = true;   // applied on the next Layout pass
         GUILayout.EndScrollView();
 
         if (doClear) LobbyHistory.Clear();

@@ -58,6 +58,8 @@ public partial class MalumMenu : BasePlugin
     public static ConfigEntry<string> guestFriendCode;
     public static ConfigEntry<bool> guestMode;
     public static ConfigEntry<bool> autoLoadProfile;
+    public static ConfigEntry<bool> clearLobbyLogOnStartup;
+    public static ConfigEntry<bool> clearPlayerLogOnStartup;
     public static ConfigEntry<string> currentProfile;
     public static ConfigEntry<string> configEditor;
     public static ConfigEntry<int> fpsLimit;
@@ -141,6 +143,16 @@ public partial class MalumMenu : BasePlugin
                                 "AutoLoadProfile",
                                 false,
                                 "When enabled, your saved keybind and toggle profile will be automatically loaded at game startup");
+
+        clearLobbyLogOnStartup = Config.Bind("MalumMenu.Logging",
+                                "ClearLobbyLogOnStartup",
+                                false,
+                                "When enabled, Logging > Lobbies is cleared every time the game starts");
+
+        clearPlayerLogOnStartup = Config.Bind("MalumMenu.Logging",
+                                "ClearPlayerLogOnStartup",
+                                false,
+                                "When enabled, Logging > Players is cleared every time the game starts");
 
         currentProfile = Config.Bind("MalumMenu.Profile",
                                 "CurrentProfile",
@@ -262,6 +274,10 @@ public partial class MalumMenu : BasePlugin
         {
             ProfileManager.LoadCurrent();
         }
+
+        // Logging > Clear Logs On Startup (before either log is first read)
+        if (clearLobbyLogOnStartup.Value) LobbyHistory.ClearOnStartup();
+        if (clearPlayerLogOnStartup.Value) PlayerHistory.ClearOnStartup();
 
         SceneManager.add_sceneLoaded((Action<Scene, LoadSceneMode>) ((scene, _) =>
         {

@@ -25,7 +25,6 @@ namespace HydraMenu.anticheat
 			{ 121, "Chocoo" },
 			{ 167, "TuffMenu" },
 			{ 164, "SickoMenu" }, // confirmed: Sicko broadcasts its version on RPC 164 while in a lobby
-			{ 176, "HostGuard / TOH" },
 			{ 195, "Polar" },
 			{ 204, "Polar" },
 			{ 154, "GNC" },
@@ -114,6 +113,7 @@ namespace HydraMenu.anticheat
 			if(callId == (byte)RpcCalls.CancelPet)
 			{
 				try { CheckBetterAmongUs(player, reader); } catch { }
+				try { CheckAmethyst(player, reader); } catch { }
 				return;
 			}
 
@@ -162,6 +162,34 @@ namespace HydraMenu.anticheat
 				Record(player.PlayerId, "BetterAmongUs");
 				Blacklist.AutoFlag(player, $"BetterAmongUs client (handshake message {msg} hidden in CancelPet)");
 				modules.spoofer.SpoofBetterAmongUs.OnBauMessage(player, msg, reader);
+			}
+			finally { try { reader.Position = pos; } catch { } }
+		}
+
+		// Amethyst broadcasts its handshake in a CancelPet too, every 8s while in a lobby (on by default):
+		// string "AMETHYST_MOD_CLIENT_V1", "P" (probe) or "R" (reply), the sender's player id, its version, then
+		// its mod list. Same peek-and-restore as above.
+		private const string AmethystMarker = "AMETHYST_MOD_CLIENT_V1";
+
+		private static void CheckAmethyst(PlayerControl player, MessageReader reader)
+		{
+			if(reader == null || reader.BytesRemaining < AmethystMarker.Length + 1) return;
+			int pos = reader.Position;
+			try
+			{
+				if(reader.ReadString() != AmethystMarker) return;
+				string version = null;
+				try
+				{
+					reader.ReadString();             // "P" / "R"
+					reader.ReadByte();               // claimed player id
+					string v = reader.ReadString();
+					if(!string.IsNullOrEmpty(v) && v.Length <= 24 && IsCleanToken(v)) version = v;
+				}
+				catch { }
+
+				Record(player.PlayerId, version != null ? $"Amethyst [{version}]" : "Amethyst");
+				Blacklist.AutoFlag(player, $"Amethyst client{(version != null ? " " + version : "")} (handshake hidden in CancelPet)");
 			}
 			finally { try { reader.Position = pos; } catch { } }
 		}
@@ -278,6 +306,59 @@ namespace HydraMenu.anticheat
 			if(_detected.TryGetValue(playerId, out var set) && set.Count > 0)
 				return string.Join(", ", set);
 			return "Unmodded";
+		}
+
+		// The vanilla GameManager has no RPCs at all: its HandleRpc only passes them to its logic components, whose
+		// handler is empty and never overridden (checked in GameAssembly for 2026.12.1). So any RPC on it is a mod.
+		// Among Us Revamped sends two from the host: 0 = sync its custom options (a start index, then one int per
+		// option) and 1 = an option-changed message (int id, string value, bool sound). Only the host sends these,
+		// so they're blamed on the host. As host we can't tell who sent one, so nothing is checked then.
+		private static void ObserveGameManager(byte callId, MessageReader reader)
+		{
+			if(AmongUsClient.Instance == null || AmongUsClient.Instance.AmHost) return;
+			PlayerControl host = GameData.Instance != null ? GameData.Instance.GetHost()?.Object : null;
+			if(host == null || host.Data == null || host.AmOwner) return;
+
+			string label, reason;
+			if(IsRevampedRpc(callId, reader))
+			{
+				label = "Among Us Revamped";
+				reason = $"Hosting with Among Us Revamped (GameManager RPC {callId})";
+			}
+			else
+			{
+				label = $"Modded (GameManager RPC {callId})";
+				reason = $"Sent modded GameManager RPC {callId}";
+			}
+			Record(host.PlayerId, label);
+			Blacklist.AutoFlag(host, reason);
+		}
+
+		// Checks the payload really has Among Us Revamped's layout (without consuming the reader), so another mod
+		// that happens to use 0 or 1 isn't named as it.
+		private static bool IsRevampedRpc(byte callId, MessageReader reader)
+		{
+			if(reader == null || (callId != 0 && callId != 1)) return false;
+			int pos = reader.Position;
+			try
+			{
+				if(callId == 0) return reader.BytesRemaining >= 4 && reader.BytesRemaining % 4 == 0;
+				reader.ReadInt32();
+				reader.ReadString();
+				reader.ReadBoolean();
+				return reader.BytesRemaining == 0;
+			}
+			catch { return false; }
+			finally { try { reader.Position = pos; } catch { } }
+		}
+
+		[HarmonyPatch(typeof(GameManager), nameof(GameManager.HandleRpc))]
+		private static class ObserveGameManagerRpc
+		{
+			private static void Prefix(byte callId, MessageReader reader)
+			{
+				try { ObserveGameManager(callId, reader); } catch { }
+			}
 		}
 
 		[HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnGameJoined))]

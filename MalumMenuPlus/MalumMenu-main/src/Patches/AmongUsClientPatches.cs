@@ -7,7 +7,8 @@ public static class AmongUsClient_Update
 {
     public static void Postfix()
     {
-        LobbyHistory.Tick(); // record the online lobbies you join for the Lobbies tab
+        LobbyHistory.Tick(); // record the online lobbies you join (Logging > Lobbies)
+        PlayerHistory.Tick(); // record everyone you meet online (Logging > Players)
 
         // GuestMode cheats are commented out as they are broken in latest updates
 

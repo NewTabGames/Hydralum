@@ -55,7 +55,7 @@ namespace HydraMenu.ui.sections
 			if(messages.Count == 0)
 			{
 				GUILayout.FlexibleSpace();
-				GUILayout.Label("No messages in the last 30 minutes.\nSay hi!", emptyStyle);
+				GUILayout.Label("No messages in the last 12 hours.\nSay hi!", emptyStyle);
 				GUILayout.FlexibleSpace();
 			}
 
@@ -144,7 +144,7 @@ namespace HydraMenu.ui.sections
 
 			string status = localError.Length > 0 ? localError : HydralumChat.Status;
 			if(status.Length > 0) GUILayout.Label($"<color=#FF7070>{status}</color>", noteStyle);
-			else GUILayout.Label("Messages disappear after 30 minutes. Uses your Among Us username.", noteStyle);
+			else GUILayout.Label("Messages disappear after 12 hours. Uses your Among Us username.", noteStyle);
 		}
 
 		// The box only fits so much: show the end of what's being typed

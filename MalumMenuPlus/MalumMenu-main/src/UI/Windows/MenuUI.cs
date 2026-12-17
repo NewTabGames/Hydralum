@@ -93,9 +93,8 @@ public class MenuUI : MonoBehaviour
         _tabs.Add(new LevelTab());
         _tabs.Add(new ShipTab());
         _tabs.Add(new SchizoTab());
-        _tabs.Add(new LobbiesTab());
+        _tabs.Add(new LoggingTab()); // Lobbies + Players (player log), switched with buttons in the title row
         _tabs.Add(new ChatTab());
-        _tabs.Add(new PlayersTab());
         _tabs.Add(new OutfitsTab());
         _tabs.Add(new ConsoleTab());
         _tabs.Add(new ScriptingTab()); // hidden unless the HydralumScripting.dll add-on is installed
@@ -526,6 +525,7 @@ public class MenuUI : MonoBehaviour
 
             GUILayout.BeginHorizontal();
             GUILayout.Label(_tabs[_selectedTab].name, GUIStylePreset.TabTitle);
+            if (_tabs[_selectedTab] is ITabHeader header) header.DrawHeader();
             GUILayout.FlexibleSpace();
             Color defaultBg = GUI.backgroundColor;
             GUI.backgroundColor = new Color(0.1f, 0.5f, 0.9f);

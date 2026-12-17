@@ -48,7 +48,7 @@ To remove it, delete the DLL; the Scripting tab disappears and nothing else chan
 
 Among Us uses Unity IL2CPP, so standard BepInEx 5 will not work. You need BepInEx 6 IL2CPP **x64** (Among Us has been 64-bit on Steam since the 2026-09-29 update; the old x86 loader no longer injects).
 
-1. Download BepInEx 6 IL2CPP x64 (Build 788): [Direct Download](https://builds.bepinex.dev/projects/bepinex_be/788/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.788%2B5b766a3.zip)
+1. Download BepInEx 6 IL2CPP x64 (Build 788): [Direct Download](https://builds.bepinex.dev/projects/bepinex_be/788/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.788%2B5b766a3.zip), or get it from the [download page](https://builds.bepinex.dev/projects/bepinex_be) (under Build 788, pick `BepInEx-Unity.IL2CPP-win-x64`)
 2. Extract the zip into your Among Us folder so `winhttp.dll` and the `BepInEx` folder sit next to `Among Us.exe`.
 3. Run the game once to generate folders, then close it and add the mod DLLs to `BepInEx/plugins/`.
 

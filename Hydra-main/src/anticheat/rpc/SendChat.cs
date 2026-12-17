@@ -1,5 +1,7 @@
 using Hazel;
+using HydraMenu.modules;
 using System;
+using UnityEngine;
 
 namespace HydraMenu.anticheat.rpc
 {
@@ -8,6 +10,16 @@ namespace HydraMenu.anticheat.rpc
 	// modified client chatting mid-game, so we flag the sender.
 	internal class SendChat : RpcCheck
 	{
+		// A lagging player's last meeting message can arrive after the meeting has closed on our end. The game
+		// gives a lagging client up to 7.5 seconds, so chat in that window after a meeting ends isn't flagged.
+		private const float MeetingEndGrace = 7.5f;
+		private static float meetingEndedAt = float.NegativeInfinity;
+
+		public SendChat()
+		{
+			EventCoordinator.OnMeetingEnd += () => meetingEndedAt = Time.realtimeSinceStartup;
+		}
+
 		public override bool Validate(PlayerControl player, MessageReader reader)
 		{
 			if(player == null || player.Data == null)
@@ -29,7 +41,8 @@ namespace HydraMenu.anticheat.rpc
 			// is nulled while the netobject stays alive), which would make legit meeting chat look like it
 			// arrived outside a meeting. It publishes HydralumMeetingHidden while that's the case, so honour it
 			// here and don't flag - otherwise using Close Meeting would false-flag everyone who chats.
-			if(ShipStatus.Instance != null && MeetingHud.Instance == null && !MeetingHiddenByMenu())
+			if(ShipStatus.Instance != null && MeetingHud.Instance == null && !MeetingHiddenByMenu()
+				&& Time.realtimeSinceStartup - meetingEndedAt > MeetingEndGrace)
 			{
 				Anticheat.Flag(player, $"{player.Data.PlayerName} sent a chat message outside of a meeting.");
 				return false;

@@ -196,5 +196,86 @@ namespace HydraMenu.ui
 				GUILayout.EndHorizontal();
 			}
 		}
+
+		// ---- Player picker -------------------------------------------------------------------------------------
+		// A grid of player name buttons, three to a row, picked ones tinted with the theme colour.
+
+		private const int PickerPerRow = 3;
+
+		public static float PickerButtonWidth
+		{
+			get { return (MainUI.FeaturePaneSize.x - 40) / PickerPerRow - 4; }
+		}
+
+		public static bool PickerButton(string label, bool isSelected, float tint)
+		{
+			Color defaultBg = GUI.backgroundColor;
+			if(isSelected) UIHelpers.ApplyUIColor(tint);
+			bool pressed = GUILayout.Button(label, GUILayout.Width(PickerButtonWidth));
+			GUI.backgroundColor = defaultBg;
+			return pressed;
+		}
+
+		public static bool CtrlHeld()
+		{
+			return (Event.current != null && Event.current.control) || Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+		}
+
+		// Pick several players: click picks just that one (click them again to unpick), Ctrl+click adds or removes.
+		// implicitId: shown as picked while nothing is picked (e.g. you), or -1 for none.
+		public static void PlayerPicker(HashSet<byte> selected, int implicitId = -1)
+		{
+			// Read before any button: once a button takes the click, Ctrl no longer shows on the event
+			bool ctrl = CtrlHeld();
+			bool useImplicit = selected.Count == 0 && implicitId >= 0;
+			PickerGrid(player => selected.Contains(player.PlayerId) || (useImplicit && player.PlayerId == implicitId), player =>
+			{
+				byte id = player.PlayerId;
+				bool isSelected = selected.Contains(id) || (useImplicit && id == implicitId);
+				if(ctrl)
+				{
+					if(useImplicit) selected.Add((byte)implicitId);
+					if(!selected.Remove(id)) selected.Add(id);
+				}
+				else
+				{
+					bool onlyThisOne = isSelected && (useImplicit || selected.Count == 1);
+					selected.Clear();
+					if(!onlyThisOne) selected.Add(id);
+				}
+			});
+		}
+
+		// Pick one player. Returns the picked player id (or `current` if nothing was clicked).
+		public static int PlayerPickerSingle(int current)
+		{
+			int result = current;
+			PickerGrid(player => player.PlayerId == current, player => result = player.PlayerId);
+			return result;
+		}
+
+		private static void PickerGrid(Func<PlayerControl, bool> isSelected, Action<PlayerControl> onClick)
+		{
+			if(PlayerControl.AllPlayerControls == null) return;
+
+			int inRow = 0;
+			bool any = false;
+			foreach(PlayerControl player in PlayerControl.AllPlayerControls)
+			{
+				if(player == null || player.Data == null || player.Data.Disconnected) continue;
+				any = true;
+
+				if(inRow == 0) GUILayout.BeginHorizontal();
+				if(PickerButton(player.Data.PlayerName, isSelected(player), player.PlayerId * 35f)) onClick(player);
+				if(++inRow == PickerPerRow)
+				{
+					GUILayout.EndHorizontal();
+					inRow = 0;
+				}
+			}
+			if(inRow > 0) GUILayout.EndHorizontal();
+
+			if(!any) GUILayout.Label("<color=#9A9A9A>No players yet.</color>");
+		}
 	}
 }

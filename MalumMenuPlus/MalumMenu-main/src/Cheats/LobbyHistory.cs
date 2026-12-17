@@ -26,7 +26,7 @@ public sealed class LobbyEntry
 // and refreshes its details instead of piling up duplicate rows.
 public static class LobbyHistory
 {
-    private const int Max = 40;
+    private const int Max = 1000;
 
     private static readonly List<LobbyEntry> _entries = new();
     private static int _cur;
@@ -196,6 +196,12 @@ public static class LobbyHistory
             if (routine != null) au.StartCoroutine(routine);
         }
         catch { }
+    }
+
+    // Called once at plugin load when Clear Logs On Startup is on: delete the saved log before anything reads it
+    public static void ClearOnStartup()
+    {
+        try { if (File.Exists(FilePath)) File.Delete(FilePath); } catch { }
     }
 
     private static void Load()

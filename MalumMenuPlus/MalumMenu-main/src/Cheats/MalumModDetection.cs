@@ -26,7 +26,6 @@ public static class MalumModDetection
         { 121, "Chocoo" },
         { 167, "TuffMenu" },
         { 164, "Hydra / Sicko / SickoMenu" },
-        { 176, "HostGuard / TOH" },
         { 195, "Polar" },
         { 204, "Polar" },
         { 154, "GNC" },

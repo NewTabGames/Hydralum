@@ -60,7 +60,7 @@ namespace HydraMenu.ui.sections
 
 		private static void RenderSpawning()
 		{
-			GUILayout.Label("<color=#FFC857>Heads up: dummies will most likely lag your game a bit if you're not careful. Over 40 dummies, their movement has to be split up between them so you don't get kicked, so they move slower.</color>");
+			GUILayout.Label("<color=#FFC857>Heads up: dummies will most likely lag your game a bit if you're not careful. Over 40 dummies, their movement has to be split up between them so you don't get kicked, so they move slower. They might also shake on your screen, but they move smoothly for everyone else.</color>");
 			GUILayout.Label($"Dummies: {DummySpawner.Count}{(DummySpawner.IsSpawning ? "  (working...)" : "")}");
 
 			RenderSourceDropdown();

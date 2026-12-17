@@ -2,7 +2,9 @@ using AmongUs.GameOptions;
 using BepInEx.Unity.IL2CPP.Utils.Collections;
 using Hazel;
 using HydraMenu.modules;
+using HydraMenu.modules.host;
 using HydraMenu.network;
+using HydraMenu.routines;
 using InnerNet;
 using System;
 using System.Collections;
@@ -19,6 +21,7 @@ namespace HydraMenu.ui.sections
 
 		private byte selectedMap = 0;
 		private Controls.PlayerColors selectedColor = 0;
+		private bool showPlatformTroller = false;
 
 		public static readonly Queue<InnerNetObject> lobbyList = new Queue<InnerNetObject>();
 		public static readonly Queue<InnerNetObject> shipList = new Queue<InnerNetObject>();
@@ -201,6 +204,19 @@ namespace HydraMenu.ui.sections
 			}
 			GUILayout.EndHorizontal();
 
+			// Only on the Airship. Whether to show it is decided on Layout, so the rows can't appear part-way through an event.
+			if(Event.current.type == EventType.Layout) showPlatformTroller = PlatformTroller.IsAirship() || Hydra.routines.platformTroller.Enabled;
+			if(showPlatformTroller)
+			{
+				GUILayout.Space(5);
+				GUILayout.Label("Platform Troller:");
+				bool platformOn = GUILayout.Toggle(Hydra.routines.platformTroller.Enabled, "Enabled");
+				if(platformOn != Hydra.routines.platformTroller.Enabled) Hydra.routines.platformTroller.Enabled = platformOn;
+
+				GUILayout.Label($"Flip Delay: {Hydra.routines.platformTroller.FlipDelay:F2}s");
+				Hydra.routines.platformTroller.FlipDelay = GUILayout.HorizontalSlider(Hydra.routines.platformTroller.FlipDelay, 0.1f, 2.0f);
+			}
+
 
 			GUILayout.Space(5);
 			GUILayout.Label("Assign roles for next round:");
@@ -241,21 +257,7 @@ namespace HydraMenu.ui.sections
 
 			GUILayout.Space(5);
 			GUILayout.Label("Shapeshift Controls:");
-			if(GUILayout.Button("Shapeshift Everyone Into Me"))
-			{
-				ShapeshiftAll(PlayerControl.LocalPlayer);
-			}
-
-			if(GUILayout.Button("Shapeshift Everyone Into Random"))
-			{
-				PlayerControl target = Utilities.GetRandomPlayer(false, false, false, false);
-				ShapeshiftAll(target);
-			}
-
-			if(GUILayout.Button("Revert All Shapeshifts"))
-			{
-				RevertAllShapeshift();
-			}
+			RenderShapeshiftControls();
 
 			GUILayout.Space(5);
 			GUILayout.Label("Color Controls:");
@@ -598,110 +600,48 @@ namespace HydraMenu.ui.sections
 			Hydra.notifications.Send("Map Spawner", $"Despawned {count} spawned object(s).", 5);
 		}
 
-		private static void ShapeshiftAll(PlayerControl target, bool shouldAnimate = true)
+		// Who shapeshifts (Everyone, or picked players; nobody picked = you), into whom (Random, Shuffle or a
+		// player), then Shapeshift / Revert, or Shapeshift Spam for the same players.
+		private static void RenderShapeshiftControls()
 		{
-			bool hasAnticheat = Utilities.IsAnticheatPresent();
-			if(hasAnticheat && !AmongUsClient.Instance.AmHost)
+			// Rows that come and go are drawn from last frame's value: IMGUI errors if a click adds or removes
+			// controls part-way through the same event
+			bool wasEveryone = ShapeshiftControls.everyone;
+
+			GUILayout.Label("Who: <color=#9A9A9A>(Ctrl+click to select players)</color>");
+			ShapeshiftControls.everyone = GUILayout.Toggle(wasEveryone, "Everyone");
+			if(!wasEveryone)
 			{
-				Hydra.notifications.Send("Shapeshift Player", "You must be the host of the lobby in order to use this feature.");
-				return;
+				int me = PlayerControl.LocalPlayer != null ? PlayerControl.LocalPlayer.PlayerId : -1;
+				Controls.PlayerPicker(ShapeshiftControls.who, me);
 			}
 
-			if(hasAnticheat && AmongUsClient.Instance.GameState != InnerNetClient.GameStates.Started)
+			int into = ShapeshiftControls.into;
+			string intoName;
+			if(into == ShapeshiftControls.IntoRandom) intoName = "a random player";
+			else if(into == ShapeshiftControls.IntoShuffle) intoName = "Shuffle (each a different player)";
+			else
 			{
-				Hydra.notifications.Send("Shapeshift Player", "The game must have started for this option to work.");
-				return;
+				PlayerControl intoPlayer = ShapeshiftControls.FindPlayer(into);
+				intoName = intoPlayer != null ? intoPlayer.Data.PlayerName : "a random player";
+				if(intoPlayer == null) ShapeshiftControls.into = into = ShapeshiftControls.IntoRandom;
 			}
+			GUILayout.Label($"Into: {intoName}");
+			GUILayout.BeginHorizontal();
+			if(Controls.PickerButton("Random", into == ShapeshiftControls.IntoRandom, 0f)) into = ShapeshiftControls.IntoRandom;
+			if(Controls.PickerButton("Shuffle", into == ShapeshiftControls.IntoShuffle, 35f)) into = ShapeshiftControls.IntoShuffle;
+			GUILayout.EndHorizontal();
+			into = Controls.PlayerPickerSingle(into);
+			ShapeshiftControls.into = into;
 
-			if(hasAnticheat && ModuleManager.npiShim.Enabled)
-			{
-				Hydra.notifications.Send("Shapeshift Player", "This feature is unavailable.");
-				return;
-			}
+			ShapeshiftControls.skipAnimation = GUILayout.Toggle(ShapeshiftControls.skipAnimation, "Skip Animation");
 
-			int packingLimit = AmongUsClient.Instance.GetMaxMessagePackingLimit();
+			GUILayout.BeginHorizontal();
+			if(GUILayout.Button("Shapeshift")) ShapeshiftControls.ShapeshiftWho();
+			if(GUILayout.Button("Revert")) ShapeshiftControls.RevertWho();
+			GUILayout.EndHorizontal();
 
-			BatchedMessage batch = new BatchedMessage();
-
-			foreach(PlayerControl victim in PlayerControl.AllPlayerControls)
-			{
-				if((victim == target && victim.shapeshiftTargetPlayerId == -1) || victim.shapeshiftTargetPlayerId == target.PlayerId) continue;
-
-				bool useBypass = hasAnticheat && victim.Data.RoleType != RoleTypes.Shapeshifter;
-				if(batch.msgCount + (useBypass ? 3 : 1) > packingLimit)
-				{
-					batch.FinishBatch();
-					batch = new BatchedMessage();
-				}
-
-				if(useBypass)
-				{
-					RoleTypes currentRole = victim.Data.RoleType;
-
-					batch.QueueSetRole(victim, RoleTypes.Shapeshifter, true);
-					batch.QueueShapeshift(victim, target, shouldAnimate);
-					batch.QueueSetRole(victim, currentRole, true);
-				}
-				else
-				{
-					batch.QueueShapeshift(victim, target, shouldAnimate);
-				}
-			}
-
-			batch.FinishBatch();
-		}
-
-		private static void RevertAllShapeshift(bool shouldAnimate = true)
-		{
-			bool hasAnticheat = Utilities.IsAnticheatPresent();
-			if(hasAnticheat && !AmongUsClient.Instance.AmHost)
-			{
-				Hydra.notifications.Send("Shapeshift Player", "You must be the host of the lobby in order to use this feature.");
-				return;
-			}
-
-			if(hasAnticheat && AmongUsClient.Instance.GameState != InnerNetClient.GameStates.Started)
-			{
-				Hydra.notifications.Send("Shapeshift Player", "The game must have started for this option to work.");
-				return;
-			}
-
-			if(hasAnticheat && ModuleManager.npiShim.Enabled)
-			{
-				Hydra.notifications.Send("Shapeshift Player", "This feature is unavailable.");
-				return;
-			}
-
-			int packingLimit = AmongUsClient.Instance.GetMaxMessagePackingLimit();
-
-			BatchedMessage batch = new BatchedMessage();
-
-			foreach(PlayerControl victim in PlayerControl.AllPlayerControls)
-			{
-				if(victim.shapeshiftTargetPlayerId == -1) continue;
-
-				bool useBypass = hasAnticheat && victim.Data.RoleType != RoleTypes.Shapeshifter;
-				if(batch.msgCount + (useBypass ? 3 : 1) > packingLimit)
-				{
-					batch.FinishBatch();
-					batch = new BatchedMessage();
-				}
-
-				if(useBypass)
-				{
-					RoleTypes currentRole = victim.Data.RoleType;
-
-					batch.QueueSetRole(victim, RoleTypes.Shapeshifter, true);
-					batch.QueueShapeshift(victim, victim, shouldAnimate);
-					batch.QueueSetRole(victim, currentRole, true);
-				}
-				else
-				{
-					batch.QueueShapeshift(victim, victim, shouldAnimate);
-				}
-			}
-
-			batch.FinishBatch();
+			Hydra.routines.shapeshiftSpam.Enabled = GUILayout.Toggle(Hydra.routines.shapeshiftSpam.Enabled, "Shapeshift Spam");
 		}
 	}
 }

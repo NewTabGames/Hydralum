@@ -19,12 +19,13 @@ namespace HydraMenu.modules.protections
 			SendBypassOptions();
 		}
 
-		private static bool IsHostMidGame
+		internal static bool IsHostMidGame
 		{
 			get { return AmongUsClient.Instance != null && AmongUsClient.Instance.AmHost && AmongUsClient.Instance.GameState == InnerNetClient.GameStates.Started; }
 		}
 
-		private void SendBypassOptions()
+		// Also used one-off by the Host tab's shapeshift controls when this toggle is off
+		internal static void SendBypassOptions()
 		{
 			PlayerControl player = Utilities.GetRandomPlayer();
 			if(player == null) return;

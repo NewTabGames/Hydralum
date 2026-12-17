@@ -3,6 +3,7 @@ using Hazel;
 using HydraMenu.assets;
 using HydraMenu.modules;
 using HydraMenu.network;
+using HydraMenu.routines;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -94,6 +95,8 @@ namespace HydraMenu.ui.sections
 				AmongUsClient.Instance.StartCoroutine(DepleteSeekTimer().WrapToIl2Cpp());
 			}
 
+			RenderRoomLock();
+
 			SortedDictionary<int, string> vents = MapAssets.GetVents();
 
 			GUILayout.Space(5);
@@ -164,6 +167,63 @@ namespace HydraMenu.ui.sections
 			}
 			GUILayout.EndHorizontal();
 			if(typingExpiration) CaptureExpirationInput();
+		}
+
+		// Room Lock/Block: keep players inside one room, or out of it. Everything is set up here: turn it on, pick
+		// the mode and room, then the players (click one, Ctrl+click for more) or Everyone.
+		private void RenderRoomLock()
+		{
+			var roomLock = Hydra.routines.roomLock;
+
+			GUILayout.Space(5);
+			GUILayout.Label("Room Lock/Block:");
+
+			// Rows that come and go are drawn from last frame's values: IMGUI errors if a click adds or removes
+			// controls part-way through the same event
+			bool wasBlock = roomLock.BlockMode;
+			bool wasEveryone = roomLock.everyone;
+
+			bool on = GUILayout.Toggle(roomLock.Enabled, "Enabled");
+			if(on != roomLock.Enabled) roomLock.Enabled = on;
+
+			bool lockMode = GUILayout.Toggle(!roomLock.BlockMode, "Lock (keep them inside)");
+			bool blockMode = GUILayout.Toggle(roomLock.BlockMode, "Block (keep them out)");
+			if(blockMode != roomLock.BlockMode) roomLock.BlockMode = blockMode;
+			else if(lockMode == roomLock.BlockMode) roomLock.BlockMode = !lockMode;
+
+			List<SystemTypes> rooms = roomLock.GetRooms();
+			if(rooms.Count == 0)
+			{
+				GUILayout.Label("Room:");
+			}
+			else
+			{
+				int index = rooms.IndexOf(roomLock.room);
+				if(index < 0)
+				{
+					index = 0;
+					roomLock.room = rooms[0];
+				}
+
+				SystemTypes shownRoom = roomLock.room;
+				GUILayout.Label($"Room: {RoomLockRoutine.RoomName(shownRoom)}");
+				int newIndex = Mathf.Clamp(Mathf.RoundToInt(GUILayout.HorizontalSlider(index, 0, rooms.Count - 1)), 0, rooms.Count - 1);
+				if(newIndex != index) roomLock.room = rooms[newIndex];
+
+				if(!wasBlock && !roomLock.RoomHasVent(shownRoom))
+					GUILayout.Label("<color=#FFC857>This room has no vent, so it can't be locked. Pick another room or use Block.</color>");
+			}
+
+			roomLock.everyone = GUILayout.Toggle(wasEveryone, "Everyone");
+			if(wasEveryone)
+			{
+				roomLock.ExcludeSelf = GUILayout.Toggle(roomLock.ExcludeSelf, "Exclude Yourself");
+			}
+			else
+			{
+				GUILayout.Label("Players: <color=#9A9A9A>(Ctrl+click to select players)</color>");
+				Controls.PlayerPicker(roomLock.selected);
+			}
 		}
 
 		// Builds the typed expiration timer from raw GUI key events (digits only). Enter/Set applies it; Escape cancels.
