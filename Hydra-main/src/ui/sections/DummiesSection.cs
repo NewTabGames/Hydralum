@@ -246,10 +246,14 @@ namespace HydraMenu.ui.sections
 			if(GUILayout.Button($"Copy of: {current}  {(sourceListOpen ? "(close)" : "(change)")}")) sourceListOpen = !sourceListOpen;
 			if(!sourceListOpen) return;
 
+			// Picking someone else only changes who the next dummies copy. The exception is a mode that keeps its own
+			// set of dummies (Formation, Pattern, Surround All): those are turned into copies of the new pick.
 			if(GUILayout.Button("Everyone"))
 			{
+				bool changed = !DummySpawner.spawnMix;
 				DummySpawner.spawnMix = true;
 				sourceListOpen = false;
+				if(changed && DummyMover.ManagesDummyCount) DummySpawner.RespawnAll();
 			}
 
 			foreach(PlayerControl player in DummySpawner.RealPlayers())
@@ -257,9 +261,12 @@ namespace HydraMenu.ui.sections
 				string name = player == PlayerControl.LocalPlayer ? $"{player.Data.PlayerName} (you)" : player.Data.PlayerName;
 				if(GUILayout.Button(name))
 				{
+					PlayerControl pick = player == PlayerControl.LocalPlayer ? null : player;
+					bool changed = DummySpawner.spawnMix || DummySpawner.spawnSource != pick;
 					DummySpawner.spawnMix = false;
-					DummySpawner.spawnSource = player == PlayerControl.LocalPlayer ? null : player;
+					DummySpawner.spawnSource = pick;
 					sourceListOpen = false;
+					if(changed && DummyMover.ManagesDummyCount) DummySpawner.RespawnAll();
 				}
 			}
 		}
@@ -408,6 +415,8 @@ namespace HydraMenu.ui.sections
 				// Picking a mode brings any hidden (discreetly spawned) dummies in
 				DummyMover.bringInHidden = mode != DummyMover.Mode.Off;
 				DummyMover.mode = mode;
+				// A mode that keeps its own set of dummies uses copies of whoever "Copy of" is set to
+				if(DummyMover.ManagesDummyCount) DummySpawner.RespawnOthers();
 			}
 		}
 

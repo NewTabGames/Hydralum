@@ -8,7 +8,7 @@
 
 ### Self
 
-- Invisibility
+- Invisibility (teleports you off the map) — works in the lobby and in games; you look see-through like a ghost on your own screen while it's on
 - Self Disco
 - NoClip
 - Invert Controls
@@ -277,10 +277,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
   - Disable Close Doors
   - Disable Security Cameras
   - Show Protect Menu
-  - Show Roles Menu
-  - Assign Roles Next Round
-  - No Options Limits
-  - Disco Party
+  - Host Lobby Settings — a window with every lobby setting (map, game, role counts/chances and role settings); edits apply together with Apply. No Options Limits is toggled at the top of it for odd values. Save settings by name and load them back later
 - **Murder**
   - Kill Player
   - Telekill Player
@@ -345,7 +342,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 ### Themes
 
 - Custom Color
-- Custom Gradient
+- Custom Gradient — type how many colors (2–10), then pick each one
 - Solid Themes
 - RGB Mode
 - Gradient presets
@@ -464,10 +461,12 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 ### Players
 
 - **Per-Player Actions**
+  - Player info shows the platform name for Xbox, PlayStation and Switch players (PC and phone players don't send one)
   - Copy Name
   - Spectate
   - Pet Player
   - Follow
+  - Jail Vent — keeps sending them to a vent on a timer (0.1–5s delay), in a random room or one you pick; also works on multi-selected players
   - Immortal
   - Teleport (to player / all to player)
   - Murder
@@ -565,7 +564,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 ### Themes
 
 - Custom Color
-- Custom Gradient
+- Custom Gradient — type how many colors (2–10), then pick each one
 - Solid Themes
 - RGB Mode
 - Saved Themes *(shared with Malum)*

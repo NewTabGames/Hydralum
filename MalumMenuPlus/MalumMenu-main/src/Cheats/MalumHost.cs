@@ -250,56 +250,6 @@ public static class MalumHost
         RoleTypes.ImpostorGhost
     };
 
-    public static RoleTypes NextRoundRole = RoleTypes.Impostor;
-
-    // ---- Disco party ----------------------------------------------------------------------------
-
-    // Seconds between color randomizations. Not persisted (resets each session), like the FPS limit.
-    public static float DiscoDelay = 0.5f;
-    private static float _discoTimer;
-    private static readonly System.Random _discoRng = new();
-
-    // Polled every frame from MenuUI.Update. While enabled and hosting, recolors every player to a
-    // random (preferably unique) color on an interval. Colors are not reverted on disable - matching
-    // Hydra, which just stops changing them. Applies to everyone (no per-player targeting here).
-    public static void DiscoParty()
-    {
-        if (!CheatToggles.discoParty) return;
-
-        if (!IsHostLike || !Utils.isShip)
-        {
-            _discoTimer = 0f;
-            return;
-        }
-
-        _discoTimer += Time.deltaTime;
-        if (_discoTimer < DiscoDelay) return;
-        _discoTimer = 0f;
-
-        var colors = new System.Collections.Generic.List<int>();
-        for (var i = 0; i < 18; i++) colors.Add(i);
-
-        foreach (var player in PlayerControl.AllPlayerControls)
-        {
-            if (player == null) continue;
-
-            int color;
-            if (colors.Count != 0)
-            {
-                var index = _discoRng.Next(0, colors.Count);
-                color = colors[index];
-                colors.RemoveAt(index);
-            }
-            else
-            {
-                // Lobbies with more than 18 players run out of unique colors.
-                color = _discoRng.Next(0, 18);
-            }
-
-            try { player.RpcSetColor((byte)color); } catch { }
-        }
-    }
-
     // ---- Spam report bodies ---------------------------------------------------------------------
 
     // Seconds between forced meetings. Not persisted (resets each session).

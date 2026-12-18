@@ -5,8 +5,16 @@ namespace MalumMenu;
 public static class TracersHandler
 {
     // Draws a tracer from LocalPlayer to another player.
+    // Drawing a tracer (even an invisible one) touches several game objects per player per frame, which makes
+    // memory. Once every player tracer option has been off for a second (long enough to clear the lines), stop.
+    private static float _playerTracersOffSince = -1f;
+
     public static void DrawPlayerTracer(PlayerPhysics playerPhysics)
     {
+        if (CheatToggles.tracersCrew || CheatToggles.tracersImps || CheatToggles.tracersGhosts) _playerTracersOffSince = -1f;
+        else if (_playerTracersOffSince < 0f) _playerTracersOffSince = UnityEngine.Time.unscaledTime;
+        else if (UnityEngine.Time.unscaledTime - _playerTracersOffSince > 1f) return;
+
         try
         {
             // Guard against a disconnecting/half-torn-down player: without this the body below throws an

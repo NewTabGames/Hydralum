@@ -9,6 +9,8 @@ namespace HydraMenu.ui.sections
 	// of inside the Host tab. The actual logic is in modules/host/AntiBot.cs (ModuleManager.antiBot).
 	internal class AntiBotSection : Section
 	{
+		private static GUIStyle noteStyle;
+		private static System.IntPtr noteSkin;
 		public AntiBotSection() : base("Anti-Bot") { }
 
 		private Vector2 _recordedScroll;
@@ -63,8 +65,13 @@ namespace HydraMenu.ui.sections
 				_frameCustom = antiBot.GetCustomBotsSnapshot();
 			}
 
-			GUIStyle note = new GUIStyle(GUI.skin.label) { wordWrap = true, fontSize = 11 };
-			note.normal.textColor = new Color(0.72f, 0.72f, 0.72f, 1f);
+			if(noteStyle == null || noteSkin != GUI.skin.label.Pointer)
+			{
+				noteSkin = GUI.skin.label.Pointer;
+				noteStyle = new GUIStyle(GUI.skin.label) { wordWrap = true, fontSize = 11 };
+				noteStyle.normal.textColor = new Color(0.72f, 0.72f, 0.72f, 1f);
+			}
+			GUIStyle note = noteStyle;
 
 			GUILayout.Label("<b>Anti-Bot</b>");
 

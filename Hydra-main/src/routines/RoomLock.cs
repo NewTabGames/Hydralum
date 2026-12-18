@@ -92,6 +92,16 @@ namespace HydraMenu.routines
 			return ventsInside.TryGetValue(id, out var vents) && vents.Count > 0;
 		}
 
+		/// <summary>The lowest-numbered vent inside the room, or -1 if it has none.</summary>
+		public int FirstVentIn(SystemTypes id)
+		{
+			EnsureMap();
+			if(!ventsInside.TryGetValue(id, out var vents) || vents.Count == 0) return -1;
+			int first = int.MaxValue;
+			foreach(int ventId in vents) if(ventId < first) first = ventId;
+			return first;
+		}
+
 		public static string RoomName(SystemTypes id)
 		{
 			try

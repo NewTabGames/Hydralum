@@ -51,7 +51,7 @@ public static class MalumESP
             if (CheatToggles.showDebugConsole && UIHelpers.ScaledWindowRect(DebugUI.windowRect, CheatToggles.GetWindowScale("RPCConsole")).Contains(guiMousePos)) return true;
             if (CheatToggles.showDoorsMenu && UIHelpers.ScaledWindowRect(DoorsUI.windowRect, CheatToggles.GetWindowScale("Doors")).Contains(guiMousePos)) return true;
             if (CheatToggles.showProtectMenu && UIHelpers.ScaledWindowRect(ProtectUI.windowRect, CheatToggles.GetWindowScale("Protect")).Contains(guiMousePos)) return true;
-            if (CheatToggles.showRolesMenu && UIHelpers.ScaledWindowRect(RolesUI.windowRect, CheatToggles.GetWindowScale("Roles")).Contains(guiMousePos)) return true;
+            if (CheatToggles.showHostSettings && UIHelpers.ScaledWindowRect(HostSettingsUI.windowRect, CheatToggles.GetWindowScale("HostSettings")).Contains(guiMousePos)) return true;
             if (CheatToggles.showTasksMenu && UIHelpers.ScaledWindowRect(TasksUI.windowRect, CheatToggles.GetWindowScale("Tasks")).Contains(guiMousePos)) return true;
             if (CheatToggles.showChatLog && UIHelpers.ScaledWindowRect(ChatLogUI.windowRect, CheatToggles.GetWindowScale("ChatLog")).Contains(guiMousePos)) return true;
             if (CheatToggles.showWindowScales && UIHelpers.ScaledWindowRect(WindowScalesUI.windowRect, CheatToggles.GetWindowScale("WindowScales")).Contains(guiMousePos)) return true;
@@ -174,8 +174,14 @@ public static class MalumESP
         catch { return false; }
     }
 
+    // Meeting name tags: rebuilt 10 times a second, not every frame (same memory reason as the in-game tags)
+    private static float _nextMeetingTags;
+
     public static void MeetingNametags(MeetingHud meetingHud)
     {
+        float now = Time.unscaledTime;
+        if (now < _nextMeetingTags) return;
+        _nextMeetingTags = now + NametagInterval;
         if (meetingHud == null || meetingHud.playerStates == null) return;
 
         foreach (var playerState in meetingHud.playerStates)
@@ -222,11 +228,40 @@ public static class MalumESP
         }
     }
 
-    public static void PlayerNametags(PlayerPhysics playerPhysics)
+    // Name tags are rebuilt 10 times a second per player instead of every frame. Building one makes several new
+    // strings (and reading nameText.text back makes another), and doing that for every player at 100+ fps filled
+    // memory fast enough to force a garbage-collection pause every few seconds: the regular in-game stutter.
+    private const float NametagInterval = 0.1f;
+    private sealed class NametagState { public float Next; public int LinesAbove; }
+    private static readonly Dictionary<System.IntPtr, NametagState> _nametagStates = new();
+
+    // Returns true on the frames this player's tag was rebuilt (10 times a second), so the caller can run its
+    // other slow-changing per-player work on the same beat.
+    public static bool PlayerNametags(PlayerPhysics playerPhysics)
     {
         try
         {
-            if (playerPhysics == null || playerPhysics.myPlayer == null || playerPhysics.myPlayer.cosmetics == null || playerPhysics.myPlayer.Data == null) return;
+            // Every read of a game object's field makes a new wrapper object (memory), so read each one once
+            var player = playerPhysics != null ? playerPhysics.myPlayer : null;
+            if (player == null) return false;
+
+            System.IntPtr key = player.Pointer;
+            if (!_nametagStates.TryGetValue(key, out var state))
+            {
+                if (_nametagStates.Count > 64) _nametagStates.Clear();   // players from old lobbies
+                state = new NametagState();
+                _nametagStates[key] = state;
+            }
+
+            float now = Time.unscaledTime;
+            if (now < state.Next)
+            {
+                // Between rebuilds the name only needs re-lifting if the game moved it (rare)
+                return false;
+            }
+            state.Next = now + NametagInterval;
+
+            if (player.cosmetics == null || player.Data == null) return true;
 
             string playerName = playerPhysics.myPlayer.CurrentOutfit != null ? playerPhysics.myPlayer.CurrentOutfit.PlayerName : playerPhysics.myPlayer.Data.PlayerName;
             if (string.IsNullOrEmpty(playerName)) playerName = playerPhysics.myPlayer.Data.PlayerName ?? "";
@@ -253,8 +288,8 @@ public static class MalumESP
             // Self Invisibility tag: while networked invisibility is active, stack a client-side marker
             // above our own avatar so it's obvious at a glance that we're currently hidden. Only we see
             // this - everyone else can't see our avatar at all - and it's purely local (sends nothing).
-            // Gated on ShipStatus like MalumInvisibility itself, since the spoof only runs in a match.
-            if (playerPhysics.myPlayer.AmOwner && CheatToggles.invisibility && ShipStatus.Instance != null)
+            // Shown whenever MalumInvisibility is actually running (lobby or game).
+            if (playerPhysics.myPlayer.AmOwner && MalumInvisibility.IsActive)
                 nameTag = "<color=#8EC6FF><size=70%>INVISIBLE</size></color>\n" + nameTag;
 
             // See Vanished Phantoms: mark a vanished Phantom so it's clear others can't see them right now.
@@ -276,6 +311,7 @@ public static class MalumESP
                 // the character sprite and, with Colorblind mode on, into the colour-name text beneath it.
                 int linesAbove = 0;
                 for (int i = 0; i < nameTag.Length; i++) if (nameTag[i] == '\n') linesAbove++;
+                state.LinesAbove = linesAbove;
 
                 // Extra lift while the game's Colorblind mode shows the colour name under the player.
                 float cbY = IsColorBlindMode() ? 0.11f : 0f;
@@ -285,6 +321,7 @@ public static class MalumESP
             }
         }
         catch { }
+        return true;
     }
 
     public static void UpdateChatBubbleColorTag(ChatBubble chatBubble)
@@ -407,6 +444,7 @@ public static class MalumESP
         if (chatBubble == null) return;
         try { _chatSentAsGhost[chatBubble.gameObject.GetInstanceID()] = sentAsGhost; }
         catch { }
+        ChatController_Update.MarkChatChanged();   // restyle the chat for the next few frames
     }
 
     public static void ApplyGhostChatStyle(ChatBubble chatBubble)
@@ -477,6 +515,8 @@ public static class MalumESP
 
     public static void SeeVanishedPhantomsCheat(PlayerPhysics playerPhysics)
     {
+        if (!CheatToggles.seeVanishedPhantoms && _revealedPhantoms.Count == 0) return;   // nothing to do or undo
+
         try
         {
             var p = playerPhysics.myPlayer;
@@ -501,13 +541,24 @@ public static class MalumESP
         catch { }
     }
 
+    // Runs every frame while on (the game hides ghosts again every frame), and for one second after it's turned
+    // off so they get hidden again; otherwise it touches nothing (each game-object read makes memory).
+    private static float _seeGhostsOffSince = -1f;
+
     public static void SeeGhostsCheat(PlayerPhysics playerPhysics)
     {
+        if (CheatToggles.seeGhosts) _seeGhostsOffSince = -1f;
+        else if (_seeGhostsOffSince < 0f) _seeGhostsOffSince = Time.unscaledTime;
+        else if (Time.unscaledTime - _seeGhostsOffSince > 1f) return;
+
         try
         {
-            if (playerPhysics.myPlayer.Data.IsDead && !PlayerControl.LocalPlayer.Data.IsDead)
+            var player = playerPhysics.myPlayer;
+            if (player == null) return;
+            var data = player.Data;
+            if (data != null && data.IsDead && !PlayerControl.LocalPlayer.Data.IsDead)
             {
-                playerPhysics.myPlayer.Visible = CheatToggles.seeGhosts;
+                player.Visible = CheatToggles.seeGhosts;
             }
         }
         catch { }

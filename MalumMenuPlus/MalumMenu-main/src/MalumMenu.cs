@@ -24,10 +24,10 @@ public partial class MalumMenu : BasePlugin
     public static MenuUI menuUI;
     public static ConsoleUI consoleUI;
     public static DebugUI debugUI;
-    public static RolesUI rolesUI;
     public static DoorsUI doorsUI;
     public static TasksUI tasksUI;
     public static ProtectUI protectUI;
+    public static HostSettingsUI hostSettingsUI;
     public static InventoryOutfitsUI inventoryOutfitsUI;
     public static KeybindListener keybindListener;
     public static ReplayUI replayUI;
@@ -244,12 +244,12 @@ public partial class MalumMenu : BasePlugin
         doorsUI = AddComponent<DoorsUI>();
         tasksUI = AddComponent<TasksUI>();
         protectUI = AddComponent<ProtectUI>();
+        hostSettingsUI = AddComponent<HostSettingsUI>();
         inventoryOutfitsUI = AddComponent<InventoryOutfitsUI>();
         replayUI = AddComponent<ReplayUI>();
         chatLogUI = AddComponent<ChatLogUI>();
         windowScalesUI = AddComponent<WindowScalesUI>();
         keybindsUI = AddComponent<KeybindsUI>();
-        // rolesUI = AddComponent<RolesUI>(); // disabled: Roles menu is incomplete (self-only, not a full host roster)
 
         // Create the TextLogs folder (config/TextLogs) that the Chat Log feature exports to
         ChatLogRecorder.EnsureFolder();

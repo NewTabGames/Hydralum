@@ -66,13 +66,8 @@ public class HostOnlyTab : ITab
 
         CheatToggles.showProtectMenu = GUILayout.Toggle(CheatToggles.showProtectMenu, " Show Protect Menu");
 
-        CheatToggles.showRolesMenu = GUILayout.Toggle(CheatToggles.showRolesMenu, " Show Roles Menu");
-
-        CheatToggles.assignRolesNextRound = GUILayout.Toggle(CheatToggles.assignRolesNextRound, " Assign Roles Next Round");
-
-        CheatToggles.noOptionsLimits = GUILayout.Toggle(CheatToggles.noOptionsLimits, " No Options Limits");
-
-        CheatToggles.discoParty = GUILayout.Toggle(CheatToggles.discoParty, " Disco Party");
+        // Opens the Host Lobby Settings window (No Options Limits is toggled inside it)
+        CheatToggles.showHostSettings = GUILayout.Toggle(CheatToggles.showHostSettings, " Host Lobby Settings");
     }
 
     private void DrawMurder()

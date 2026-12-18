@@ -31,9 +31,22 @@ public static class MalumInvisibility
     private static float _lastReinforceTime;
     private static bool _wasEnabled;
 
-    // Only meaningful inside an actual game - there is nowhere to hide in the lobby, and broadcasting
-    // the void teleport there would just desync us.
-    private static bool ShouldRun() => Enabled && ShipStatus.Instance != null;
+    // Runs in the lobby and in a game (anywhere we're connected with a player of our own)
+    private static bool ShouldRun() => Enabled && InLobbyOrGame();
+
+    /// <summary>Invisibility is on and actually hiding us right now.</summary>
+    public static bool IsActive => ShouldRun();
+
+    private static bool InLobbyOrGame()
+    {
+        if (PlayerControl.LocalPlayer == null || PlayerControl.LocalPlayer.NetTransform == null || AmongUsClient.Instance == null) return false;
+        var state = AmongUsClient.Instance.GameState;
+        return state == InnerNetClient.GameStates.Joined || state == InnerNetClient.GameStates.Started;
+    }
+
+    // Ghost-like see-through look on our own screen while hidden (others can't see us at all)
+    private const float GhostAlpha = 0.5f;
+    private static bool _ghostApplied;
 
     // Called from HudManager.Update: when invisibility is switched off, snap our avatar back to our
     // real position for everyone so we reappear immediately instead of lingering in the void.
@@ -41,13 +54,41 @@ public static class MalumInvisibility
     {
         if (_wasEnabled && !Enabled) Reappear();
         _wasEnabled = Enabled;
+        UpdateGhostLook();
+    }
+
+    private static void UpdateGhostLook()
+    {
+        var lp = PlayerControl.LocalPlayer;
+        if (lp == null || lp.cosmetics == null || lp.Data == null)
+        {
+            _ghostApplied = false;
+            return;
+        }
+
+        try
+        {
+            // Ghosts already look like this; a vanished Phantom's own fade is left to the game
+            if (ShouldRun() && !lp.Data.IsDead && !lp.shouldAppearInvisible)
+            {
+                // Re-applied every frame: outfit changes, meetings and respawns reset it
+                lp.cosmetics.SetPhantomRoleAlpha(GhostAlpha);
+                _ghostApplied = true;
+            }
+            else if (_ghostApplied)
+            {
+                if (!lp.Data.IsDead && !lp.shouldAppearInvisible) lp.cosmetics.SetPhantomRoleAlpha(1f);
+                _ghostApplied = false;
+            }
+        }
+        catch { }
     }
 
     private static void Reappear()
     {
         var lp = PlayerControl.LocalPlayer;
         if (lp == null || lp.NetTransform == null || AmongUsClient.Instance == null) return;
-        if (ShipStatus.Instance == null) return;
+        if (!InLobbyOrGame()) return;
         try { BroadcastSnapTo(lp.NetTransform, lp.GetTruePosition()); } catch { }
     }
 

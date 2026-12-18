@@ -4,6 +4,7 @@ using BepInEx.Unity.IL2CPP.Utils.Collections;
 using HydraMenu.assets;
 using HydraMenu.modules;
 using HydraMenu.network;
+using HydraMenu.routines;
 using Hazel;
 using InnerNet;
 using System;
@@ -16,6 +17,8 @@ namespace HydraMenu.ui.sections
 {
 	internal class PlayersSection : Section
 	{
+		private static GUIStyle wrapLabelStyle;
+		private static System.IntPtr wrapLabelSkin;
 		public PlayersSection() : base("Players") { }
 
 		public static Vector2 PlayerPaneSize
@@ -55,6 +58,10 @@ namespace HydraMenu.ui.sections
 		private Controls.PlayerColors selectedColor = Controls.PlayerColors.Red;
 		private int selectedVent = 0;
 		private uint selectedLevel = 200;
+
+		// Jail Vent rows that come and go, decided on Layout so a click can't change the control count mid-event
+		private bool jailShowRoomPicker = false;
+		private bool jailShowFastWarning = false;
 
 		public override void HandleSubsectionMove(int offset)
 		{
@@ -226,6 +233,9 @@ namespace HydraMenu.ui.sections
 						$"\nPUID: " + (streamerMode ? "REDACTED" : puidStr) +
 					$"\nLevel: {target.Data.PlayerLevel + 1}" +
 					$"\nDevice: {(platform == null ? "-" : ((int)platform.Platform == 112 ? "Starlight" : platform.Platform.ToString()))}" +
+					// Only Xbox, PlayStation and Switch players have a real account name here; everyone else gets "TESTNAME"
+					(platform != null && !string.IsNullOrEmpty(platform.PlatformName) && !HydraMenu.anticheat.PlatformSpoofer.IsGenericPlatformName(platform.PlatformName)
+						? "\nPlatform Name: " + (streamerMode ? "REDACTED" : platform.PlatformName) : "") +
 					(AmongUsClient.Instance != null && target.OwnerId == AmongUsClient.Instance.HostId ? "\nHost: true" : "");
 			}
 
@@ -243,6 +253,8 @@ namespace HydraMenu.ui.sections
 
 			Hydra.routines.petPlayer.Enabled = Controls.PlayerSpecificToggle("Pet Player", target, ref Hydra.routines.petPlayer.target);
 			Hydra.routines.playerFollower.Enabled = Controls.PlayerSpecificToggle("Follow", target, ref Hydra.routines.playerFollower.target);
+			Hydra.routines.jailVent.Enabled = Controls.PlayerSpecificToggle("Jail Vent", target, Hydra.routines.jailVent.targets);
+			RenderJailVentSettings();
 
 			bool wasImmortal = HydraMenu.modules.self.Immortality.IsImmortal(target.PlayerId);
 			bool nowImmortal = GUILayout.Toggle(wasImmortal, "Immortal");
@@ -575,7 +587,12 @@ namespace HydraMenu.ui.sections
 			GUILayout.EndHorizontal();
 
 			string chips = string.Join(", ", targets.Where(p => p != null && p.Data != null).Select(p => $"<color=\"{GetRoleColor(p.Data.RoleType)}\">{p.Data.PlayerName}</color>"));
-			GUIStyle wrapLabel = new GUIStyle(GUI.skin.label) { wordWrap = true };
+			if(wrapLabelStyle == null || wrapLabelSkin != GUI.skin.label.Pointer)
+			{
+				wrapLabelSkin = GUI.skin.label.Pointer;
+				wrapLabelStyle = new GUIStyle(GUI.skin.label) { wordWrap = true };
+			}
+			GUIStyle wrapLabel = wrapLabelStyle;
 			GUILayout.Label($"Targets: {chips}", wrapLabel);
 
 			GUILayout.Space(5);
@@ -608,6 +625,20 @@ namespace HydraMenu.ui.sections
 			GUILayout.EndHorizontal();
 
 			GUILayout.BeginHorizontal();
+			bool allJailed = validTargets.Count > 0 && validTargets.All(t => Hydra.routines.jailVent.targets.Contains(t.GetHashCode()));
+			if(GUILayout.Button(allJailed ? "Release All from Jail Vent" : "Jail Vent Selected"))
+			{
+				if(allJailed)
+				{
+					foreach(var t in validTargets) Hydra.routines.jailVent.targets.Remove(t.GetHashCode());
+				}
+				else
+				{
+					foreach(var t in validTargets) Hydra.routines.jailVent.targets.Add(t.GetHashCode());
+				}
+				Hydra.routines.jailVent.Enabled = Hydra.routines.jailVent.targets.Count > 0;
+			}
+
 			if(GUILayout.Button("Kick Selected"))
 			{
 				foreach(var target in validTargets)
@@ -616,6 +647,7 @@ namespace HydraMenu.ui.sections
 				}
 			}
 			GUILayout.EndHorizontal();
+			RenderJailVentSettings();
 
 				bool allImmortal = validTargets.Count > 0 && validTargets.All(t => HydraMenu.modules.self.Immortality.IsImmortal(t.PlayerId));
 				if(GUILayout.Button(allImmortal ? $"Make Selected Mortal ({validTargets.Count})" : $"Make Selected Immortal ({validTargets.Count})"))
@@ -809,6 +841,51 @@ namespace HydraMenu.ui.sections
 
 		// Despawns a single player's NetTransform + MyPhysics so their body disappears for everyone, and hides
 		// them locally. Host-only; the despawns are broadcast to all clients.
+		// Jail Vent settings, shared by the single-player and multi-select views
+		private void RenderJailVentSettings()
+		{
+			var jail = Hydra.routines.jailVent;
+
+			if(Event.current.type == EventType.Layout)
+			{
+				jailShowRoomPicker = !jail.RandomRoom && jail.GetVentRooms().Count > 0;
+				jailShowFastWarning = jail.Delay < 0.2f;
+			}
+
+			GUILayout.Label($"Jail Vent Delay: {jail.Delay:F2}s");
+			float delay = GUILayout.HorizontalSlider(jail.Delay, JailVentRoutine.MinDelay, JailVentRoutine.MaxDelay);
+			jail.Delay = Mathf.Clamp(Mathf.Round(delay * 20f) / 20f, JailVentRoutine.MinDelay, JailVentRoutine.MaxDelay);
+			if(jailShowFastWarning)
+				GUILayout.Label("<color=#FFC857>Delays this short can get you kicked if more than one player is jailed.</color>");
+
+			List<SystemTypes> rooms = jail.GetVentRooms();
+			string roomName = rooms.Count == 0 ? "" : RoomLockRoutine.RoomName(jail.CurrentRoom());
+
+			GUILayout.BeginHorizontal();
+			bool random = GUILayout.Toggle(jail.RandomRoom, "Random Room");
+			bool selected = GUILayout.Toggle(!jail.RandomRoom, "Selected Room");
+			GUILayout.EndHorizontal();
+			if(random != jail.RandomRoom) jail.RandomRoom = random;
+			else if(selected == jail.RandomRoom) jail.RandomRoom = !selected;
+
+			GUILayout.Label(rooms.Count == 0 ? "Jail Room: <color=#9A9A9A>(available once the game starts)</color>" : $"Jail Room: {roomName}");
+			if(jailShowRoomPicker && rooms.Count == 0)
+			{
+				GUILayout.HorizontalSlider(0, 0, 0);   // keeps the control count the same as on Layout
+			}
+			else if(jailShowRoomPicker)
+			{
+				int index = rooms.IndexOf(jail.room);
+				if(index < 0)
+				{
+					index = 0;
+					jail.room = rooms[0];
+				}
+				int newIndex = Mathf.Clamp(Mathf.RoundToInt(GUILayout.HorizontalSlider(index, 0, rooms.Count - 1)), 0, rooms.Count - 1);
+				if(newIndex != index) jail.room = rooms[newIndex];
+			}
+		}
+
 		private static void SetPlayerInvisible(PlayerControl target)
 		{
 			AmongUsClient instance = AmongUsClient.Instance;

@@ -12,11 +12,24 @@ namespace HydraMenu.ui.sections
 
 		// Custom-color type-in state. GUILayout.TextField is unstripped and crashes under IL2CPP (see
 		// MenuSection), so we capture typed characters ourselves. Only one field is active at a time.
-		private enum HexField { None, Solid, GradA, GradB, Name }
+		private enum HexField { None, Solid, GradStop, GradCount, Name }
 		private static HexField _typing = HexField.None;
 		private static string _solidInput = "";
-		private static string _gradAInput = "";
-		private static string _gradBInput = "";
+
+		// Custom gradient: how many colors it has (typed in), and each color's hex
+		private const int MinGradientColors = 2;
+		private const int MaxGradientColors = 10;
+		private static int _gradCount = 2;
+		private static int _pendingGradCount = 0;   // applied on the next Layout pass so rows never change mid-event
+		private static string _gradCountInput = "";
+		private static int _typingStop = 0;
+		private static readonly string[] _gradInputs = NewGradInputs();
+		private static string[] NewGradInputs()
+		{
+			var inputs = new string[MaxGradientColors];
+			for (int i = 0; i < inputs.Length; i++) inputs[i] = "";
+			return inputs;
+		}
 		private static string _nameInput = "";
 
 		// Saved custom themes come from the shared CThemes folder (see CustomThemeStore), so a theme saved
@@ -149,41 +162,48 @@ namespace HydraMenu.ui.sections
 			GUI.backgroundColor = prevBg;
 			GUILayout.EndHorizontal();
 
-			// --- Custom gradient: [ Start ] [ End ] on one row, preview + Apply on the next ---
+			// --- Custom gradient: [ Colors: N ], then the colors two per row, then Apply ---
 			GUILayout.Space(6);
 			GUILayout.Label("Custom Gradient");
 
-			GUILayout.BeginHorizontal();
-			string aLabel = _typing == HexField.GradA
-				? $"<color=yellow>{(string.IsNullOrEmpty(_gradAInput) ? "#Start" : _gradAInput)}_</color>"
-				: (string.IsNullOrEmpty(_gradAInput) ? "Start: click" : $"Start: {_gradAInput}");
-			if (GUILayout.Button(aLabel, GUILayout.ExpandWidth(true), GUILayout.Height(h)))
-				SetTyping(HexField.GradA);
+			if (_pendingGradCount != 0 && Event.current.type == EventType.Layout)
+			{
+				_gradCount = _pendingGradCount;
+				_pendingGradCount = 0;
+				if (_typing == HexField.GradStop && _typingStop >= _gradCount) _typing = HexField.None;
+			}
 
-			string bLabel = _typing == HexField.GradB
-				? $"<color=yellow>{(string.IsNullOrEmpty(_gradBInput) ? "#End" : _gradBInput)}_</color>"
-				: (string.IsNullOrEmpty(_gradBInput) ? "End: click" : $"End: {_gradBInput}");
-			if (GUILayout.Button(bLabel, GUILayout.ExpandWidth(true), GUILayout.Height(h)))
-				SetTyping(HexField.GradB);
-			GUILayout.EndHorizontal();
+			string countLabel = _typing == HexField.GradCount
+				? $"<color=yellow>{(string.IsNullOrEmpty(_gradCountInput) ? $"How many colors? ({MinGradientColors}-{MaxGradientColors})" : _gradCountInput)}_</color>"
+				: $"Colors: {_gradCount} (click to change)";
+			if (GUILayout.Button(countLabel, GUILayout.ExpandWidth(true), GUILayout.Height(h)))
+				SetTyping(HexField.GradCount);
+
+			for (int i = 0; i < _gradCount; i += 2)
+			{
+				GUILayout.BeginHorizontal();
+				DrawGradStop(i, h);
+				if (i + 1 < _gradCount) DrawGradStop(i + 1, h);
+				else GUILayout.Label("", GUILayout.ExpandWidth(true), GUILayout.Height(h));
+				GUILayout.EndHorizontal();
+			}
 
 			GUILayout.BeginHorizontal();
-			bool aOk = NormalizeHex(_gradAInput, out var ga, out var gaNorm);
-			bool bOk = NormalizeHex(_gradBInput, out var gb, out var gbNorm);
+			bool gradOk = TryGetGradInputs(out var gradColors, out var gradHexes);
 			var prevBgG = GUI.backgroundColor;
-			if (aOk && bOk)
+			if (gradOk)
 			{
 				float wave = (Mathf.Sin(Time.time * 2.2f) + 1f) * 0.5f;
-				GUI.backgroundColor = Color.Lerp(ga, gb, wave); // Apply Gradient button animates the gradient
+				GUI.backgroundColor = UIHelpers.SampleGradient(gradColors, wave); // Apply Gradient button animates the gradient
 			}
 			if (GUILayout.Button("Apply Gradient", GUILayout.ExpandWidth(true), GUILayout.Height(h)))
 			{
-				if (aOk && bOk)
+				if (gradOk)
 				{
-					ApplyGradient(gaNorm, gbNorm);
+					ApplyGradient(gradHexes);
 					Hydra.notifications.Send("Themes", "Applied custom gradient");
 				}
-				else Hydra.notifications.Send("Themes", "Enter two valid hex colors.");
+				else Hydra.notifications.Send("Themes", $"Enter {_gradCount} valid hex colors.");
 			}
 			GUI.backgroundColor = prevBgG;
 			GUILayout.EndHorizontal();
@@ -203,6 +223,42 @@ namespace HydraMenu.ui.sections
 			GUILayout.EndHorizontal();
 
 			DrawSavedList(h);
+		}
+
+		// One gradient color button: "Start", "Color 2", ..., "End". Click to type its hex.
+		private static void DrawGradStop(int index, float h)
+		{
+			string name = index == 0 ? "Start" : index == _gradCount - 1 ? "End" : $"Color {index + 1}";
+			string input = _gradInputs[index];
+			string label = _typing == HexField.GradStop && _typingStop == index
+				? $"<color=yellow>{(string.IsNullOrEmpty(input) ? "#" + name : input)}_</color>"
+				: (string.IsNullOrEmpty(input) ? $"{name}: click" : $"{name}: {input}");
+			if (GUILayout.Button(label, GUILayout.ExpandWidth(true), GUILayout.Height(h)))
+			{
+				if (_typing == HexField.GradStop && _typingStop == index) _typing = HexField.None;
+				else { CommitGradCount(); _typing = HexField.GradStop; _typingStop = index; }
+			}
+		}
+
+		// All the typed gradient colors, if every one is a valid hex.
+		private static bool TryGetGradInputs(out Color[] colors, out string[] hexes)
+		{
+			colors = new Color[_gradCount];
+			hexes = new string[_gradCount];
+			for (int i = 0; i < _gradCount; i++)
+			{
+				if (!NormalizeHex(_gradInputs[i], out colors[i], out hexes[i])) return false;
+			}
+			return true;
+		}
+
+		// Applies the typed color count (clamped), on the next Layout pass.
+		private static void CommitGradCount()
+		{
+			if (_typing != HexField.GradCount) return;
+			if (int.TryParse(_gradCountInput, out int typed))
+				_pendingGradCount = Mathf.Clamp(typed, MinGradientColors, MaxGradientColors);
+			_gradCountInput = "";
 		}
 
 		// The current accent, as stored in ThemeColor: "#RRGGBB", "grad:#a,#b", or "" for default.
@@ -287,7 +343,7 @@ namespace HydraMenu.ui.sections
 			if (!string.IsNullOrEmpty(value) && value.StartsWith("grad:"))
 			{
 				var parts = value.Substring(5).Split(',');
-				if (parts.Length == 2) { ApplyGradient(parts[0], parts[1]); return; }
+				if (parts.Length >= 2) { ApplyGradient(parts); return; }
 			}
 			ApplyTheme(value);
 		}
@@ -298,22 +354,19 @@ namespace HydraMenu.ui.sections
 			if (string.IsNullOrEmpty(value)) return Color.white;
 			if (value.StartsWith("grad:"))
 			{
-				var parts = value.Substring(5).Split(',');
-				if (parts.Length == 2
-					&& ColorUtility.TryParseHtmlString(parts[0], out var a)
-					&& ColorUtility.TryParseHtmlString(parts[1], out var b))
-				{
-					float wave = (Mathf.Sin(Time.time * 2.2f) + 1f) * 0.5f;
-					return Color.Lerp(a, b, wave);
-				}
-				return Color.white;
+				var stops = UIHelpers.ParseGradientStops(value);
+				if (stops == null) return Color.white;
+				float wave = (Mathf.Sin(Time.time * 2.2f) + 1f) * 0.5f;
+				return UIHelpers.SampleGradient(stops, wave);
 			}
 			return ColorUtility.TryParseHtmlString(value, out var c) ? c : Color.white;
 		}
 
 		private static void SetTyping(HexField field)
 		{
+			CommitGradCount();
 			_typing = _typing == field ? HexField.None : field;
+			if (_typing == HexField.GradCount) _gradCountInput = "";
 		}
 
 		// Adds '#' if missing and validates.
@@ -336,6 +389,8 @@ namespace HydraMenu.ui.sections
 
 			if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter || e.keyCode == KeyCode.Escape)
 			{
+				if (e.keyCode != KeyCode.Escape) CommitGradCount();
+				else _gradCountInput = "";
 				_typing = HexField.None;
 				e.Use();
 				return;
@@ -350,6 +405,12 @@ namespace HydraMenu.ui.sections
 			}
 
 			char c = e.character;
+			if (_typing == HexField.GradCount)
+			{
+				if (c >= '0' && c <= '9' && _gradCountInput.Length < 2) { _gradCountInput += c; e.Use(); }
+				return;
+			}
+
 			if (_typing == HexField.Name)
 			{
 				if (c != ' ' && !char.IsControl(c))
@@ -371,8 +432,8 @@ namespace HydraMenu.ui.sections
 		{
 			switch (_typing)
 			{
-				case HexField.GradA: return ref _gradAInput;
-				case HexField.GradB: return ref _gradBInput;
+				case HexField.GradStop: return ref _gradInputs[_typingStop];
+				case HexField.GradCount: return ref _gradCountInput;
 				case HexField.Name: return ref _nameInput;
 				default: return ref _solidInput;
 			}
@@ -476,11 +537,11 @@ namespace HydraMenu.ui.sections
 			PersistTheme();
 		}
 
-		private void ApplyGradient(string hexA, string hexB)
+		private void ApplyGradient(params string[] hexes)
 		{
 			var config = Hydra.mainUI.GetConfigData();
 			config.RgbMode = false;
-			config.ThemeColor = $"grad:{hexA},{hexB}";
+			config.ThemeColor = "grad:" + string.Join(",", hexes);
 			Hydra.mainUI.LoadConfigData(config);
 			PersistTheme();
 		}

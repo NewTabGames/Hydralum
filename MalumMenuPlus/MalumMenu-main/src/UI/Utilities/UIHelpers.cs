@@ -32,18 +32,12 @@ public static class UIHelpers
             return Color.white; // Default untinted IMGUI color
         }
 
-        // Gradient theme: "grad:#AAAAAA,#BBBBBB" — smooth continuous traveling wave
-        if (configHtmlColor.StartsWith("grad:"))
+        // Gradient theme: "grad:#AAAAAA,#BBBBBB[,#CCCCCC...]" — smooth continuous traveling wave
+        if (TryParseGradient(configHtmlColor, out var stops))
         {
-            var parts = configHtmlColor.Substring(5).Split(',');
-            if (parts.Length == 2
-                && ColorUtility.TryParseHtmlString(parts[0], out var a)
-                && ColorUtility.TryParseHtmlString(parts[1], out var b))
-            {
-                // Smooth traveling wave: (sin(time * speed + spatialOffset * frequency) + 1) / 2
-                float wave = (Mathf.Sin((Time.time * speed) + (spatialOffset * frequency)) + 1f) * 0.5f;
-                return Color.Lerp(a, b, wave);
-            }
+            // Smooth traveling wave: (sin(time * speed + spatialOffset * frequency) + 1) / 2
+            float wave = (Mathf.Sin((Time.time * speed) + (spatialOffset * frequency)) + 1f) * 0.5f;
+            return SampleGradient(stops, wave);
         }
 
         // Solid theme / custom color (html code, with or without a leading '#')
@@ -57,5 +51,47 @@ public static class UIHelpers
         }
 
         return Color.white; // Default untinted IMGUI color
+    }
+
+    // Gradient values are parsed once and reused: GetGradientColor runs for every control, every frame.
+    private static string _gradCacheKey;
+    private static Color[] _gradCacheStops;
+
+    /// <summary>Parses "grad:#a,#b[,#c...]" (two or more colors). False for anything else.</summary>
+    public static bool TryParseGradient(string value, out Color[] stops)
+    {
+        stops = null;
+        if (string.IsNullOrEmpty(value) || !value.StartsWith("grad:")) return false;
+        if (value == _gradCacheKey) { stops = _gradCacheStops; return stops != null; }
+
+        Color[] parsed = ParseGradientStops(value);
+        _gradCacheKey = value;
+        _gradCacheStops = parsed;
+        stops = parsed;
+        return parsed != null;
+    }
+
+    /// <summary>The colors of "grad:#a,#b[,#c...]", or null if it isn't a valid gradient. Not cached.</summary>
+    public static Color[] ParseGradientStops(string value)
+    {
+        if (string.IsNullOrEmpty(value) || !value.StartsWith("grad:")) return null;
+        var parts = value.Substring(5).Split(',');
+        if (parts.Length < 2) return null;
+        var stops = new Color[parts.Length];
+        for (int i = 0; i < parts.Length; i++)
+        {
+            if (!ColorUtility.TryParseHtmlString(parts[i].Trim(), out stops[i])) return null;
+        }
+        return stops;
+    }
+
+    /// <summary>The color at t (0..1) along the stops, blending evenly between neighbours.</summary>
+    public static Color SampleGradient(Color[] stops, float t)
+    {
+        if (stops == null || stops.Length == 0) return Color.white;
+        if (stops.Length == 1) return stops[0];
+        float scaled = Mathf.Clamp01(t) * (stops.Length - 1);
+        int i = Mathf.Min((int)scaled, stops.Length - 2);
+        return Color.Lerp(stops[i], stops[i + 1], scaled - i);
     }
 }

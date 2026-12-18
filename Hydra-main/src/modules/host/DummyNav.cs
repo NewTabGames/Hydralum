@@ -9,8 +9,9 @@ namespace HydraMenu.modules.host
 	internal static class DummyNav
 	{
 		private const float Cell = 0.35f;
-		// A wide-ish body: each step is checked along its centre and both sides
-		private const float HalfWidth = 0.14f;
+		// Each step is checked along the body's centre and both edges (see BodyHalfWidth)
+		private const float DefaultHalfWidth = 0.25f;
+		private static float halfWidth = DefaultHalfWidth;
 		private const int MaxExpanded = 2000;
 
 		private static ShipStatus builtFor;
@@ -42,6 +43,7 @@ namespace HydraMenu.modules.host
 			height = Mathf.CeilToInt((max.y - min.y) / Cell) + 1;
 			steps = new byte[width * height * 8];
 			builtFor = ship;
+			halfWidth = BodyHalfWidth(PlayerControl.LocalPlayer);
 			return true;
 		}
 
@@ -50,17 +52,33 @@ namespace HydraMenu.modules.host
 		private static bool Inside(int x, int y) => x >= 0 && y >= 0 && x < width && y < height;
 
 		// Whether a body can walk straight from a to b (feet = where its collider sits relative to its position)
-		public static bool Clear(Vector2 a, Vector2 b, Vector2 feet)
+		public static bool Clear(Vector2 a, Vector2 b, Vector2 feet) => Clear(a, b, feet, halfWidth);
+
+		public static bool Clear(Vector2 a, Vector2 b, Vector2 feet, float half)
 		{
 			Vector2 direction = b - a;
 			if(direction.sqrMagnitude < 0.000001f) return true;
-			Vector2 side = new Vector2(-direction.y, direction.x).normalized * HalfWidth;
+			Vector2 side = new Vector2(-direction.y, direction.x).normalized * half;
 			a += feet;
 			b += feet;
 			int mask = global::Constants.ShipAndObjectsMask;
 			return !PhysicsHelpers.AnythingBetween(a, b, mask, false)
 				&& !PhysicsHelpers.AnythingBetween(a + side, b + side, mask, false)
 				&& !PhysicsHelpers.AnythingBetween(a - side, b - side, mask, false);
+		}
+
+		// Half the width of a player's body (their feet collider), with a little margin so they pass things
+		// without touching them
+		public static float BodyHalfWidth(PlayerControl player)
+		{
+			try
+			{
+				CircleCollider2D circle = player != null && player.Collider != null ? player.Collider.TryCast<CircleCollider2D>() : null;
+				if(circle != null)
+					return Mathf.Clamp(circle.radius * Mathf.Abs(circle.transform.lossyScale.x) + 0.04f, 0.14f, 0.4f);
+			}
+			catch { }
+			return DefaultHalfWidth;
 		}
 
 		private static bool Step(int x, int y, int dir, Vector2 feet)

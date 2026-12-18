@@ -109,7 +109,7 @@ namespace HydraMenu.ui.sections
 			GUILayout.BeginHorizontal();
 			string caret = typing && Mathf.Repeat(Time.unscaledTime, 1f) < 0.55f ? "<color=#FFFFFF>|</color>" : "<color=#00000000>|</color>";
 			string boxText;
-			if(input.Length > 0) boxText = Tail(input) + (typing ? caret : "");
+			if(input.Length > 0) boxText = Tail(input, wasTypingStyle(), boxWidth) + (typing ? caret : "");
 			else if(typing) boxText = caret + "<color=#6E6E6E> Type a message, Enter to send</color>";
 			else boxText = "<color=#6E6E6E>Click here to chat...</color>";
 
@@ -148,12 +148,45 @@ namespace HydraMenu.ui.sections
 		}
 
 		// The box only fits so much: show the end of what's being typed
-		private static string Tail(string s)
+		private static GUIStyle wasTypingStyle() => typing ? inputActiveStyle : inputStyle;
+
+		// The end of the message, as much as fits the box: what you're typing always stays in view. Measured with
+		// the box's own font, so it fits at any menu size (a fixed character count ran past the box's right edge).
+		private static string tailCacheInput, tailCacheResult;
+		private static float tailCacheWidth;
+
+		private static string Tail(string s, GUIStyle style, float boxWidth)
 		{
-			const int max = 52;
 			// Not Clean(): that trims, and a space you just typed should show
 			string clean = s.Replace('<', '\u2039').Replace('>', '\u203A');
-			return clean.Length <= max ? clean : "..." + clean.Substring(clean.Length - max);
+			if(clean == tailCacheInput && Mathf.Approximately(boxWidth, tailCacheWidth)) return tailCacheResult;
+
+			// Room for the text: the box, less a little slack (CalcSize already counts the style's side padding)
+			float room = boxWidth - 6f;
+			string result = clean;
+			if(style != null && Width(style, clean + "|") > room)
+			{
+				// Smallest number of leading characters to drop so "..." + the rest fits
+				int lo = 1, hi = clean.Length;
+				while(lo < hi)
+				{
+					int mid = (lo + hi) / 2;
+					if(Width(style, "..." + clean.Substring(mid) + "|") <= room) hi = mid;
+					else lo = mid + 1;
+				}
+				result = "..." + clean.Substring(lo);
+			}
+
+			tailCacheInput = clean;
+			tailCacheWidth = boxWidth;
+			tailCacheResult = result;
+			return result;
+		}
+
+		private static float Width(GUIStyle style, string text)
+		{
+			try { return style.CalcSize(new GUIContent(text)).x; }
+			catch { return text.Length * style.fontSize * 0.55f; }   // rough fallback if measuring isn't available
 		}
 
 		// ---- Look ---------------------------------------------------------------------------------------------

@@ -5,6 +5,20 @@ namespace MalumMenu;
 
 public class MovementTab : ITab
 {
+    // One shared no-wrap label style (a new style every frame made throwaway memory while the menu was open)
+    private static GUIStyle _noWrapLabel;
+    private static System.IntPtr _noWrapSkin;
+    private static GUIStyle NoWrapLabel()
+    {
+        var label = GUI.skin.label;
+        if (_noWrapLabel == null || _noWrapSkin != label.Pointer)
+        {
+            _noWrapSkin = label.Pointer;
+            _noWrapLabel = new GUIStyle(label) { wordWrap = false };
+        }
+        return _noWrapLabel;
+    }
+
     public string name => "Self";
 
     private bool _isTypingFriendCode;
@@ -46,7 +60,14 @@ public class MovementTab : ITab
 
     private void DrawGeneral()
     {
+        // No wrapping, so each note stays on one line beside its toggle
+        var noteStyle = NoWrapLabel();
+
+        GUILayout.BeginHorizontal();
         CheatToggles.invisibility = GUILayout.Toggle(CheatToggles.invisibility, " Invisibility");
+        GUILayout.Label("<size=11><color=#888888>(Teleports you off the map)</color></size>", noteStyle);
+        GUILayout.FlexibleSpace();
+        GUILayout.EndHorizontal();
 
         CheatToggles.disco = GUILayout.Toggle(CheatToggles.disco, " Disco");
         float discoMax = Utils.isHost ? 100f : 7f;
@@ -66,7 +87,7 @@ public class MovementTab : ITab
         if (GUILayout.Button("Murder Myself", GUIStylePreset.NormalButton, GUILayout.Width(200f), GUILayout.Height(24)))
             MurderMyself();
         // No wrapping, so the note stays on one line beside the button instead of being cut off
-        GUILayout.Label("<size=11><color=#888888>(Requires Impostor)</color></size>", new GUIStyle(GUI.skin.label) { wordWrap = false }, GUILayout.Height(24));
+        GUILayout.Label("<size=11><color=#888888>(Requires Impostor)</color></size>", NoWrapLabel(), GUILayout.Height(24));
         GUILayout.EndHorizontal();
     }
 

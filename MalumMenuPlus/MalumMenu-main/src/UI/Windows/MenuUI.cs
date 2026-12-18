@@ -144,7 +144,6 @@ public class MenuUI : MonoBehaviour
         MalumCheats.VentNetworkInput();
 
         // Disco Party recolors every player on an interval while hosting
-        MalumHost.DiscoParty();
 
         // Spam Report Bodies forces a meeting on an interval while hosting
         MalumHost.ReportBodySpam();
@@ -284,14 +283,12 @@ public class MenuUI : MonoBehaviour
             CheatToggles.voteImmune = false;
             CheatToggles.noGameEnd = false;
             CheatToggles.showProtectMenu = false;
-            CheatToggles.showRolesMenu = false;
             CheatToggles.noOptionsLimits = false;
+            CheatToggles.showHostSettings = false;
             CheatToggles.disableCloseDoors = false;
             CheatToggles.disableMeetings = false;
             CheatToggles.banMidGame = false;
             CheatToggles.disableSecurityCameras = false;
-            CheatToggles.assignRolesNextRound = false;
-            CheatToggles.discoParty = false;
             CheatToggles.spamReportBodies = false;
         }
 
@@ -305,6 +302,12 @@ public class MenuUI : MonoBehaviour
         AnnouncementManager.Update();
         PresenceTracker.UpdateMainThread();
     }
+
+    // Cached overlay text and styles (see the Ping/FPS and clock overlays below)
+    private static int _overlayPing = int.MinValue, _overlayFps = int.MinValue, _pingStyleFont, _clockStyleFont;
+    private static string _pingRich, _pingPlain, _clockText, _clockFmt;
+    private static long _clockSecond;
+    private static GUIStyle _pingStyle, _clockStyle;
 
     public void OnGUI()
     {
@@ -366,69 +369,96 @@ public class MenuUI : MonoBehaviour
             && AmongUsClient.Instance != null && AmongUsClient.Instance.NetworkMode == NetworkModes.OnlineGame
             && (LobbyBehaviour.Instance != null || ShipStatus.Instance != null);
 
-        if (showFpsNow || showPingNow)
+        // Overlay labels only need drawing on the Repaint pass (OnGUI runs several times a frame), and their text
+        // and style are rebuilt only when they change: building them every pass made memory constantly.
+        bool repaint = Event.current != null && Event.current.type == EventType.Repaint;
+
+        if ((showFpsNow || showPingNow) && repaint)
         {
             float pfDpi = Mathf.Max(1f, Screen.height / 1080f);
 
-            string rich = "";
-            string plain = "";
-
-            if (showPingNow)
+            int ping = showPingNow ? AmongUsClient.Instance.Ping : -1;
+            int fps = showFpsNow ? Utils.GetFps() : -1;
+            if (ping != _overlayPing || fps != _overlayFps || _pingRich == null)
             {
-                int ping = AmongUsClient.Instance.Ping;
-                rich += Utils.GetColoredPingText($"PING: {ping} ms", ping);
-                plain += $"PING: {ping} ms";
-            }
-
-            if (showFpsNow)
-            {
-                if (rich.Length > 0) { rich += "   "; plain += "   "; }
-                int fps = Utils.GetFps();
-                string fpsColor = fps >= 60 ? "#00ff00ff" : (fps >= 30 ? "#ffff00ff" : "#ff0000ff");
-                rich += $"<color={fpsColor}>FPS: {fps}</color>";
-                plain += $"FPS: {fps}";
-            }
-
-            if (rich.Length > 0)
-            {
-                GUIStyle pingStyle = new GUIStyle(GUI.skin.label)
+                _overlayPing = ping; _overlayFps = fps;
+                string rich = "", plain = "";
+                if (showPingNow)
                 {
-                    alignment = TextAnchor.MiddleCenter,
-                    fontSize = Mathf.RoundToInt(22f * pfDpi),
-                    fontStyle = FontStyle.Bold,
-                    richText = true
-                };
+                    rich += Utils.GetColoredPingText($"PING: {ping} ms", ping);
+                    plain += $"PING: {ping} ms";
+                }
+                if (showFpsNow)
+                {
+                    if (rich.Length > 0) { rich += "   "; plain += "   "; }
+                    string fpsColor = fps >= 60 ? "#00ff00ff" : (fps >= 30 ? "#ffff00ff" : "#ff0000ff");
+                    rich += $"<color={fpsColor}>FPS: {fps}</color>";
+                    plain += $"FPS: {fps}";
+                }
+                _pingRich = rich; _pingPlain = plain;
+            }
+            string richText = _pingRich, plainText = _pingPlain;
+
+            if (richText.Length > 0)
+            {
+                int pingFont = Mathf.RoundToInt(22f * pfDpi);
+                if (_pingStyle == null || _pingStyleFont != pingFont)
+                {
+                    _pingStyleFont = pingFont;
+                    _pingStyle = new GUIStyle(GUI.skin.label)
+                    {
+                        alignment = TextAnchor.MiddleCenter,
+                        fontSize = pingFont,
+                        fontStyle = FontStyle.Bold,
+                        richText = true
+                    };
+                }
+                GUIStyle pingStyle = _pingStyle;
 
                 float pfH = 30f * pfDpi;
                 float pfY = Screen.height - 48f * pfDpi;
 
                 // Drop shadow (plain text so the dark colour isn't overridden by the rich-text tags)
                 GUI.color = new Color(0, 0, 0, 0.8f);
-                GUI.Label(new Rect(0, pfY + 2f * pfDpi, Screen.width, pfH), plain, pingStyle);
+                GUI.Label(new Rect(0, pfY + 2f * pfDpi, Screen.width, pfH), plainText, pingStyle);
 
                 // Main text
                 GUI.color = Color.white;
-                GUI.Label(new Rect(0, pfY, Screen.width, pfH), rich, pingStyle);
+                GUI.Label(new Rect(0, pfY, Screen.width, pfH), richText, pingStyle);
             }
         }
 
         // Clock overlay: live date + time pinned to the bottom-left corner, shown
         // everywhere (menu, lobby, in-game). Respects the 24hr/12hr setting used elsewhere.
-        if (CheatToggles.showClock && !MalumMenu.isPanicked)
+        if (CheatToggles.showClock && !MalumMenu.isPanicked && repaint)
         {
             float cDpi = Mathf.Max(1f, Screen.height / 1080f);
             string fmt = CheatToggles.chatTimestamp24hr
                 ? "ddd, MMM d, yyyy   •   HH:mm:ss"
                 : "ddd, MMM d, yyyy   •   h:mm:ss tt";
-            string clock = System.DateTime.Now.ToString(fmt);
-
-            var clockStyle = new GUIStyle(GUI.skin.label)
+            // The text changes once a second, so only rebuild it then
+            var nowTime = System.DateTime.Now;
+            long second = nowTime.Ticks / System.TimeSpan.TicksPerSecond;
+            if (second != _clockSecond || fmt != _clockFmt || _clockText == null)
             {
-                alignment = TextAnchor.LowerLeft,
-                fontSize = Mathf.RoundToInt(16f * cDpi),
-                fontStyle = FontStyle.Bold,
-                richText = true
-            };
+                _clockSecond = second; _clockFmt = fmt;
+                _clockText = nowTime.ToString(fmt);
+            }
+            string clock = _clockText;
+
+            int clockFont = Mathf.RoundToInt(16f * cDpi);
+            if (_clockStyle == null || _clockStyleFont != clockFont)
+            {
+                _clockStyleFont = clockFont;
+                _clockStyle = new GUIStyle(GUI.skin.label)
+                {
+                    alignment = TextAnchor.LowerLeft,
+                    fontSize = clockFont,
+                    fontStyle = FontStyle.Bold,
+                    richText = true
+                };
+            }
+            var clockStyle = _clockStyle;
 
             float cPad = 10f * cDpi;
             float cH = 26f * cDpi;

@@ -266,12 +266,12 @@ public struct CheatToggles
     public static bool voteImmune;
     public static bool forceRole;
     public static RoleTypes? forcedRole;
-    public static bool showRolesMenu;
     public static bool skipMeeting;
     public static bool forceStartGame;
     public static bool noGameEnd;
     public static bool showProtectMenu;
     public static bool noOptionsLimits;
+    public static bool showHostSettings;
     public static bool ejectPlayer;
     public static bool killPlayer;
     public static bool telekillPlayer;
@@ -283,8 +283,6 @@ public struct CheatToggles
     public static bool disableMeetings;
     public static bool banMidGame;
     public static bool disableSecurityCameras;
-    public static bool assignRolesNextRound;
-    public static bool discoParty;
     public static bool spamReportBodies;
 
     // Host Role Assigner (see MalumRoleAssign / HostOnlyTab). When enabled, as host we hook
@@ -376,11 +374,11 @@ public struct CheatToggles
         { "Doors", 1f },
         { "Tasks", 1f },
         { "Protect", 1f },
-        { "Roles", 1f },
         { "ChatLog", 1f },
         { "Wardrobe", 1f },
         { "WindowScales", 1f },
         { "Keybinds", 1f },
+        { "HostSettings", 1f },
     };
     public const float MinWindowScale = 0.5f;
     public const float MaxWindowScale = 2.5f;

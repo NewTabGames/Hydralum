@@ -77,18 +77,32 @@ namespace HydraMenu.ui
 			return (int)GUILayout.HorizontalSlider(currentVent, firstKey, vents.Count - 1);
 		}
 
+		// A button that looks like a ticked toggle. Made once per skin (a new style every call, every frame, made a
+		// lot of throwaway memory while the menu was open).
+		private static GUIStyle _toggleOn;
+		private static System.IntPtr _toggleOnSkin;
+
+		private static GUIStyle ToggleOnLook()
+		{
+			GUIStyle skinToggle = GUI.skin.toggle;
+			if(_toggleOn == null || _toggleOnSkin != skinToggle.Pointer)
+			{
+				_toggleOnSkin = skinToggle.Pointer;
+				_toggleOn = new GUIStyle(skinToggle);
+				_toggleOn.normal = _toggleOn.onNormal;
+				_toggleOn.active = _toggleOn.onActive;
+				_toggleOn.hover = _toggleOn.onHover;
+			}
+			return _toggleOn;
+		}
+
 		public static bool PlayerSpecificToggle(string label, PlayerControl selectedPlayer, ref PlayerControl currentPlayer)
 		{
-			GUIStyle toggle = new GUIStyle(GUI.skin.toggle);
+			GUIStyle toggle;
 			// We do not want the toggle to appear as enabled if selectedPlayer and currentPlayer are both null
 			bool isCurrentSelection = selectedPlayer != null && selectedPlayer == currentPlayer;
 
-			if(isCurrentSelection)
-			{
-				toggle.normal = toggle.onNormal;
-				toggle.active = toggle.onActive;
-				toggle.hover = toggle.onHover;
-			}
+			toggle = isCurrentSelection ? ToggleOnLook() : GUI.skin.toggle;
 
 			// The GUILayout::Toggle function always returns the current state of the toggle
 			// It is possible to determine when the toggle is changed, however it requires messy hacks involving getters and setters
@@ -104,15 +118,10 @@ namespace HydraMenu.ui
 
 		public static bool PlayerSpecificToggle(string label, PlayerControl selectedPlayer, HashSet<int> currentPlayers)
 		{
-			GUIStyle toggle = new GUIStyle(GUI.skin.toggle);
+			GUIStyle toggle;
 			bool isSelected = selectedPlayer != null && currentPlayers.Contains(selectedPlayer.GetHashCode());
 
-			if(isSelected)
-			{
-				toggle.normal = toggle.onNormal;
-				toggle.active = toggle.onActive;
-				toggle.hover = toggle.onHover;
-			}
+			toggle = isSelected ? ToggleOnLook() : GUI.skin.toggle;
 
 			// The GUILayout::Toggle function always returns the current state of the toggle
 			// It is possible to determine when the toggle is changed, however it requires messy hacks involving getters and setters
@@ -134,15 +143,10 @@ namespace HydraMenu.ui
 
 		public static bool GlobalPlayerSpecificToggle(string label, HashSet<int> currentPlayers)
 		{
-			GUIStyle toggle = new GUIStyle(GUI.skin.toggle);
+			GUIStyle toggle;
 			bool enabled = currentPlayers.Count != 0;
 
-			if(enabled)
-			{
-				toggle.normal = toggle.onNormal;
-				toggle.active = toggle.onActive;
-				toggle.hover = toggle.onHover;
-			}
+			toggle = enabled ? ToggleOnLook() : GUI.skin.toggle;
 
 			if(GUILayout.Button(label, toggle))
 			{

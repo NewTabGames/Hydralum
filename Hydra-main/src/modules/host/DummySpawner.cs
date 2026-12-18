@@ -271,6 +271,63 @@ namespace HydraMenu.modules.host
 			if(notify && spawned > 0) Hydra.notifications.Send("Spawn Dummy", $"Spawned {spawned} dumm{(spawned == 1 ? "y" : "ies")} {label}.", 5);
 		}
 
+		// Turns every dummy into a copy of the current "Copy of" pick (Everyone mixes them), each one reappearing
+		// where it stood. Used when "Copy of" changes: a dummy's look comes from the player it was spawned from,
+		// so the only way to change it is to replace it.
+		public static void RespawnAll()
+		{
+			Prune();
+			Respawn(new List<PlayerControl>(dummies), true);
+		}
+
+		// Starting a mode that keeps its own set of dummies (Formation, Pattern, Surround All) with one player picked in
+		// "Copy of": the dummies that are copies of someone else are replaced with copies of the pick, where they stood.
+		// With Everyone picked, any copy fits, so nothing changes.
+		public static void RespawnOthers()
+		{
+			if(spawnMix) return;
+			PlayerControl source = SpawnSource();
+			if(source == null) return;
+
+			Prune();
+			List<PlayerControl> others = new List<PlayerControl>();
+			foreach(PlayerControl dummy in dummies)
+			{
+				if(dummy != null && dummy.PlayerId != source.PlayerId) others.Add(dummy);
+			}
+			Respawn(others, false);
+		}
+
+		private static void Respawn(List<PlayerControl> toReplace, bool notifyBusy)
+		{
+			if(toReplace.Count == 0 || !SpawningAllowed || !CanUse("Spawn Dummy")) return;
+			if(IsSpawning)
+			{
+				if(notifyBusy) Hydra.notifications.Send("Spawn Dummy", "Still spawning the last batch, pick again once it's done.");
+				return;
+			}
+
+			List<Vector2> spots = new List<Vector2>();
+			foreach(PlayerControl dummy in toReplace) spots.Add(dummy.transform.position);
+
+			IsSpawning = true;
+			AmongUsClient.Instance.StartCoroutine(RespawnRoutine(toReplace, spots, routineEpoch).WrapToIl2Cpp());
+		}
+
+		private static IEnumerator RespawnRoutine(List<PlayerControl> toReplace, List<Vector2> spots, int epoch)
+		{
+			IEnumerator despawn = DespawnListRoutine(toReplace, epoch, false);
+			while(despawn.MoveNext()) yield return despawn.Current;
+			if(epoch != routineEpoch) yield break;
+
+			// The despawn just cleared IsSpawning; take it back before anything else can start spawning
+			IsSpawning = true;
+			string label = spawnMix ? "of different players" : $"of {SpawnSource()?.Data?.PlayerName}";
+			int next = 0;
+			IEnumerator spawn = SpawnManyRoutine(SpawnSource, spots.Count, _ => next < spots.Count ? spots[next++] : (Vector2?)null, true, epoch, label, false);
+			while(spawn.MoveNext()) yield return spawn.Current;
+		}
+
 		// Removes the `count` most recently spawned dummies (automatic spawning uses it to trim extras), spaced out
 		// like spawning so a big trim doesn't flood the server
 		public static void DespawnNewest(int count)
@@ -282,13 +339,19 @@ namespace HydraMenu.modules.host
 
 		private static IEnumerator DespawnNewestRoutine(int count, int epoch, bool notify)
 		{
-			int removed = 0;
-			bool failed = false;
-			// The newest `count`, newest first. One that fails is skipped (and kept, so it still shows up), so it
-			// can't block the older ones behind it.
+			// The newest `count`, newest first
 			Prune();
 			List<PlayerControl> toRemove = new List<PlayerControl>();
 			for(int k = dummies.Count - 1; k >= 0 && toRemove.Count < count; k--) toRemove.Add(dummies[k]);
+			return DespawnListRoutine(toRemove, epoch, notify);
+		}
+
+		// Removes the given dummies in order. One that fails is skipped (and kept, so it still shows up), so it can't
+		// block the ones behind it.
+		private static IEnumerator DespawnListRoutine(List<PlayerControl> toRemove, int epoch, bool notify)
+		{
+			int removed = 0;
+			bool failed = false;
 			int next = 0;
 			while(next < toRemove.Count && !failed && epoch == routineEpoch)
 			{

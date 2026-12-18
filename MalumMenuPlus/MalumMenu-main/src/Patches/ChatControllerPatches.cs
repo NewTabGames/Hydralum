@@ -101,6 +101,44 @@ public static class ChatController_AddChat
 [HarmonyPatch(typeof(ChatController), nameof(ChatController.Update))]
 public static class ChatController_Update
 {
+
+    private const float RestyleBurstSeconds = 0.3f;   // restyle every frame for this long after a change
+    private const float RestyleRecheckSeconds = 0.5f; // otherwise re-check all bubbles this often
+
+    private static bool _wasOpen;
+    private static int _lastLayout = int.MinValue;
+    private static int _lastSettings = int.MinValue;
+    private static float _burstUntil, _nextRecheck;
+
+    // Called when a bubble is added or (re)assigned to a player
+    public static void MarkChatChanged() => _burstUntil = Time.unscaledTime + RestyleBurstSeconds;
+
+    private static bool ShouldRestyle(ChatController chat)
+    {
+        float now = Time.unscaledTime;
+        bool changed = false;
+
+        if (!_wasOpen) changed = true;   // the chat was just opened
+        _wasOpen = true;
+
+        // New message: the bubble count or the last bubble changes (when the chat is full, the oldest bubble is
+        // reused as the newest, so the count alone stays the same)
+        var inner = chat.scroller.Inner;
+        int count = inner.childCount;
+        var last = count > 0 ? inner.GetChild(count - 1) : null;
+        int layout = count * 397 ^ (last != null ? last.GetInstanceID() : 0);
+        if (layout != _lastLayout) { _lastLayout = layout; changed = true; }
+
+        bool colorBlind = false;
+        try { colorBlind = AmongUs.Data.DataManager.Settings?.Accessibility != null && AmongUs.Data.DataManager.Settings.Accessibility.ColorBlindMode; } catch { }
+        int settings = (CheatToggles.chatDarkMode ? 1 : 0) | (CheatToggles.chatColorTags ? 2 : 0) | (colorBlind ? 4 : 0);
+        if (settings != _lastSettings) { _lastSettings = settings; changed = true; }
+
+        if (changed) _burstUntil = now + RestyleBurstSeconds;
+        if (now < _burstUntil) return true;
+        if (now >= _nextRecheck) { _nextRecheck = now + RestyleRecheckSeconds; return true; }
+        return false;
+    }
     // Postfix patch of ChatController.Update to unlock longer message length and update live color tags
     public static void Postfix(ChatController __instance)
     {
@@ -137,10 +175,13 @@ public static class ChatController_Update
         }
         catch { }
 
-        // Restyle bubbles only while the chat is actually on screen. This loop runs every frame over every bubble
-        // in the session's chat history (GetComponent + translated colour-name strings per bubble), so doing it
-        // with the chat closed was pure per-frame garbage that grew the longer the session went on.
-        if (__instance?.scroller?.Inner != null && __instance.IsOpenOrOpening)
+        // Restyle bubbles only while the chat is actually on screen, and only when something changed: a message
+        // was added, the chat was opened, one of the chat settings was flipped - plus a short burst of frames after
+        // each of those (the game can repaint a new bubble white a frame after setting it up) and a light re-check
+        // twice a second (catches players dying, colour changes and the game reusing old bubbles). Doing every
+        // bubble every frame was wasted work that grew with the chat history.
+        if (__instance == null || !__instance.IsOpenOrOpening) _wasOpen = false;
+        if (__instance?.scroller?.Inner != null && __instance.IsOpenOrOpening && ShouldRestyle(__instance))
         {
             for (int i = 0; i < __instance.scroller.Inner.childCount; i++)
             {

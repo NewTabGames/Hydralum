@@ -20,11 +20,11 @@ public class WindowScalesUI : MonoBehaviour
         ("Doors", "Doors"),
         ("Tasks", "Tasks"),
         ("Protect", "Protect Players"),
-        ("Roles", "Assign Roles"),
         ("ChatLog", "Chat Log"),
         ("Wardrobe", "Wardrobe Overlay"),
         ("WindowScales", "Pop-up Window Scales"),
         ("Keybinds", "Keybind Settings"),
+        ("HostSettings", "Host Lobby Settings"),
     };
 
     private void Start()

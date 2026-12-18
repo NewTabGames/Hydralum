@@ -32,9 +32,11 @@ namespace HydraMenu.ui
 
 		private static readonly Dictionary<string, Texture2D> CachedTextures = new Dictionary<string, Texture2D>();
 
-		public static GUIStyle MainBox
+		private static GUIStyle _MainBox;
+		public static GUIStyle MainBox => Cached(ref _MainBox, BuildMainBox);
+
+		private static GUIStyle BuildMainBox()
 		{
-			get
 			{
 				GUIStyle style = new GUIStyle();
 
@@ -53,9 +55,11 @@ namespace HydraMenu.ui
 			}
 		}
 
-		public static GUIStyle SectionBox
+		private static GUIStyle _SectionBox;
+		public static GUIStyle SectionBox => Cached(ref _SectionBox, BuildSectionBox);
+
+		private static GUIStyle BuildSectionBox()
 		{
-			get
 			{
 				GUIStyle style = new GUIStyle();
 
@@ -69,9 +73,11 @@ namespace HydraMenu.ui
 			}
 		}
 
-		public static GUIStyle SectionBoxActive
+		private static GUIStyle _SectionBoxActive;
+		public static GUIStyle SectionBoxActive => Cached(ref _SectionBoxActive, BuildSectionBoxActive);
+
+		private static GUIStyle BuildSectionBoxActive()
 		{
-			get
 			{
 				GUIStyle style = new GUIStyle();
 
@@ -88,9 +94,11 @@ namespace HydraMenu.ui
 			}
 		}
 
-		public static GUIStyle PlayerBox
+		private static GUIStyle _PlayerBox;
+		public static GUIStyle PlayerBox => Cached(ref _PlayerBox, BuildPlayerBox);
+
+		private static GUIStyle BuildPlayerBox()
 		{
-			get
 			{
 				GUIStyle style = new GUIStyle();
 
@@ -105,9 +113,11 @@ namespace HydraMenu.ui
 			}
 		}
 
-		public static GUIStyle PlayerBoxActive
+		private static GUIStyle _PlayerBoxActive;
+		public static GUIStyle PlayerBoxActive => Cached(ref _PlayerBoxActive, BuildPlayerBoxActive);
+
+		private static GUIStyle BuildPlayerBoxActive()
 		{
-			get
 			{
 				GUIStyle style = new GUIStyle();
 
@@ -125,7 +135,59 @@ namespace HydraMenu.ui
 			}
 		}
 
+		// Styles are made once and reused: making a new one every time (every row, every frame) created a lot of
+		// throwaway memory while the menu was open, which forced the regular cleanup pauses (stutter). They're
+		// remade when the menu size or opacity changes, or the theme textures are cleared.
+		private static float _cacheScale = -1f, _cacheOpacity = -1f;
+		private static readonly Dictionary<string, GUIStyle> CachedColorBoxes = new Dictionary<string, GUIStyle>();
+
+		private static int _textureCheckFrame = -1;
+
+		private static void CheckCache()
+		{
+			// Once a frame, make sure no cached texture was destroyed (e.g. unloaded); if one was, rebuild
+			if(_textureCheckFrame != Time.frameCount)
+			{
+				_textureCheckFrame = Time.frameCount;
+				bool lost = false;
+				foreach(var tex in CachedTextures.Values) if(tex == null) { lost = true; break; }
+				if(lost)
+				{
+					var dead = new List<string>();
+					foreach(var pair in CachedTextures) if(pair.Value == null) dead.Add(pair.Key);
+					foreach(var key in dead) CachedTextures.Remove(key);
+					ResetStyles();
+				}
+			}
+
+			if(_cacheScale == MainUI.scale && _cacheOpacity == menuOpacity) return;
+			_cacheScale = MainUI.scale;
+			_cacheOpacity = menuOpacity;
+			ResetStyles();
+		}
+
+		private static void ResetStyles()
+		{
+			_MainBox = _SectionBox = _SectionBoxActive = _PlayerBox = _PlayerBoxActive = null;
+			CachedColorBoxes.Clear();
+		}
+
+		private static GUIStyle Cached(ref GUIStyle field, System.Func<GUIStyle> build)
+		{
+			CheckCache();
+			return field ??= build();
+		}
+
 		public static GUIStyle CreateCrewmateColorBox(string colorName, Color color)
+		{
+			CheckCache();
+			if(CachedColorBoxes.TryGetValue(colorName, out GUIStyle cached)) return cached;
+			GUIStyle style = BuildCrewmateColorBox(colorName, color);
+			CachedColorBoxes[colorName] = style;
+			return style;
+		}
+
+		private static GUIStyle BuildCrewmateColorBox(string colorName, Color color)
 		{
 			GUIStyle style = new GUIStyle();
 
@@ -142,7 +204,9 @@ namespace HydraMenu.ui
 
 			Hydra.Log.LogInfo($"Cache lookup for texture {textureName} returned a miss, creating the required texture...");
 
-			background = new Texture2D(1, 1);
+			// Kept through scene changes: the game unloads unused assets when the scene changes, and a cached style
+			// pointing at an unloaded texture draws see-through
+			background = new Texture2D(1, 1) { hideFlags = HideFlags.HideAndDontSave };
 			background.SetPixel(0, 0, color.SetAlpha(opacity));
 			background.Apply();
 
@@ -157,6 +221,7 @@ namespace HydraMenu.ui
 				Object.Destroy(texture);
 			}
 			CachedTextures.Clear();
+			ResetStyles();   // the cached styles point at the textures just destroyed
 		}
 	}
 }

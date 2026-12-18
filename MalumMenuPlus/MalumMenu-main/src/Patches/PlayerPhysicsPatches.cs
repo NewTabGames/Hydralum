@@ -12,13 +12,15 @@ public static class PlayerPhysics_LateUpdate
     // FindGameObjectsWithTag + ~200 transform.Find calls every frame in a full lobby - steady garbage that
     // showed up as a GC hitch every second or two (worse at high FPS). Global work now runs once per frame.
     private static int _lastGlobalFrame = -1;
+    private static float _bodiesOffSince = -1f;
+    private static bool _invertWasOn;
 
     public static void Postfix(PlayerPhysics __instance)
     {
         try
         {
-            MalumESP.PlayerNametags(__instance);
-            MalumESP.SeeGhostsCheat(__instance);
+            MalumESP.PlayerNametags(__instance);   // rebuilt 10 times a second per player
+            MalumESP.SeeGhostsCheat(__instance);   // every frame: the game re-hides ghosts every frame
             MalumESP.SeeVanishedPhantomsCheat(__instance);
             TracersHandler.DrawPlayerTracer(__instance);
 
@@ -58,7 +60,13 @@ public static class PlayerPhysics_LateUpdate
             MalumPPMCheats.SetFakeAlivePPM();
             // MalumPPMCheats.ForceRolePPM();
 
-            GameObject[] bodyObjects = GameObject.FindGameObjectsWithTag("DeadBody");
+            // Searching for bodies every frame makes memory; skip it once body tracers and auto-report have been
+            // off for a second (long enough to clear any body line that was showing)
+            if (CheatToggles.tracersBodies || CheatToggles.autoReportBodies) _bodiesOffSince = -1f;
+            else if (_bodiesOffSince < 0f) _bodiesOffSince = Time.unscaledTime;
+            bool scanBodies = _bodiesOffSince < 0f || Time.unscaledTime - _bodiesOffSince < 1f;
+
+            GameObject[] bodyObjects = scanBodies ? GameObject.FindGameObjectsWithTag("DeadBody") : System.Array.Empty<GameObject>();
             foreach(GameObject bodyObject in bodyObjects) // Finds and loops through all dead bodies
             {
                 DeadBody deadBody = bodyObject.GetComponent<DeadBody>();
@@ -84,8 +92,11 @@ public static class PlayerPhysics_LateUpdate
 
             try
             {
-                if (PlayerControl.LocalPlayer != null && PlayerControl.LocalPlayer.MyPhysics != null)
+                // Only touch the speeds while Invert Controls is on, plus once after it turns off
+                bool invert = CheatToggles.invertControls;
+                if ((invert || _invertWasOn) && PlayerControl.LocalPlayer != null && PlayerControl.LocalPlayer.MyPhysics != null)
                 {
+                    _invertWasOn = invert;
                     if (CheatToggles.invertControls)
                     {
                         PlayerControl.LocalPlayer.MyPhysics.Speed = -Mathf.Abs(PlayerControl.LocalPlayer.MyPhysics.Speed);

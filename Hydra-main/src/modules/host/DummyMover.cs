@@ -562,6 +562,10 @@ namespace HydraMenu.modules.host
 			return formationSpots.Count;
 		}
 
+		// Whether the current mode spawns and removes dummies itself to keep the number it needs (Formation, Pattern,
+		// Surround All with automatic spawning on). Those dummies belong to the mode, so "Copy of" re-skins them.
+		public static bool ManagesDummyCount => autoSpawn && RequiredDummies() >= 0;
+
 		// How many dummies the current mode needs, or -1 when it works with any number
 		public static int RequiredDummies()
 		{
@@ -1215,19 +1219,27 @@ namespace HydraMenu.modules.host
 			Vector2 next = state.position + state.direction * frameStep;
 			if(!Blocked(dummy, state.position, next)) return next;
 
-			// Hit a wall: try a few other directions before giving up for this frame
-			for(int attempt = 0; attempt < 8; attempt++)
+			// Something in the way: bend a little at a time (alternating sides, the closer angles first) so the
+			// dummy curves around a table or console like a player would, instead of turning somewhere random
+			float side = Random.value < 0.5f ? 1f : -1f;
+			foreach(float bend in WanderBends)
 			{
-				Vector2 direction = RandomDirection();
-				next = state.position + direction * frameStep;
-				if(Blocked(dummy, state.position, next)) continue;
+				for(int flip = 0; flip < 2; flip++)
+				{
+					Vector2 direction = Rotate(state.direction, bend * (flip == 0 ? side : -side));
+					next = state.position + direction * frameStep;
+					if(Blocked(dummy, state.position, next)) continue;
 
-				state.direction = direction;
-				state.nextTurn = Time.time + Random.Range(1.5f, 4f);
-				return next;
+					state.direction = direction;
+					return next;
+				}
 			}
 
-			return null;
+			// Boxed in, usually because it's already overlapping something (spawned or pushed there): step out with
+			// only the old thin check, so it can't stay frozen in place
+			state.direction = RandomDirection();
+			next = state.position + state.direction * frameStep;
+			return DummyNav.Clear(state.position, next, FeetOffset(dummy), 0f) ? next : (Vector2?)null;
 		}
 
 		// Anyone left inside a vent (Vent stopped or switched part-way) comes out where they are
@@ -1646,11 +1658,14 @@ namespace HydraMenu.modules.host
 		}
 
 		// Dummy `index` of `count` goes to player index % players, evenly around that player's ring
+		// Each player gets a block of dummies in a row (not every Nth one): Copy of Everyone hands out copies
+		// round-robin, so round-robin rings would put every copy of one person around the same player.
 		private static Vector2 SurroundSpot(List<PlayerControl> players, int index, int count)
 		{
-			int playerIndex = index % players.Count;
-			int slot = index / players.Count;
-			int ringSize = Mathf.Max(1, (count - playerIndex + players.Count - 1) / players.Count);
+			int perPlayer = Mathf.Max(1, (Mathf.Max(count, 1) + players.Count - 1) / players.Count);
+			int playerIndex = Mathf.Min(index / perPlayer, players.Count - 1);
+			int slot = index - playerIndex * perPlayer;
+			int ringSize = Mathf.Max(1, Mathf.Min(perPlayer, count - playerIndex * perPlayer));
 			float radius = 0.9f + 0.08f * ringSize;
 			float angle = surroundAngle + slot * Mathf.PI * 2f / ringSize;
 			return (Vector2)players[playerIndex].transform.position + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
@@ -1724,8 +1739,10 @@ namespace HydraMenu.modules.host
 			Vector2 direction = to - from;
 			if(direction.sqrMagnitude < 0.00000001f) return false;
 
+			// Checked along the middle and both edges of the body: a single line from the feet let the body's edge
+			// clip a table, and the game then shoved the dummy back out (the glitchy sliding round the edge)
 			Vector2 end = lookAhead ? to + direction.normalized * 0.25f : to;
-			return PhysicsHelpers.AnythingBetween(from + offset, end + offset, global::Constants.ShipAndObjectsMask, false);
+			return !DummyNav.Clear(from, end, offset, DummyNav.BodyHalfWidth(dummy));
 		}
 
 		// Where a player's collider (their feet) sits relative to their position
@@ -1733,6 +1750,16 @@ namespace HydraMenu.modules.host
 		{
 			if(player == null || player.Collider == null) return Vector2.zero;
 			return (Vector2)player.transform.TransformPoint(player.Collider.offset) - (Vector2)player.transform.position;
+		}
+
+		// Angles (degrees) a wandering dummy tries, in order, to get around something in its way
+		private static readonly float[] WanderBends = { 20f, 40f, 60f, 80f, 100f, 130f, 160f };
+
+		private static Vector2 Rotate(Vector2 v, float degrees)
+		{
+			float r = degrees * Mathf.Deg2Rad;
+			float c = Mathf.Cos(r), s = Mathf.Sin(r);
+			return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c);
 		}
 
 		private static Vector2 RandomDirection()
