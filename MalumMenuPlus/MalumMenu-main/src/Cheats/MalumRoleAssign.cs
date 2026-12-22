@@ -62,7 +62,33 @@ public static class MalumRoleAssign
         else _assigned[playerId] = SelectableRoles[next - 1];
     }
 
-    public static void ClearAll() => _assigned.Clear();
+    public static void ClearAll()
+    {
+        _assigned.Clear();
+        _hnsAssigned.Clear();
+    }
+
+    // ---- Hide and Seek (applied in SeekerAssignPatches) ------------------------------------------
+
+    // PlayerId -> true for Seeker, false for Hider. Absence means "Random".
+    private static readonly Dictionary<byte, bool> _hnsAssigned = new();
+
+    public static bool? GetChosenHns(byte playerId)
+        => _hnsAssigned.TryGetValue(playerId, out var seeker) ? seeker : null;
+
+    // Forward: Random -> Seeker -> Hider -> Random. Backward is the other way around.
+    public static void CycleHns(byte playerId, int dir)
+    {
+        bool? current = GetChosenHns(playerId);
+        bool? next = current == null ? dir > 0
+            : current == true ? (dir > 0 ? false : null)
+            : (dir > 0 ? null : true);
+
+        if (next == null) _hnsAssigned.Remove(playerId);
+        else _hnsAssigned[playerId] = next.Value;
+    }
+
+    public static int CountChosenHns() => _hnsAssigned.Count;
 
     // Directly set a player's pre-chosen role (used by the auto-loop to force itself Impostor each cycle).
     public static void SetChosen(byte playerId, RoleTypes role) => _assigned[playerId] = role;
@@ -97,7 +123,7 @@ public static class MalumRoleAssign
         return list;
     }
 
-    public static void ClearOnLobbyJoin() => _assigned.Clear();
+    public static void ClearOnLobbyJoin() => ClearAll();
 
     // ---- Assignment hook ------------------------------------------------------------------------
 

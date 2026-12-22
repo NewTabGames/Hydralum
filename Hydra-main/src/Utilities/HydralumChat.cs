@@ -32,6 +32,7 @@ namespace HydraMenu
 		private const long KeepMs = 12L * 60 * 60 * 1000;
 		private const double SendCooldownSeconds = 5.2;   // the rules allow one message per 5s
 		private const double PollSeconds = 5;
+		private const double BackgroundPollSeconds = 20;   // with notifications on and the Chat tab closed
 		private const double CleanupSeconds = 60;
 		private const int MaxKept = 300;
 
@@ -62,7 +63,7 @@ namespace HydraMenu
 		private static long lastSeenTs = 0;
 		private static volatile bool polling = false;
 		private static volatile bool sending = false;
-		private static DateTime nextPollUtc = DateTime.MinValue;
+		private static DateTime lastPollUtc = DateTime.MinValue;
 		private static DateTime nextCleanupUtc = DateTime.MinValue;
 		private static DateTime nextSendUtc = DateTime.MinValue;
 
@@ -104,13 +105,51 @@ namespace HydraMenu
 
 		public static double CooldownLeft => Math.Max(0, (nextSendUtc - DateTime.UtcNow).TotalSeconds);
 
-		// Called every frame the Chat tab is on screen. Polls only while someone is looking at the chat.
-		public static void Tick()
+		// ---- Notifications ----
+		public static bool notificationsEnabled = false;
+		private const int MaxPopups = 3;
+		private const int PopupTextLength = 90;   // what fits in a notification box
+		// True until a check has gone through with notifications on, so messages from before that don't pop up
+		private static volatile bool catchingUp = true;
+		private static readonly List<Message> unseen = new List<Message>();
+
+		// Called every frame. The Chat tab does its own checking while it's open.
+		public static void UpdateNotifications(bool tabOpen)
+		{
+			bool enabled = notificationsEnabled && !Hydra.notifications.disableNotifications;
+			if(!enabled) catchingUp = true;
+			else if(!tabOpen) Poll(BackgroundPollSeconds);
+
+			List<Message> arrived;
+			lock(Gate)
+			{
+				if(unseen.Count == 0) return;
+				arrived = new List<Message>(unseen);
+				unseen.Clear();
+			}
+			if(!enabled || tabOpen) return;
+
+			if(arrived.Count > MaxPopups)
+			{
+				Hydra.notifications.Send("Hydralum Chat Notification", $"{arrived.Count} new messages", 6);
+				return;
+			}
+			foreach(var m in arrived)
+			{
+				string text = m.Text.Length > PopupTextLength ? m.Text.Substring(0, PopupTextLength) + "..." : m.Text;
+				Hydra.notifications.Send("Hydralum Chat Notification", $"{m.Name}: {text}", 6);
+			}
+		}
+
+		// Called every frame the Chat tab is on screen.
+		public static void Tick() => Poll(PollSeconds);
+
+		private static void Poll(double interval)
 		{
 			if(!Configured || polling) return;
 			DateTime now = DateTime.UtcNow;
-			if(now < nextPollUtc) return;
-			nextPollUtc = now.AddSeconds(PollSeconds);
+			if((now - lastPollUtc).TotalSeconds < interval) return;
+			lastPollUtc = now;
 			polling = true;
 			Task.Run(async () =>
 			{
@@ -147,7 +186,7 @@ namespace HydraMenu
 				try
 				{
 					SetSendStatus(await SendAsync(text, name, color));
-					nextPollUtc = DateTime.MinValue;   // show it right away
+					lastPollUtc = DateTime.MinValue;   // show it right away
 				}
 				catch(Exception ex) { SetSendStatus("Couldn't send (" + ShortError(ex) + ")"); }
 				finally
@@ -212,6 +251,7 @@ namespace HydraMenu
 			if(json == null) return;
 
 			bool changed = false;
+			bool notify = !catchingUp;
 			using(var doc = JsonDocument.Parse(json))
 			{
 				if(doc.RootElement.ValueKind == JsonValueKind.Object)
@@ -225,6 +265,7 @@ namespace HydraMenu
 							if(m == null) continue;
 							byKey[m.Key] = m;
 							changed = true;
+							if(notify && m.Uid != uid) unseen.Add(m);
 							if(m.Ts > lastSeenTs) lastSeenTs = m.Ts;
 						}
 					}
@@ -249,6 +290,7 @@ namespace HydraMenu
 				if(changed) Version++;
 			}
 
+			catchingUp = false;
 			pollStatus = "";
 		}
 

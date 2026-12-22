@@ -23,7 +23,6 @@ namespace HydraMenu.ui.sections
 			GUILayout.Label($"Phantom:");
 			ModuleManager.phantomVanish.EndlessDuration = GUILayout.Toggle(ModuleManager.phantomVanish.EndlessDuration, "Endless Vanish Duration");
 			ModuleManager.phantomVanish.NoCooldown = GUILayout.Toggle(ModuleManager.phantomVanish.NoCooldown, "No Vanish Cooldown");
-			ModuleManager.noPhantomAnimation.Enabled = GUILayout.Toggle(ModuleManager.noPhantomAnimation.Enabled, "No Vanish/Appear Animation");
 
 			GUILayout.Space(5);
 			GUILayout.Label($"No Kill Checks:");

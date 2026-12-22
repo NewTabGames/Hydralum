@@ -71,6 +71,7 @@ namespace HydraMenu.ui
 			// Chat tab can never leave it stuck on and lock the menu key
 			ChatSection.UpdateFocus();   // clicking off the chat box stops typing
 			DummiesSection.PublishTyping();
+			HydralumChat.UpdateNotifications(ChatSection.IsOpen);
 
 			// Everything below is keyboard handling: skip it while you type in the HydralumScripting code editor.
 			if(TextInputActive()) return;
@@ -172,6 +173,8 @@ namespace HydraMenu.ui
 					_hydraSkin = UnityEngine.Object.Instantiate((UnityEngine.Object)GUI.skin).TryCast<GUISkin>();
 					if(_hydraSkin == null) throw new Exception("skin copy was null");
 					_hydraSkin.hideFlags = HideFlags.HideAndDontSave;
+					// Buttons show rich text so coloured player names (passed through NameText.Safe) are drawn in colour
+					_hydraSkin.button.richText = true;
 					_hydraSkinScale = -1f;
 				}
 				catch(Exception ex)
@@ -328,6 +331,7 @@ namespace HydraMenu.ui
 			public float MenuOpacity { get; set; }
 			public float UiScale { get; set; }
 			public bool DisableNotifications { get; set; }
+			public bool ChatNotifications { get; set; }
 			public bool ShowAntiBotTab { get; set; }
 			public bool OpenOnCursor { get; set; }
 		}
@@ -343,6 +347,7 @@ namespace HydraMenu.ui
 				MenuOpacity = Styles.menuOpacity,
 				UiScale = scale,
 				DisableNotifications = Hydra.notifications.disableNotifications,
+				ChatNotifications = HydralumChat.notificationsEnabled,
 				ShowAntiBotTab = showAntiBotTab,
 				OpenOnCursor = openOnCursor
 			};
@@ -367,6 +372,7 @@ namespace HydraMenu.ui
 			Styles.menuOpacity = Mathf.Clamp(configData.MenuOpacity, 0.0f, 1.0f);
 			scale = Mathf.Clamp(configData.UiScale, 0.5f, 2.0f);
 			Hydra.notifications.disableNotifications = configData.DisableNotifications;
+			HydralumChat.notificationsEnabled = configData.ChatNotifications;
 			showAntiBotTab = configData.ShowAntiBotTab;
 			openOnCursor = configData.OpenOnCursor;
 		}

@@ -89,6 +89,7 @@
 
 - Set Fake Role
 - Set Fake Alive
+- Bypass Comms Sabotage — use your role's ability while comms are sabotaged
 - **Impostor**
   - Kill Reach
   - Allow Tasks
@@ -98,7 +99,7 @@
   - No Ss Cooldown
 - **Crewmate**
   - Show Tasks Menu
-  - Auto Complete Tasks
+  - Auto Complete Tasks *(does nothing as an Impostor, unless you're host with Allow Tasks on)*
 - **Tracker**
   - Endless Tracking
   - No Track Delay
@@ -113,14 +114,24 @@
 - **Detective**
   - Interrogate Reach
   - No Interrogate Cooldown
+  - Max Suspect Limit — always up to 4 suspects per case, whatever the lobby setting
+  - Auto Body Location — fills in the room where a victim died when you open your notes on them (a hallway shows the nearest room)
 - **Influencer**
   - Reach
 - **Guardian Angel**
   - Infinite Protection Range
   - Don't Protect Impostors
-  - No Protect Cooldown *(not host-only; won't re-shield a player who is still shielded, so the shield isn't cut short)*
+  - No Protect Cooldown (Host) — protect as often as you like, even a player who is already shielded
 - **Judge**
-  - Judge Immune
+  - Enable Judge Overrule (No Tasks) — overrule without finishing your tasks
+  - Judge Immune (Host) — cancels an overrule that would eject you and uses the normal vote result instead
+- **Ghost**
+  - Fix Sabotages While Dead
+  - Vote While Dead (Host) — you have to vote before the last living player does
+- **Seeker** *(Hide and Seek)*
+  - Always Show Seeker Map
+  - Always Show Alert Pings
+  - Can Vent As Seeker *(easy for others to detect)*
 - **Change Role** — apply any role to yourself
 
 ### Level *(hidden by default — turn it on with Config › Show "Level" Tab)*
@@ -155,6 +166,7 @@
   - Doors Menu
   - Show Sabotage Menu
   - Custom Sabotage Timer (5–999s)
+  - Custom O2 Code — pick the 5-digit code on the O2 keypad's note *(only you see it)*
   - Open Sabotage Map
   - Disable Sabotage
   - Auto-Fix Reactor/O2 (last 3s)
@@ -291,14 +303,15 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
   - Disable Meetings
   - Spam Report Bodies
   - Skip Meeting
-  - Vote Immune
+  - Vote Immune — you can't be ejected by votes or by a Judge's overrule
   - Eject Player
 - **Role Assign**
-  - Enable Role Assigner
+  - Pick each player's role before the game starts; anyone left on Random is assigned normally
+  - Hide and Seek: pick each player as Seeker or Hider — pick more than one Seeker to have several
 
 ### Votekick
 
-- **Votekick & Rejoin System**
+- **Votekick & Rejoin System** *(rejoining over and over now hits the game's lobby request limit; kept for manual votekicks, Votekick Protection and notifications)*
   - Votekick & Rejoin loop (start / stop)
   - Votekick All (1x)
   - Rejoin Lobby
@@ -406,6 +419,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 - Extend Lobby Timer *(on by default — accepts the lobby-time extension automatically)*
 - Fake Shapeshift Bubble (works as non-host in modded lobbies)
 - Force Start Game
+- Disable Game End *(if an ejection should end the game, players who don't have this on can get stuck on a black screen)*
 - Kill Everyone
 - Kill Everyone (In Lobby) *(clients can't see the body/ghost)*
 - Force Crewmate Victory *(Hide and Seek aware; leaves Disable Game End as you set it)*
@@ -449,13 +463,11 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 - **Phantom**
   - Endless Vanish Duration
   - No Vanish Cooldown
-  - Kill While Vanished
-  - Disable Phantom End Animation
-  - No Phantom Animation — hide the vanish/appear animation from others
 - **No Kill Checks**
   - Kill Ghosts (Host)
   - Kill Other Impostors
   - Kill Vented Players (Host)
+  - Kill While Vanished
   - No Kill Cooldown (Host)
 
 ### Players
@@ -495,6 +507,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
   - Freeze (Host)
   - Reset to Defaults
   - Set Color
+  - Set Level — slider, or type any level *(on official servers: host only, after the game has started)*
 - **Multi-Target Actions** — hold Ctrl to select multiple
 
 ### Visual
@@ -529,11 +542,15 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 - When a cheater is detected (punishment)
 - Send notification
 - Discard RPC
-- Flag Spoofed Platform Data
+- VANISHED tag (Host) — shown above a player whose vanish the anticheat rejected, because everyone else still sees them as invisible
 
 ### Blacklist
 
 - **Auto-Flag** — auto-detect players sending invalid / modded RPCs
+- Flag Spoofed Platform Data
+- Flag Illegal Cosmetics — one notification per player and item in each lobby
+- Flag Sabotage During Meeting
+- Auto-Kick Flagged
 - Flag / Unflag players manually
 - "Flagged" tag shown above flagged players
 - Persistent blacklist (saved by PUID / Friend Code)
@@ -558,7 +575,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
   - Type a level / Set
   - Send Level Update
 - **Platform Spoofer**
-  - Enable Platform Spoofing
+  - Enable Platform Spoofing — includes Unknown, which other menus will flag as spoofed
 - Spoof BetterAmongUs User — BetterAmongUs players see you as a verified BetterAmongUs user
 
 ### Themes
@@ -584,6 +601,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 - **Hydralum Chat** — one global chat room for everyone running Hydralum
   - Uses your Among Us name and color; times shown in your local time
   - Messages disappear after 12 hours; one message every 5 seconds
+  - Enable Notifications — pops up new messages while the Chat tab is closed
 
 ### Info
 

@@ -28,6 +28,9 @@ namespace HydraMenu.modules.spoofer
 			Platforms.Playstation,
 			Platforms.Switch,
 			(Platforms)112,
+			// Unknown (0) is a real enum value but no real client sends it, so menus that check platforms
+			// (including Hydra's own anticheat) will flag it as spoofed.
+			Platforms.Unknown,
 		};
 
 		public static string PlatformName(Platforms p)

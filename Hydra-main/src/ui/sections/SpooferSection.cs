@@ -67,27 +67,27 @@ namespace HydraMenu.ui.sections
 
 			ModuleManager.spoofLevel.Enabled = GUILayout.Toggle(ModuleManager.spoofLevel.Enabled, "Enabled");
 			GUILayout.Label($"Spoofed Level: {ModuleManager.spoofLevel.SpoofedLevel}");
-			ModuleManager.spoofLevel.SpoofedLevel = (uint)GUILayout.HorizontalSlider(ModuleManager.spoofLevel.SpoofedLevel, 1, 200);
+			ModuleManager.spoofLevel.SpoofedLevel = Controls.HorizontalLevelSlider(ModuleManager.spoofLevel.SpoofedLevel);
 
 			GUILayout.BeginHorizontal();
 			if(GUILayout.Button("-100"))
 			{
-				ClampSelectedLevel(ModuleManager.spoofLevel.SpoofedLevel - 100);
+				ClampSelectedLevel(ModuleManager.spoofLevel.SpoofedLevel - 100L);
 			}
 
 			if(GUILayout.Button("-10"))
 			{
-				ClampSelectedLevel(ModuleManager.spoofLevel.SpoofedLevel - 10);
+				ClampSelectedLevel(ModuleManager.spoofLevel.SpoofedLevel - 10L);
 			}
 
 			if(GUILayout.Button("+10"))
 			{
-				ClampSelectedLevel(ModuleManager.spoofLevel.SpoofedLevel + 10);
+				ClampSelectedLevel(ModuleManager.spoofLevel.SpoofedLevel + 10L);
 			}
 
 			if(GUILayout.Button("+100"))
 			{
-				ClampSelectedLevel(ModuleManager.spoofLevel.SpoofedLevel + 100);
+				ClampSelectedLevel(ModuleManager.spoofLevel.SpoofedLevel + 100L);
 			}
 			GUILayout.EndHorizontal();
 
@@ -108,6 +108,7 @@ namespace HydraMenu.ui.sections
 
 			if(GUILayout.Button("Send Level Update"))
 			{
+				ClampSelectedLevel(ModuleManager.spoofLevel.SpoofedLevel);
 				PlayerControl.LocalPlayer.RpcSetLevel(ModuleManager.spoofLevel.SpoofedLevel - 1);
 				Hydra.notifications.Send("Level Updater", $"Your level has been changed to {ModuleManager.spoofLevel.SpoofedLevel}", 5);
 			}
@@ -171,23 +172,15 @@ namespace HydraMenu.ui.sections
 		{
 			if(string.IsNullOrEmpty(levelInput)) return;
 
-			if(ulong.TryParse(levelInput, out ulong typed))
-			{
-				// Keep it inside uint before ClampSelectedLevel narrows it to the anticheat-aware ceiling.
-				uint capped = typed > uint.MaxValue - 1 ? uint.MaxValue - 1 : (uint)typed;
-				ClampSelectedLevel(capped);
-			}
+			if(long.TryParse(levelInput, out long typed)) ClampSelectedLevel(typed);
 
 			levelInput = "";
 		}
 
-		private void ClampSelectedLevel(uint newLevel)
+		// Takes a long so that going below 0 is caught instead of wrapping around to a huge level
+		private void ClampSelectedLevel(long newLevel)
 		{
-			// Do we really need to have an upper bounds on the level value?
-			// I doubt anyone will press the +100 that much anyway
-			uint maxLevel = Utilities.IsAnticheatPresent() ? 100001 : uint.MaxValue - 1;
-
-			ModuleManager.spoofLevel.SpoofedLevel = Math.Clamp(newLevel, 0, maxLevel);
+			ModuleManager.spoofLevel.SpoofedLevel = Utilities.ClampLevel(newLevel);
 		}
 	}
 }

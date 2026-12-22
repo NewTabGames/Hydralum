@@ -58,9 +58,7 @@ public struct CheatToggles
     public static bool noVitalsCooldown;
     public static bool noVentCooldown;
     public static bool endlessVentTime;
-    public static bool endlessVanish;
     public static bool killVanished;
-    public static bool noVanishAnim;
     public static bool noShapeshiftAnim;
     public static bool noShapeshiftCooldown;
 
@@ -72,6 +70,20 @@ public struct CheatToggles
     public static bool gaIgnoreImpostors;
     public static bool gaNoCooldown;
 
+    // Detective
+    public static bool autoDetectiveLocation; // auto-fill the room a victim died in on new notes pages
+    public static bool maxSuspects; // always 4 suspects per case
+
+    // Any role / ghosts
+    public static bool bypassComms; // use role abilities while comms are sabotaged
+    public static bool ghostFixSabotage;
+    public static bool voteWhileDead; // host only
+
+    // Hide and Seek seeker
+    public static bool seekerVent;
+    public static bool seekerMap;
+    public static bool seekerPings;
+
     // Judge
     public static bool judgeNoTasks;
     public static bool judgeImmune;
@@ -82,7 +94,6 @@ public struct CheatToggles
     public static bool seeVanishedPhantoms;
     public static bool seeRoles;
     public static bool seePlayerInfo;
-    public static bool seeDisguises;
     public static bool taskArrows;
     public static bool revealVotes;
     public static bool seeLobbyInfo;
@@ -198,6 +209,8 @@ public struct CheatToggles
     // it out, so everyone sees (and plays against) the custom timer. Float resets to default each session.
     public static bool customSabTimer;
     public static float customSabTimerSeconds = 30f;
+    public static bool customO2Code;
+    public static int o2Code = 69420; // 0-99999, shown with 5 digits
     public static bool sabotageAll;
     public static bool randomSabotage;
     // Momentary: sabotages every system at once but never touches doors (used by the Sabotage All
@@ -289,27 +302,12 @@ public struct CheatToggles
     // AssignRolesFromList to force each player's pre-chosen role.
     public static bool roleAssignerEnabled;
 
-    // Protections - all default off (opt-in); several sit in the network
-    // receive path, so they stay inert until you enable them.
-    public static bool forceDtls;
-    public static bool blockServerTeleports;
-    public static bool blockUnauthorizedSystemUpdates;
-    public static bool protectKickExploit;
-    public static bool blockLargeMessages;
-    public static bool blockInvalidGameData;
-    public static bool hardenedPackedInt;
-    public static bool protectVotingCompleteOverload;
+    // Protections - all default off (opt-in)
     public static bool preventVotekick;
     public static bool shapeshiftBypass;
 
-    // Spoofer
-    public static bool versionSpoof;
-    public static bool moddedProtocol;
-
     // Anticheat - detection + notifications only, all default off
     public static bool anticheat;
-    public static bool anticheatDiscard;
-    public static bool anticheatPlatform;
 
     // Outfits & Avatar
     public static bool colorSniper;
@@ -504,6 +502,7 @@ public struct CheatToggles
         writer.WriteLine($"RadarX = {CheatToggles.radarX.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
         writer.WriteLine($"RadarY = {CheatToggles.radarY.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
         writer.WriteLine($"RadarSize = {CheatToggles.radarSize}");
+        writer.WriteLine($"O2Code = {CheatToggles.o2Code}");
         writer.WriteLine($"RadarOpacity = {CheatToggles.radarOpacity}");
         writer.WriteLine($"VisionRangeOpacity = {CheatToggles.visionRangeOpacity}");
 
@@ -592,6 +591,7 @@ public struct CheatToggles
 
             if (name == "RadarX" && float.TryParse(parts[1].Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var rx)) { CheatToggles.radarX = rx; continue; }
             if (name == "RadarY" && float.TryParse(parts[1].Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ry)) { CheatToggles.radarY = ry; continue; }
+            if (name == "O2Code" && int.TryParse(parts[1].Trim(), out var o2)) { CheatToggles.o2Code = Mathf.Clamp(o2, 0, 99999); continue; }
             if (name == "RadarSize" && int.TryParse(parts[1].Trim(), out var rsize)) { CheatToggles.radarSize = rsize; continue; }
             if (name == "RadarOpacity" && int.TryParse(parts[1].Trim(), out var ropac)) { CheatToggles.radarOpacity = ropac; continue; }
             if (name == "VisionRangeOpacity" && int.TryParse(parts[1].Trim(), out var vropac)) { CheatToggles.visionRangeOpacity = vropac; continue; }

@@ -99,6 +99,7 @@ public static class ForceHost
         VotekickHandler.LastGameCode = roomCode;
         ForceHostHostsKicked = 0;
         ForceHostRunning = true;
+        VotekickHandler.MarkLobbyRequestNow(); // the join that got us here counts toward the lobby-request limit
 
         try { HudManager.Instance?.Notifier?.AddDisconnectMessage("<color=#00ff88>Force Host started...</color>"); } catch { }
 
@@ -174,6 +175,9 @@ public static class ForceHost
                     yield break;
                 }
 
+                // Don't trip the matchmaker's "Too many lobby requests" limit: space rejoins out.
+                yield return VotekickHandler.WaitForLobbyRequestSlot();
+
                 bool joinFailed = false;
                 try
                 {
@@ -244,6 +248,12 @@ public static class ForceHost
                     yield break;
                 }
 
+                // Pace the kick votes by real delta time so a lag spike can't flush them all at once (RPC-spam kick),
+                // and widen the gap to a safe interval when the room has more than one other player.
+                float voteInterval = (VotekickHandler.OtherPlayerCount() > 1)
+                    ? Mathf.Max(ForceHostVoteDelay, VotekickHandler.VoteSendInterval)
+                    : ForceHostVoteDelay;
+
                 for (int i = 0; i < ForceHostVoteCount; i++)
                 {
                     if (!ForceHostRunning)
@@ -261,7 +271,7 @@ public static class ForceHost
                     {
                     }
 
-                    yield return new WaitForSeconds(ForceHostVoteDelay);
+                    yield return VotekickHandler.WaitRealSeconds(voteInterval);
                 }
 
                 ForceHostHostsKicked++;

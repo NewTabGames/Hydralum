@@ -16,6 +16,9 @@ namespace HydraMenu.anticheat
 		// Overflow attack: a malformed join leaves the player's networked data permanently incomplete.
 		public static bool CheckOverflow { get; set; } = true;
 
+		// How long (from join) a player's data may stay incomplete before it counts as an overflow attempt.
+		private const float OverflowGraceSeconds = 15f;
+
 		// Bots / invalid clients join with no friend code at all.
 		public static bool CheckInvalidFriendCode { get; set; } = true;
 
@@ -25,7 +28,7 @@ namespace HydraMenu.anticheat
 			private static void Postfix(ClientData data)
 			{
 				if(!Anticheat.Enabled) return;
-				if(!CheckOverflow && !CheckInvalidFriendCode) return;
+				if(!CheckOverflow && !CheckInvalidFriendCode && !Anticheat.CheckSpoofedPlatforms) return;
 				if(AmongUsClient.Instance == null || data == null) return;
 
 				AmongUsClient.Instance.StartCoroutine(CheckData(data).WrapToIl2Cpp());
@@ -42,14 +45,35 @@ namespace HydraMenu.anticheat
 			PlayerControl player = client.Character;
 			string name = player.Data.PlayerName ?? "Unknown";
 
-			// 1. Overflow attempt - the player's data never completed.
+			// 1. Overflow attempt - the player's data never completed. A legit player on a slow connection can
+			// still be loading at the 3s mark, so keep re-checking once a second and only flag if their data is
+			// still incomplete after OverflowGraceSeconds.
 			if(CheckOverflow && player.Data.IsIncomplete)
 			{
-				Anticheat.Flag(player, $"{name} sent an overflow attempt (their player data never finished syncing).");
-				yield break;
+				float waited = 3f;
+				while(waited < OverflowGraceSeconds)
+				{
+					yield return new WaitForSeconds(1f);
+					waited += 1f;
+
+					if(client == null || client.Character == null || client.Character.Data == null) yield break; // left
+					if(!client.Character.Data.IsIncomplete) break; // finished loading - legit
+				}
+
+				player = client.Character;
+				if(player.Data.IsIncomplete)
+				{
+					name = player.Data.PlayerName ?? "Unknown";
+					Anticheat.Flag(player, $"{name} sent an overflow attempt (their player data never finished syncing).");
+					yield break;
+				}
 			}
 
-			// 2. Invalid / missing friend code (bots join without one).
+			// 2. Spoofed platform. PlatformSpoofer also checks at PlayerControl.Start, but a joining player's client
+			// can't always be found that early, so check again here where we have it directly.
+			PlatformSpoofer.CheckClient(client, player);
+
+			// 3. Invalid / missing friend code (bots join without one).
 			if(CheckInvalidFriendCode && string.IsNullOrEmpty(client.FriendCode))
 			{
 				Anticheat.Flag(player, $"{name} joined with an invalid (empty) friend code.");

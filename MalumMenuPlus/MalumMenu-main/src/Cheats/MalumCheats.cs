@@ -377,6 +377,8 @@ public static class MalumCheats
         }
     }
 
+    private static bool _seekerVentShown;
+
     public static void UseVentCheat(HudManager hudManager)
     {
         // Guard every dereference instead of relying on a blanket try-catch. This runs every frame from
@@ -398,6 +400,16 @@ public static class MalumCheats
             && hudManager.ImpostorVentButton.gameObject != null)
         {
             hudManager.ImpostorVentButton.gameObject.SetActive(CheatToggles.unlockVents);
+        }
+
+        // Hide and Seek hides the seeker's vent button, so show it only while the cheat is on and hide it again after.
+        if (Utils.isSeeker && !data.IsDead && (CheatToggles.seekerVent || _seekerVentShown)
+            && hudManager != null
+            && hudManager.ImpostorVentButton != null
+            && hudManager.ImpostorVentButton.gameObject != null)
+        {
+            hudManager.ImpostorVentButton.gameObject.SetActive(CheatToggles.seekerVent);
+            _seekerVentShown = CheatToggles.seekerVent;
         }
     }
 

@@ -213,18 +213,15 @@ public static class TrackerRole_FindClosestTarget
     }
 }
 
-// Guardian Angel No Protect Cooldown: zero the protect cooldown each tick (and clear the ability
-// button's cooldown fill) so the Guardian Angel can protect on demand. Purely client-side and not
-// host-only - GuardianAngelRole.cooldownSecondsRemaining is a local field read by the IsCoolingDown
-// gate, and RpcProtectPlayer isn't cooldown-validated by the server - so it only touches our own GA
-// (AmOwner). Same mechanism as the Influencer's No Message Cooldown above. Postfix runs after the
-// role's own UpdateCooldown so our zero is what sticks for the frame.
+// Guardian Angel No Protect Cooldown (host): zero our own protect cooldown each tick (and clear the ability
+// button's cooldown fill) so we can protect on demand. Postfix runs after the role's own UpdateCooldown so our
+// zero is what sticks for the frame.
 [HarmonyPatch(typeof(GuardianAngelRole), nameof(GuardianAngelRole.FixedUpdate))]
 public static class GuardianAngelRole_FixedUpdate_NoCooldown
 {
     public static void Postfix(GuardianAngelRole __instance)
     {
-        if (!CheatToggles.gaNoCooldown) return;
+        if (!CheatToggles.gaNoCooldown || !Utils.isHost) return;
 
         try
         {
@@ -241,48 +238,26 @@ public static class GuardianAngelRole_FixedUpdate_NoCooldown
         }
         catch { }
     }
-
-    // True when No Protect Cooldown is on and the GA's current target still has a shield up.
-    //
-    // Why this matters: every protect starts its OWN expiry timer on the target (TurnOnProtection runs a
-    // Wait(ProtectionDuration) -> RemoveProtection coroutine on every client, host included), and nothing
-    // cancels an earlier timer when a new protect lands. Vanilla never hits this because the protect
-    // cooldown is longer than the shield, but with no cooldown, re-protecting a shielded player leaves the
-    // OLD timer pending - it fires later and strips the NEW shield early on the host, so the impostor's
-    // kill goes through even though the button "worked". Only re-shielding once the current shield is gone
-    // avoids stacking those stale timers. (Not a host check: the host's CheckProtect doesn't validate the
-    // cooldown at all, so this works as a non-host.)
-    public static bool TargetStillShielded(GuardianAngelRole ga)
-    {
-        if (!CheatToggles.gaNoCooldown || ga == null) return false;
-        var target = ga.currentTarget;
-        return target != null && target.protectedByGuardianId != -1;
-    }
 }
 
-[HarmonyPatch(typeof(GuardianAngelRole), nameof(GuardianAngelRole.UseAbility))]
-public static class GuardianAngelRole_UseAbility_NoStacking
+// Lets a shielded player be protected again with No Protect Cooldown on. Every protect starts its own expiry timer
+// and nothing cancels the earlier one, so the OLD timer would strip the NEW shield early on the host. For a dead
+// host (a Guardian Angel always is) that timer runs on the shield's animation object, and RemoveProtection destroys
+// that object, so dropping the old shield right before the new one lands cancels its timer.
+// This is on ProtectPlayer, not UseAbility, so the old shield is only dropped when a new one is certain to land.
+[HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.ProtectPlayer))]
+public static class PlayerControl_ProtectPlayer_RefreshShield
 {
-    public static bool Prefix(GuardianAngelRole __instance)
+    public static void Prefix(PlayerControl __instance, PlayerControl target)
     {
-        try { return !GuardianAngelRole_FixedUpdate_NoCooldown.TargetStillShielded(__instance); }
-        catch { return true; }
-    }
-}
+        // As a non-host this is only what we see: without it, each re-protect by a no-cooldown host piles another
+        // shield animation onto the target on our screen, and the first one to expire removes them all.
+        if (Utils.isHost && (!CheatToggles.gaNoCooldown || __instance == null || !__instance.AmOwner)) return;
 
-[HarmonyPatch(typeof(GuardianAngelRole), nameof(GuardianAngelRole.SetPlayerTarget))]
-public static class GuardianAngelRole_SetPlayerTarget_NoStacking
-{
-    // Grey the protect button out while the target is still shielded, so it's clear why pressing does nothing.
-    public static void Postfix(GuardianAngelRole __instance)
-    {
         try
         {
-            if (__instance == null || __instance.Player == null || !__instance.Player.AmOwner) return;
-            if (!GuardianAngelRole_FixedUpdate_NoCooldown.TargetStillShielded(__instance)) return;
-
-            var hud = HudManager.Instance;
-            if (hud != null && hud.AbilityButton != null) ((ActionButton)hud.AbilityButton).SetDisabled();
+            if (target == null) return;
+            if (target.protectedByGuardianId != -1) target.RemoveProtection();
         }
         catch { }
     }

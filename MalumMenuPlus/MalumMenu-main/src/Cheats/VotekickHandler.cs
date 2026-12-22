@@ -156,6 +156,72 @@ public static class VotekickHandler
 	private static bool _isRejoining = false;
 	private static bool _isProcessingVote = false;
 
+	// ==================== RPC pacing ====================
+	// Voting every player in one frame fires a burst of CmdAddVote RPCs, which the server treats as spam and kicks
+	// us ("disconnected"). So we space the sends out, and only when there's more than one other player in the room
+	// (a single vote can't burst). The wait sums real delta time, so a lag spike can never flush several on one frame.
+
+	// Minimum seconds between vote RPCs when pacing is active.
+	public static float VoteSendInterval = 0.25f;
+
+	// Everyone in the lobby except the local player.
+	public static int OtherPlayerCount()
+	{
+		int count = 0;
+		try
+		{
+			var all = PlayerControl.AllPlayerControls;
+			if (all != null)
+			{
+				foreach (PlayerControl pc in all)
+				{
+					if (pc != null && !pc.AmOwner) count++;
+				}
+			}
+		}
+		catch { }
+		return count;
+	}
+
+	// Waits at least `seconds` of real elapsed time by summing Time.deltaTime. Unlike WaitForSeconds, after a hitch
+	// (one large deltaTime) it satisfies a single interval, not several, so it never sends twice on the same frame.
+	// seconds <= 0 returns immediately.
+	public static IEnumerator WaitRealSeconds(float seconds)
+	{
+		if (seconds <= 0f) yield break;
+		float elapsed = 0f;
+		while (elapsed < seconds)
+		{
+			elapsed += Time.deltaTime;
+			yield return null;
+		}
+	}
+
+	// ==================== Lobby-request throttle ====================
+	// The matchmaker rate-limits how often we may request to join a lobby ("Too many lobby requests. Please wait a
+	// few minutes"). Every rejoin path waits for a slot first, so join requests stay at least this far apart.
+
+	// Minimum real seconds between lobby join requests.
+	public static float LobbyRequestCooldown = 5f;
+	private static float _lastLobbyRequestTime = -999f;
+
+	// Count "now" as a lobby request (e.g. the join that put us in the current lobby) so the next rejoin waits.
+	public static void MarkLobbyRequestNow()
+	{
+		_lastLobbyRequestTime = Time.realtimeSinceStartup;
+	}
+
+	// Waits, checking the real clock each frame so lag can't shorten it, until LobbyRequestCooldown has passed since
+	// the last request, then stamps "now". yield return this right before every CoJoinOnlineGameFromCode.
+	public static IEnumerator WaitForLobbyRequestSlot()
+	{
+		while (Time.realtimeSinceStartup - _lastLobbyRequestTime < LobbyRequestCooldown)
+		{
+			yield return null;
+		}
+		_lastLobbyRequestTime = Time.realtimeSinceStartup;
+	}
+
 	public static bool HasVotedThisSession(int clientId)
 	{
 		if (VotedThisSession.Contains(clientId))
@@ -301,6 +367,7 @@ public static class VotekickHandler
 		}
 
 		IsVotekickRejoinLoopRunning = true;
+		MarkLobbyRequestNow(); // the join that got us here counts, so the first rejoin still waits out the cooldown
 
 		// ==========================================
 		// PASS 1: Votekick all players (1st vote)
@@ -309,7 +376,7 @@ public static class VotekickHandler
 		VotekickRejoinStatus = "Pass 1/2: Votekicking all players...";
 		try { HudManager.Instance?.Notifier?.AddDisconnectMessage("Pass 1/2: Votekicking all players..."); } catch { }
 
-		VotekickAllInternal(1);
+		yield return VotekickAllSpaced(1);
 		yield return new WaitForSeconds(0.4f);
 
 		// Rejoin 1
@@ -318,6 +385,8 @@ public static class VotekickHandler
 		AmongUsClient.Instance.ExitGame(DisconnectReasons.ExitGame);
 		yield return new WaitForSeconds(0.6f);
 
+		VotekickRejoinStatus = "Pass 1/2: Waiting out lobby cooldown...";
+		yield return WaitForLobbyRequestSlot();
 		var joinRoutine1 = AmongUsClient.Instance.CoJoinOnlineGameFromCode(codeInt);
 		if (joinRoutine1 != null)
 		{
@@ -348,7 +417,7 @@ public static class VotekickHandler
 		VotekickRejoinStatus = "Pass 2/2: Votekicking all players...";
 		try { HudManager.Instance?.Notifier?.AddDisconnectMessage("Pass 2/2: Votekicking all players..."); } catch { }
 
-		VotekickAllInternal(1);
+		yield return VotekickAllSpaced(1);
 		yield return new WaitForSeconds(0.4f);
 
 		// Rejoin 2
@@ -357,6 +426,8 @@ public static class VotekickHandler
 		AmongUsClient.Instance.ExitGame(DisconnectReasons.ExitGame);
 		yield return new WaitForSeconds(0.6f);
 
+		VotekickRejoinStatus = "Pass 2/2: Waiting out lobby cooldown...";
+		yield return WaitForLobbyRequestSlot();
 		var joinRoutine2 = AmongUsClient.Instance.CoJoinOnlineGameFromCode(codeInt);
 		if (joinRoutine2 != null)
 		{
@@ -383,35 +454,55 @@ public static class VotekickHandler
 		_votekickRejoinCoroutine = null;
 	}
 
-	public static int VotekickAllInternal(int votesPerPlayer = 1)
+	// Votekicks every other player, spacing the CmdAddVote RPCs out (see RPC pacing above) so a full lobby doesn't
+	// fire a burst and get us kicked. Paces only when more than one other player is present; reports the number of
+	// players voted via onComplete.
+	public static IEnumerator VotekickAllSpaced(int votesPerPlayer = 1, Action<int> onComplete = null)
 	{
 		if (VoteBanSystem.Instance == null || PlayerControl.AllPlayerControls == null)
 		{
-			return 0;
+			onComplete?.Invoke(0);
+			yield break;
 		}
 
-		int votedCount = 0;
-		string src = PlayerControl.LocalPlayer?.Data?.DefaultOutfit?.PlayerName ?? "Me";
-		foreach (PlayerControl current in PlayerControl.AllPlayerControls)
+		// Snapshot the targets first: the player list (and "voted this session") can change while we pace the sends.
+		var targets = new List<int>();
+		try
 		{
-			if (current == null || current.AmOwner || current.Data == null)
+			foreach (PlayerControl current in PlayerControl.AllPlayerControls)
 			{
-				continue;
+				if (current == null || current.AmOwner || current.Data == null) continue;
+				int clientId = current.Data.ClientId;
+				if (HasVotedThisSession(clientId)) continue;
+				if (!targets.Contains(clientId)) targets.Add(clientId);
 			}
-			int clientId = current.Data.ClientId;
-			if (HasVotedThisSession(clientId))
-			{
-				continue;
-			}
+		}
+		catch { }
 
+		// One vote can't burst; several across a populated room can. Only pace when it matters.
+		float interval = OtherPlayerCount() > 1 ? VoteSendInterval : 0f;
+
+		int votedCount = 0;
+		bool first = true;
+		foreach (int clientId in targets)
+		{
 			for (int i = 0; i < votesPerPlayer; i++)
 			{
-				VoteBanSystem.Instance.CmdAddVote(clientId);
+				if (!first) yield return WaitRealSeconds(interval);
+				first = false;
+
+				if (VoteBanSystem.Instance == null)
+				{
+					onComplete?.Invoke(votedCount);
+					yield break;
+				}
+				try { VoteBanSystem.Instance.CmdAddVote(clientId); } catch { }
 			}
 			RecordVoteSent(clientId, votesPerPlayer);
 			votedCount++;
 		}
-		return votedCount;
+
+		onComplete?.Invoke(votedCount);
 	}
 
 	public static void VotekickAllNow()
@@ -420,15 +511,24 @@ public static class VotekickHandler
 		{
 			return;
 		}
-		int count = VotekickAllInternal(1);
-		if (count > 0)
+
+		MonoBehaviour runner = MalumMenu.menuUI != null ? (MonoBehaviour)MalumMenu.menuUI : AmongUsClient.Instance;
+		if (runner == null)
 		{
-			try { HudManager.Instance?.Notifier?.AddDisconnectMessage($"Votekicked {count} player(s) (1 vote)."); } catch { }
+			return;
 		}
-		else
+
+		runner.StartCoroutine(VotekickAllSpaced(1, count =>
 		{
-			try { HudManager.Instance?.Notifier?.AddDisconnectMessage("<color=#ffaa00>Already voted all players this session! Rejoin to vote again.</color>"); } catch { }
-		}
+			if (count > 0)
+			{
+				try { HudManager.Instance?.Notifier?.AddDisconnectMessage($"Votekicked {count} player(s) (1 vote)."); } catch { }
+			}
+			else
+			{
+				try { HudManager.Instance?.Notifier?.AddDisconnectMessage("<color=#ffaa00>Already voted all players this session! Rejoin to vote again.</color>"); } catch { }
+			}
+		}));
 	}
 
 	public static void VotekickPlayer(PlayerControl player)
@@ -548,6 +648,7 @@ public static class VotekickHandler
 			yield break;
 		}
 
+		yield return WaitForLobbyRequestSlot();
 		var joinRoutine = AmongUsClient.Instance.CoJoinOnlineGameFromCode(gameId);
 		if (joinRoutine != null)
 		{

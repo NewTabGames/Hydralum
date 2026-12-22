@@ -44,7 +44,8 @@ namespace HydraMenu.anticheat
 
 			if(AlwaysIllegal.Contains(cosmeticId))
 			{
-				Anticheat.Flag(player, $"{player.Data.PlayerName} is wearing an illegal {slot} ({cosmeticId}) that cannot be obtained legitimately.");
+				if(FirstReport(player, cosmeticId))
+					Anticheat.Flag(player, $"{player.Data.PlayerName} is wearing an illegal {slot} ({cosmeticId}) that cannot be obtained legitimately.");
 				return;
 			}
 
@@ -59,9 +60,24 @@ namespace HydraMenu.anticheat
 				Platforms platform = client.PlatformData.Platform;
 				if(System.Array.IndexOf(allowedPlatforms, platform) >= 0) return; // legit on one of its platforms
 
+				if(!FirstReport(player, cosmeticId)) return;
 				string allowed = string.Join("/", allowedPlatforms);
 				Anticheat.Flag(player, $"{player.Data.PlayerName} is wearing a {allowed}-exclusive {slot} ({cosmeticId}) on {platform}, which cannot be obtained there.");
 			}
+		}
+
+		// The lobby re-scan below checks every outfit every couple of seconds, and Anticheat.Flag notifies on every
+		// call, so the same player + item used to spam the notification. Report each player + item once per lobby
+		// (the key includes the lobby's GameId, so a new lobby reports again).
+		private static readonly HashSet<string> _reported = new HashSet<string>();
+
+		private static bool FirstReport(PlayerControl player, string cosmeticId)
+		{
+			string who = !string.IsNullOrEmpty(player.Data.Puid) ? player.Data.Puid
+				: !string.IsNullOrEmpty(player.Data.FriendCode) ? player.Data.FriendCode
+				: player.PlayerId.ToString();
+			int gameId = AmongUsClient.Instance != null ? AmongUsClient.Instance.GameId : 0;
+			return _reported.Add($"{gameId}|{who}|{cosmeticId}");
 		}
 
 		// Scans every cosmetic slot of a player's current outfit.
@@ -94,8 +110,8 @@ namespace HydraMenu.anticheat
 		// player who JOINS a lobby already wearing an illegal cosmetic and never re-equips it would be missed
 		// by both that scan AND the per-RPC SetXStr checks (which only fire on a mid-lobby change). This
 		// throttled re-scan closes the gap - it re-checks each player's outfit a couple of seconds apart until
-		// the data is present and they're caught. AutoFlag de-dupes, so a flagged player is recorded/notified
-		// exactly once no matter how many times we re-scan. It also means platform-exclusive checks run once
+		// the data is present and they're caught. FirstReport de-dupes, so a flagged player is recorded/notified
+		// once per lobby no matter how many times we re-scan. It also means platform-exclusive checks run once
 		// the client/platform data is available, not just at the (too-early) Start.
 		//
 		// LOBBY-ONLY: outfits can only be changed in the pre-game lobby, so once a match starts there's nothing

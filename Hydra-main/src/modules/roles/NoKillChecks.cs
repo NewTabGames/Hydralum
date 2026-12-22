@@ -25,6 +25,10 @@ namespace HydraMenu.modules.roles
 			{
 				if(!Instance.Enabled || !Instance.NoKillCooldown || __instance != PlayerControl.LocalPlayer) return;
 
+				// Same condition as KillBypass below: as a non-host in a server-anticheat lobby the kill still goes
+				// through the cooldown check, so zeroing the timer only made the button look ready when it wasn't.
+				if(!AmongUsClient.Instance.AmHost && Utilities.IsAnticheatPresent()) return;
+
 				time = 0.0f;
 			}
 		}

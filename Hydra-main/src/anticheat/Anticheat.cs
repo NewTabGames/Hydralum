@@ -145,6 +145,7 @@ namespace HydraMenu.anticheat
 			if(player != null && AmongUsClient.Instance.AmHost && rpcCheck.IsHostOnly())
 			{
 				Flag(player, $"{player.Data.PlayerName} sent the {rpc} RPC while non-host.");
+				RejectedVanishEsp.OnRejected(player, rpc); // everyone else still gets a rejected StartVanish - show "VANISHED"
 				return false;
 			}
 

@@ -17,19 +17,20 @@ namespace HydraMenu.modules.spoofer
 		[HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcSetLevel))]
 		class SetLevel
 		{
-			static void Prefix(ref uint level)
+			static void Prefix(PlayerControl __instance, ref uint level)
 			{
-				if(!Instance.Enabled) return;
+				if(!Instance.Enabled || !__instance.AmOwner) return;
 
-				level = Instance.SpoofedLevel - 1;
+				level = Utilities.ClampLevel(Instance.SpoofedLevel) - 1;
 			}
 		}
 
 		protected override void OnEnable()
 		{
-			if(PlayerControl.LocalPlayer != null && PlayerControl.LocalPlayer.Data != null && PlayerControl.LocalPlayer.Data.PlayerLevel != SpoofedLevel)
+			uint level = Utilities.ClampLevel(SpoofedLevel) - 1;
+			if(PlayerControl.LocalPlayer != null && PlayerControl.LocalPlayer.Data != null && PlayerControl.LocalPlayer.Data.PlayerLevel != level)
 			{
-				PlayerControl.LocalPlayer.RpcSetLevel(SpoofedLevel);
+				PlayerControl.LocalPlayer.RpcSetLevel(level);
 			}
 		}
 

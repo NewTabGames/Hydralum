@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace HydraMenu.modules.host
 {
-	// Hand animation paths, ported from MalumMenuPlus's Hand Animation (Cheats/MalumCheats.cs HandAnimationCheat).
+	// Hand animation paths.
 	// These give the hand's position over time around a centre point (a player's feet position). DummyMover's
 	// Pattern mode scales them up and moves the dummies' bodies along them.
 	internal static class DummyHands

@@ -58,6 +58,8 @@ namespace HydraMenu.ui.sections
 		private Controls.PlayerColors selectedColor = Controls.PlayerColors.Red;
 		private int selectedVent = 0;
 		private uint selectedLevel = 200;
+		private string levelInput = "";
+		private bool typingLevel = false;
 
 		// Jail Vent rows that come and go, decided on Layout so a click can't change the control count mid-event
 		private bool jailShowRoomPicker = false;
@@ -544,19 +546,70 @@ namespace HydraMenu.ui.sections
 
 			GUILayout.Space(5);
 			GUILayout.Label($"Change level to: {selectedLevel}");
-			selectedLevel = (uint)GUILayout.HorizontalSlider(selectedLevel, 0, 200);
+			selectedLevel = Controls.HorizontalLevelSlider(selectedLevel);
+
+			string levelLabel = typingLevel
+				? (string.IsNullOrEmpty(levelInput) ? "Type a level, then Enter..." : levelInput + "_")
+				: "Type a level (click)";
+			if(GUILayout.Button(levelLabel))
+			{
+				if(typingLevel) ApplyTypedLevel();
+				typingLevel = !typingLevel;
+			}
+			if(typingLevel) CaptureLevelInput();
 
 			GUILayout.BeginHorizontal();
 			if(GUILayout.Button("Funny Level"))
 			{
+				typingLevel = false;
+				levelInput = "";
 				selectedLevel = 69420;
 			}
 
 			if(GUILayout.Button("Set Level"))
 			{
+				// Use what's typed even if Enter wasn't pressed
+				if(typingLevel) ApplyTypedLevel();
+				typingLevel = false;
 				Utilities.SetPlayerLevel(target, selectedLevel);
 			}
 			GUILayout.EndHorizontal();
+		}
+
+		// Builds the typed level from key presses (digits only). Enter applies it; Escape cancels.
+		private void CaptureLevelInput()
+		{
+			Event e = Event.current;
+			if(e == null || e.type != EventType.KeyDown) return;
+
+			if(e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter)
+			{
+				ApplyTypedLevel();
+				typingLevel = false;
+				e.Use();
+			}
+			else if(e.keyCode == KeyCode.Escape)
+			{
+				levelInput = "";
+				typingLevel = false;
+				e.Use();
+			}
+			else if(e.keyCode == KeyCode.Backspace)
+			{
+				if(levelInput.Length > 0) levelInput = levelInput.Substring(0, levelInput.Length - 1);
+				e.Use();
+			}
+			else if(e.character >= '0' && e.character <= '9' && levelInput.Length < 10)
+			{
+				levelInput += e.character;
+				e.Use();
+			}
+		}
+
+		private void ApplyTypedLevel()
+		{
+			if(long.TryParse(levelInput, out long typed)) selectedLevel = Utilities.ClampLevel(typed);
+			levelInput = "";
 		}
 
 		private void RenderMultiPlayerControls(List<PlayerControl> targets)

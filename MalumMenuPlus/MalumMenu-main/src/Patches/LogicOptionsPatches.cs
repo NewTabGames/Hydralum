@@ -1,3 +1,4 @@
+using AmongUs.GameOptions;
 using HarmonyLib;
 
 namespace MalumMenu;
@@ -25,5 +26,16 @@ public static class LogicOptionsNormal_GetAnonymousVotes
         {
             __result = false;
         }
+    }
+}
+
+[HarmonyPatch(typeof(LogicOptions), nameof(LogicOptions.GetRoleFloat))]
+public static class LogicOptions_GetRoleFloat_MaxSuspects
+{
+    // Max Suspect Limit: the Detective's notes read this setting on our own screen when adding suspects. 4 is the
+    // highest the lobby setting goes and what the notes page has room for.
+    public static void Postfix(FloatOptionNames __0, ref float __result)
+    {
+        if (CheatToggles.maxSuspects && __0 == FloatOptionNames.DetectiveSuspectLimit) __result = 4f;
     }
 }

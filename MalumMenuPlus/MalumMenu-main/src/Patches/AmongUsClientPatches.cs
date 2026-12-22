@@ -31,9 +31,13 @@ public static class AmongUsClient_OnGameJoined
     // Postfix patch of AmongUsClient.OnGameJoined to store the last joined game ID string
     public static string lastGameIdString = "";
 
+    // True from a successful join until the next disconnect popup uses it.
+    public static bool joinedSinceLastPopup;
+
     public static void Postfix(string gameIdString)
     {
         lastGameIdString = gameIdString;
+        joinedSinceLastPopup = true;
     }
 }
 

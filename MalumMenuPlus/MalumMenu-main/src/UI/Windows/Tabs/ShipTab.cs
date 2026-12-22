@@ -6,6 +6,9 @@ public class ShipTab : ITab
 {
     public string name => "Ship";
 
+    private static bool _typingO2 = false;
+    private static string _o2Input = "";
+
     public void Draw()
     {
         GUILayout.BeginHorizontal();
@@ -123,6 +126,26 @@ public class ShipTab : ITab
             CheatToggles.customSabTimer = false;
         }
 
+        CheatToggles.customO2Code = GUILayout.Toggle(CheatToggles.customO2Code, " Custom O2 Code <size=11><color=#888888>Only you see it</color></size>");
+        if (CheatToggles.customO2Code)
+        {
+            if (_typingO2) CaptureO2Input();
+
+            string o2Label = _typingO2
+                ? $"<color=yellow>{(_o2Input.Length == 0 ? "Type 5 digits..." : _o2Input)}_</color>"
+                : $"Code: <b>{CheatToggles.o2Code:D5}</b> <i>(click to type)</i>";
+            if (GUILayout.Button(o2Label, GUIStylePreset.NormalButton, GUILayout.Height(24)))
+            {
+                if (_typingO2) ApplyO2Input();
+                else _typingO2 = true;
+            }
+        }
+        else
+        {
+            _typingO2 = false;
+            _o2Input = "";
+        }
+
         if (GUILayout.Button("Sabotage All", GUIStylePreset.NormalButton))
             CheatToggles.sabotageAll = true;
 
@@ -133,6 +156,42 @@ public class ShipTab : ITab
             CheatToggles.fixSabotage = true;
 
         CheatToggles.sabotageAllDoors = GUILayout.Toggle(CheatToggles.sabotageAllDoors, " Sabotage All: Pin Doors");
+    }
+
+    // Builds the O2 code from key presses (digits only). Enter applies it; Escape cancels.
+    private static void CaptureO2Input()
+    {
+        var e = Event.current;
+        if (e == null || e.type != EventType.KeyDown) return;
+
+        if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter)
+        {
+            ApplyO2Input();
+            e.Use();
+        }
+        else if (e.keyCode == KeyCode.Escape)
+        {
+            _typingO2 = false;
+            _o2Input = "";
+            e.Use();
+        }
+        else if (e.keyCode == KeyCode.Backspace)
+        {
+            if (_o2Input.Length > 0) _o2Input = _o2Input.Substring(0, _o2Input.Length - 1);
+            e.Use();
+        }
+        else if (e.character >= '0' && e.character <= '9' && _o2Input.Length < 5)
+        {
+            _o2Input += e.character;
+            e.Use();
+        }
+    }
+
+    private static void ApplyO2Input()
+    {
+        if (int.TryParse(_o2Input, out var code)) CheatToggles.o2Code = Mathf.Clamp(code, 0, 99999);
+        _typingO2 = false;
+        _o2Input = "";
     }
 
     private void DrawVents()

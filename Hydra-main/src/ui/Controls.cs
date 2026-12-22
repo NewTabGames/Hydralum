@@ -68,6 +68,15 @@ namespace HydraMenu.ui
 			return (PlayerColors)GUILayout.HorizontalSlider((int)currentColor, 0, Palette.ColorNames.Length);
 		}
 
+		// A 1-200 slider for a level that can also be higher (typed in). The value is only replaced when the slider is
+		// moved: passing a big level through the slider's float would round it.
+		public static uint HorizontalLevelSlider(uint level)
+		{
+			float current = level;
+			float moved = GUILayout.HorizontalSlider(current, 1, 200);
+			return moved == current ? level : (uint)Mathf.Clamp(moved, 1, 200);
+		}
+
 		public static int HorizontalVentSlider(SortedDictionary<int, string> vents, int currentVent)
 		{
 			// Reset current vent if it is out ouf bounds
@@ -270,7 +279,7 @@ namespace HydraMenu.ui
 				any = true;
 
 				if(inRow == 0) GUILayout.BeginHorizontal();
-				if(PickerButton(player.Data.PlayerName, isSelected(player), player.PlayerId * 35f)) onClick(player);
+				if(PickerButton(NameText.Safe(player.Data.PlayerName), isSelected(player), player.PlayerId * 35f)) onClick(player);
 				if(++inRow == PickerPerRow)
 				{
 					GUILayout.EndHorizontal();

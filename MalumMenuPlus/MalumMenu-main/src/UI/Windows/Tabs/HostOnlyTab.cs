@@ -132,6 +132,23 @@ public class HostOnlyTab : ITab
 
     private void DrawRoleAssignSummary(List<PlayerControl> players)
     {
+        if (Utils.isHideNSeek)
+        {
+            int seekers = 0, picked = 0;
+            foreach (var player in players)
+            {
+                var pick = MalumRoleAssign.GetChosenHns(player.PlayerId);
+                if (pick != null) picked++;
+                if (pick == true) seekers++;
+            }
+
+            GUILayout.Label($"<color=#888888>Players: {players.Count}   Assigned: {picked}</color>");
+            GUILayout.Label($"Chosen seekers: <color=#88ff88>{(seekers == 0 ? "Random" : seekers.ToString())}</color>");
+            if (seekers > 0 && seekers >= players.Count)
+                GUILayout.Label("<color=#ffcc55>Someone has to hide, so the last player in the list will.</color>", GUIStylePreset.Hint);
+            return;
+        }
+
         int maxImps = MalumRoleAssign.GetMaxImpostorAmount(players.Count);
         int chosenImps = MalumRoleAssign.CountChosenImpostors();
         int chosen = MalumRoleAssign.CountChosen();
@@ -153,6 +170,7 @@ public class HostOnlyTab : ITab
         }
 
         int hostId = AmongUsClient.Instance != null ? AmongUsClient.Instance.HostId : -1;
+        bool hideNSeek = Utils.isHideNSeek;
 
         foreach (var player in players)
         {
@@ -160,7 +178,7 @@ public class HostOnlyTab : ITab
             if (data == null) continue;
 
             byte playerId = data.PlayerId;
-            var chosen = MalumRoleAssign.GetChosen(playerId);
+            string label = hideNSeek ? HnsLabel(MalumRoleAssign.GetChosenHns(playerId)) : RoleLabel(MalumRoleAssign.GetChosen(playerId));
 
             // data.Color indexes Palette.PlayerColors[ColorId] with no bounds check, so a player with an
             // out-of-range ColorId (mid-join, bot, or a color-spoofing modded client) throws
@@ -175,18 +193,30 @@ public class HostOnlyTab : ITab
                 GUILayout.Width(MenuUI.windowWidth * 0.40f));
 
             if (GUILayout.Button("<", GUIStylePreset.NormalButton, GUILayout.Width(28f), GUILayout.Height(24f)))
-                MalumRoleAssign.CycleRole(playerId, -1);
+                CyclePick(playerId, -1, hideNSeek);
 
-            GUILayout.Label(RoleLabel(chosen), GUIStylePreset.Hint, GUILayout.Width(130f));
+            GUILayout.Label(label, GUIStylePreset.Hint, GUILayout.Width(130f));
 
             if (GUILayout.Button(">", GUIStylePreset.NormalButton, GUILayout.Width(28f), GUILayout.Height(24f)))
-                MalumRoleAssign.CycleRole(playerId, 1);
+                CyclePick(playerId, 1, hideNSeek);
 
             GUILayout.FlexibleSpace();
 
             GUILayout.EndHorizontal();
             GUILayout.Space(2f);
         }
+    }
+
+    private static void CyclePick(byte playerId, int dir, bool hideNSeek)
+    {
+        if (hideNSeek) MalumRoleAssign.CycleHns(playerId, dir);
+        else MalumRoleAssign.CycleRole(playerId, dir);
+    }
+
+    private static string HnsLabel(bool? seeker)
+    {
+        if (seeker == null) return "<color=#888888><b>Random</b></color>";
+        return seeker.Value ? "<color=#ff6666><b>Seeker</b></color>" : "<color=#55ddff><b>Hider</b></color>";
     }
 
     // Colored label for the chosen role: red for impostor-side, cyan for special crew, gray for

@@ -6,8 +6,7 @@ using Object = UnityEngine.Object;
 
 namespace MalumMenu;
 
-// Vote During Discussion (idea from SickoMenu's "No Vote Restrictions"): MeetingHud.Select refuses to pick a
-// vote until discussionTimer reaches the Discussion Time setting. Checked in the game code, that is the only
+// Vote During Discussion: MeetingHud.Select refuses to pick a vote until discussionTimer reaches the Discussion Time setting. Checked in the game code, that is the only
 // discussion check - Confirm doesn't look at the timer and neither does the host's CastVote / HandleRpc - so the
 // vote then goes through and counts normally. The timer is lifted only for the duration of Select and put back
 // straight after, so the on-screen countdown and the meeting's phases are unchanged.
@@ -286,10 +285,12 @@ public static class MeetingHud_PopulateResults
 [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.CheckForEndVoting))]
 public static class MeetingHud_CheckForEndVoting
 {
-    // Prefix patch of MeetingHud.CheckForEndVoting to make the local player immune to being voted out
+    // Prefix patch of MeetingHud.CheckForEndVoting to make the local player immune to being voted out (Vote
+    // Immune) or to a Judge overrule (Judge Immune). This method only runs on the host, so whatever we decide here
+    // is what every client is told - nobody's screen disagrees.
     public static bool Prefix(MeetingHud __instance)
     {
-        if (!CheatToggles.voteImmune) return true; // We don't need to check whether we are host because this method only runs on the host's side
+        if (!CheatToggles.voteImmune && !CheatToggles.judgeImmune) return true;
 
         try
         {
@@ -302,84 +303,60 @@ public static class MeetingHud_CheckForEndVoting
             bool wasOverruled = false;
             ushort overruleNonce = 0;
 
+            // Same rule as the game: an overruled Impostor is exiled, otherwise the Judge who overruled is.
             try
             {
-                var tryOverruleMethod = typeof(MeetingHud).GetMethod("TryGetWinningOverrule");
-                if (tryOverruleMethod != null)
+                if (__instance.TryGetWinningOverrule(out var overrule, out var judgeInfo, out var overruledInfo) && overrule != null)
                 {
-                    object[] overruleArgs = new object[3];
-                    var hasWinningOverrule = (bool)tryOverruleMethod.Invoke(__instance, overruleArgs);
-                    if (hasWinningOverrule && overruleArgs[0] != null)
-                    {
-                        wasOverruled = true;
-                        var judgeOverrule = overruleArgs[0];
-                        var p1 = overruleArgs[1] as NetworkedPlayerInfo;
-                        var p2 = overruleArgs[2] as NetworkedPlayerInfo;
-
-                        var nonceProp = judgeOverrule.GetType().GetProperty("OverruleNonce");
-                        if (nonceProp != null)
-                        {
-                            var nVal = nonceProp.GetValue(judgeOverrule);
-                            if (nVal is ushort us) overruleNonce = us;
-                        }
-
-                        if (p2 != null && p2.Role != null && p2.Role.TeamType == RoleTeamTypes.Impostor)
-                        {
-                            var ovProp = judgeOverrule.GetType().GetProperty("OverruledPlayerId");
-                            if (ovProp != null)
-                            {
-                                var ovVal = ovProp.GetValue(judgeOverrule);
-                                if (ovVal is byte bId) exiled = GameData.Instance?.GetPlayerById(bId);
-                            }
-                        }
-                        else
-                        {
-                            exiled = p1;
-                        }
-                    }
+                    bool hitImpostor = overruledInfo != null && overruledInfo.Role != null && overruledInfo.Role.TeamType == RoleTeamTypes.Impostor;
+                    exiled = hitImpostor ? overruledInfo : judgeInfo;
+                    overruleNonce = overrule.OverruleNonce;
+                    wasOverruled = true;
                 }
             }
-            catch { }
+            catch (Exception ex) { MalumMenu.Log.LogError($"Vote/Judge Immune: couldn't read the overrule: {ex}"); }
 
-            // This is the only change from the original method - make sure local player is not exiled
-            if (exiled != null && PlayerControl.LocalPlayer != null && exiled == PlayerControl.LocalPlayer.Data)
+            bool exilesUs = exiled != null && PlayerControl.LocalPlayer != null && exiled == PlayerControl.LocalPlayer.Data;
+
+            // Judge Immune: if the overrule would exile us (we overruled a non-Impostor, or a Judge overruled us
+            // while we're an Impostor), drop the overrule and use the normal vote result instead.
+            if (CheatToggles.judgeImmune && wasOverruled && exilesUs)
+            {
+                wasOverruled = false;
+                overruleNonce = 0;
+                exiled = allPlayers?.FirstOrDefault(v => !tie && v.PlayerId == max.Key);
+                exilesUs = exiled != null && exiled == PlayerControl.LocalPlayer.Data;
+            }
+
+            // Vote Immune: never exile the local player.
+            if (CheatToggles.voteImmune && exilesUs)
             {
                 exiled = null;
             }
 
-            var states = new MeetingHud.VoterState[__instance.playerStates.Length];
+            // Must be an il2cpp array and a direct call. This used to pass a C# array through reflection, which always
+            // threw, and the catch below then let the normal vote exile us - so neither toggle ever did anything.
+            var states = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<MeetingHud.VoterState>(__instance.playerStates.Length);
 
             for (var index = 0; index < __instance.playerStates.Length; ++index)
             {
                 var playerState = __instance.playerStates[index];
-                if (playerState != null)
+                if (playerState == null) continue;
+
+                states[index] = new MeetingHud.VoterState
                 {
-                    states[index] = new MeetingHud.VoterState
-                    {
-                        VoterId = PlayerVoteAreaHelper.GetPlayerId(playerState),
-                        VotedForId = (byte)PlayerVoteAreaHelper.GetVotedFor(playerState)
-                    };
-                }
+                    VoterId = playerState.PlayerId,
+                    VotedForId = playerState.VotedForId
+                };
             }
 
-            var rpcMethod = typeof(MeetingHud).GetMethod(nameof(MeetingHud.RpcVotingComplete));
-            if (rpcMethod != null)
-            {
-                var pars = rpcMethod.GetParameters();
-                if (pars.Length >= 5)
-                {
-                    rpcMethod.Invoke(__instance, new object[] { states, exiled, tie, wasOverruled, overruleNonce });
-                }
-                else
-                {
-                    rpcMethod.Invoke(__instance, new object[] { states, exiled, tie });
-                }
-            }
+            __instance.RpcVotingComplete(states, exiled, tie, wasOverruled, overruleNonce);
 
             return false;
         }
-        catch
+        catch (Exception ex)
         {
+            MalumMenu.Log.LogError($"Vote/Judge Immune failed, using the normal vote result: {ex}");
             return true;
         }
     }

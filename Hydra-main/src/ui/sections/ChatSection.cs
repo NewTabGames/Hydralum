@@ -41,6 +41,8 @@ namespace HydraMenu.ui.sections
 			BuildStyles();
 			float s = MainUI.scale;
 
+			HydralumChat.notificationsEnabled = GUILayout.Toggle(HydralumChat.notificationsEnabled, "Enable Notifications");
+
 			var messages = HydralumChat.Snapshot();
 			if(seenVersion != HydralumChat.Version)
 			{
@@ -49,7 +51,7 @@ namespace HydraMenu.ui.sections
 			}
 
 			// Message list on a darker panel, filling the tab down to the text box
-			float listHeight = Mathf.Max(120f, MainUI.FeaturePaneSize.y - 78f * s);
+			float listHeight = Mathf.Max(120f, MainUI.FeaturePaneSize.y - 104f * s);
 			GUILayout.BeginVertical(panelStyle, GUILayout.Height(listHeight));
 			listScroll = GUILayout.BeginScrollView(listScroll);
 			if(messages.Count == 0)
@@ -412,9 +414,14 @@ namespace HydraMenu.ui.sections
 		}
 
 		// Only counts while the tab is actually on screen, so closing the menu mid-typing can't leave keys switched off
+		public static bool IsOpen
+		{
+			get { return Time.frameCount - lastRenderFrame <= 2; }
+		}
+
 		public static bool IsTyping
 		{
-			get { return typing && Time.frameCount - lastRenderFrame <= 2; }
+			get { return typing && IsOpen; }
 		}
 
 		public static void StopTyping()

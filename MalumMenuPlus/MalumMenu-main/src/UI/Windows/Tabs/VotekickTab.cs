@@ -54,6 +54,8 @@ public class VotekickTab : ITab
 	private void DrawAutomationSection()
 	{
 		GUILayout.Label("Votekick & Rejoin System", GUIStylePreset.TabSubtitle);
+		GUILayout.Label("<color=#FFAA33>Those bots ruined this, and now its patched. Kept for the votekick protection and notifications. You can still votekick manually from here.</color>",
+			new GUIStyle(GUI.skin.label) { wordWrap = true, richText = true, fontSize = 12 });
 		GUILayout.Space(6f);
 
 		Color oldBg = GUI.backgroundColor;

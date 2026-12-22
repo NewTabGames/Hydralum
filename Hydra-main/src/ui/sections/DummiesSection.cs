@@ -176,7 +176,7 @@ namespace HydraMenu.ui.sections
 			GUILayout.BeginHorizontal();
 			if(GUILayout.Button("<", GUILayout.Width(30))) DummyMover.controlIndex--;
 			string hiddenNote = picked != null && DummySpawner.IsHidden(picked) ? ", hidden" : "";
-			GUILayout.Label(picked == null ? "No dummies" : $"Dummy {DummyMover.controlIndex + 1} of {count}  ({picked.Data?.PlayerName}{hiddenNote})");
+			GUILayout.Label(picked == null ? "No dummies" : $"Dummy {DummyMover.controlIndex + 1} of {count}  ({NameText.Safe(picked.Data?.PlayerName)}{hiddenNote})");
 			if(GUILayout.Button(">", GUILayout.Width(30))) DummyMover.controlIndex++;
 			GUILayout.EndHorizontal();
 		}
@@ -206,7 +206,7 @@ namespace HydraMenu.ui.sections
 			PlayerControl victim = DummyActions.killTarget;
 			if(victim != null && (victim.Data == null || victim.Data.Disconnected)) DummyActions.killTarget = victim = null;
 			GUILayout.BeginHorizontal();
-			if(GUILayout.Button($"Victim: {(victim == null ? "none" : victim.Data.PlayerName)}  {(victimListOpen ? "(close)" : "(pick)")}")) victimListOpen = !victimListOpen;
+			if(GUILayout.Button($"Victim: {(victim == null ? "none" : NameText.Safe(victim.Data.PlayerName))}  {(victimListOpen ? "(close)" : "(pick)")}")) victimListOpen = !victimListOpen;
 			if(GUILayout.Button(DummyActions.KillRunning ? "Killing..." : "No-Body Kill", GUILayout.Width(110))) DummyActions.Kill();
 			GUILayout.EndHorizontal();
 			if(victimListOpen)
@@ -214,7 +214,7 @@ namespace HydraMenu.ui.sections
 				foreach(PlayerControl player in DummySpawner.RealPlayers())
 				{
 					if(player.Data.IsDead) continue;
-					string name = player == PlayerControl.LocalPlayer ? $"{player.Data.PlayerName} (you)" : player.Data.PlayerName;
+					string name = player == PlayerControl.LocalPlayer ? $"{NameText.Safe(player.Data.PlayerName)} (you)" : NameText.Safe(player.Data.PlayerName);
 					if(GUILayout.Button(name))
 					{
 						DummyActions.killTarget = player;
@@ -242,7 +242,7 @@ namespace HydraMenu.ui.sections
 		{
 			PlayerControl source = DummySpawner.spawnSource;
 			if(source == null || source.Data == null || source.Data.Disconnected) source = null;
-			string current = DummySpawner.spawnMix ? "Everyone" : (source == null ? "You" : source.Data.PlayerName);
+			string current = DummySpawner.spawnMix ? "Everyone" : (source == null ? "You" : NameText.Safe(source.Data.PlayerName));
 			if(GUILayout.Button($"Copy of: {current}  {(sourceListOpen ? "(close)" : "(change)")}")) sourceListOpen = !sourceListOpen;
 			if(!sourceListOpen) return;
 
@@ -258,7 +258,7 @@ namespace HydraMenu.ui.sections
 
 			foreach(PlayerControl player in DummySpawner.RealPlayers())
 			{
-				string name = player == PlayerControl.LocalPlayer ? $"{player.Data.PlayerName} (you)" : player.Data.PlayerName;
+				string name = player == PlayerControl.LocalPlayer ? $"{NameText.Safe(player.Data.PlayerName)} (you)" : NameText.Safe(player.Data.PlayerName);
 				if(GUILayout.Button(name))
 				{
 					PlayerControl pick = player == PlayerControl.LocalPlayer ? null : player;
@@ -432,7 +432,7 @@ namespace HydraMenu.ui.sections
 		// so they're left out)
 		private static void PlayerDropdown(string label, PlayerControl current, ref bool open, Action<PlayerControl> pick)
 		{
-			string currentName = current == null || current == PlayerControl.LocalPlayer ? "You" : (current.Data?.PlayerName ?? "You");
+			string currentName = current == null || current == PlayerControl.LocalPlayer ? "You" : NameText.Safe(current.Data?.PlayerName ?? "You");
 			if(GUILayout.Button($"{label}: {currentName}  {(open ? "(close)" : "(change)")}")) open = !open;
 			if(!open) return;
 
@@ -440,7 +440,7 @@ namespace HydraMenu.ui.sections
 			{
 				if(player == null || player.Data == null || player.Data.Disconnected || DummySpawner.IsDummy(player)) continue;
 
-				string name = player == PlayerControl.LocalPlayer ? $"{player.Data.PlayerName} (you)" : player.Data.PlayerName;
+				string name = player == PlayerControl.LocalPlayer ? $"{NameText.Safe(player.Data.PlayerName)} (you)" : NameText.Safe(player.Data.PlayerName);
 				if(GUILayout.Button(name))
 				{
 					pick(player == PlayerControl.LocalPlayer ? null : player);

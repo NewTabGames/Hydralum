@@ -13,15 +13,28 @@ namespace HydraMenu.anticheat
 				if(!Anticheat.Enabled || !Anticheat.CheckSpoofedPlatforms) return;
 
 				ClientData clientData = AmongUsClient.Instance.GetClientFromCharacter(__instance);
-				if(clientData == null) return;
+				if(clientData == null) return; // a joining player's client can't always be found yet - JoinChecks re-checks 3s later
 
-				PlatformSpecificData platformData = clientData.PlatformData;
-
-				if(!IsValidPlatform(platformData))
-				{
-					Anticheat.Flag(__instance, $"{clientData.PlayerName} was detected with spoofed platform information. Platform: {platformData.Platform}, Platform name: {platformData.PlatformName}, XUID: {platformData.XboxPlatformId}, PSID: {platformData.PsnPlatformId}.");
-				}
+				CheckClient(clientData, __instance);
 			}
+		}
+
+		// Clients already checked and flagged this lobby (GameId|ClientId), so the Start check and the JoinChecks re-check
+		// never flag the same player twice.
+		private static readonly System.Collections.Generic.HashSet<string> _flagged = new System.Collections.Generic.HashSet<string>();
+
+		public static void CheckClient(ClientData clientData, PlayerControl player)
+		{
+			if(!Anticheat.Enabled || !Anticheat.CheckSpoofedPlatforms) return;
+			if(clientData == null || player == null || clientData.PlatformData == null) return;
+
+			PlatformSpecificData platformData = clientData.PlatformData;
+			if(IsValidPlatform(platformData)) return;
+
+			int gameId = AmongUsClient.Instance != null ? AmongUsClient.Instance.GameId : 0;
+			if(!_flagged.Add($"{gameId}|{clientData.Id}")) return;
+
+			Anticheat.Flag(player, $"{clientData.PlayerName} was detected with spoofed platform information. Platform: {platformData.Platform}, Platform name: {platformData.PlatformName}, XUID: {platformData.XboxPlatformId}, PSID: {platformData.PsnPlatformId}.");
 		}
 
 		public static bool IsValidPlatform(PlatformSpecificData platform)

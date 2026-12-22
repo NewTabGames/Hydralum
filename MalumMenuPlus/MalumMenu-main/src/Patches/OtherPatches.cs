@@ -227,6 +227,11 @@ public static class DisconnectPopup_DoShow
     {
         if (!CheatToggles.copyLobbyCodeOnDisconnect) return;
 
+        // Only when we're leaving a game we actually joined. A failed join ("Could not find the game...") never
+        // joined anything, so copying here used to wipe the code the user had just pasted (or copy an old one).
+        if (!AmongUsClient_OnGameJoined.joinedSinceLastPopup || string.IsNullOrEmpty(AmongUsClient_OnGameJoined.lastGameIdString)) return;
+        AmongUsClient_OnGameJoined.joinedSinceLastPopup = false;
+
         GUIUtility.systemCopyBuffer = AmongUsClient_OnGameJoined.lastGameIdString;
 
         if (__instance._textArea != null)

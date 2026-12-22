@@ -25,6 +25,10 @@ public class RolesTab : ITab
 
         GUILayout.Space(15);
 
+        DrawSeeker();
+
+        GUILayout.Space(15);
+
         DrawCrewmate();
 
         GUILayout.Space(15);
@@ -61,6 +65,10 @@ public class RolesTab : ITab
 
         DrawChangeRole();
 
+        GUILayout.Space(15);
+
+        DrawGhost();
+
         GUILayout.EndVertical();
 
         GUILayout.EndHorizontal();
@@ -71,6 +79,28 @@ public class RolesTab : ITab
         CheatToggles.setFakeRole = GUILayout.Toggle(CheatToggles.setFakeRole, " Set Fake Role");
 
         CheatToggles.setFakeAlive = GUILayout.Toggle(CheatToggles.setFakeAlive, " Set Fake Alive");
+
+        CheatToggles.bypassComms = GUILayout.Toggle(CheatToggles.bypassComms, " Bypass Comms Sabotage");
+    }
+
+    private void DrawGhost()
+    {
+        GUILayout.Label("Ghost", GUIStylePreset.TabSubtitle);
+
+        CheatToggles.ghostFixSabotage = GUILayout.Toggle(CheatToggles.ghostFixSabotage, " Fix Sabotages While Dead");
+
+        CheatToggles.voteWhileDead = GUILayout.Toggle(CheatToggles.voteWhileDead, " Vote While Dead <size=11><color=#888888>Host</color></size>");
+    }
+
+    private void DrawSeeker()
+    {
+        GUILayout.Label("Seeker", GUIStylePreset.TabSubtitle);
+
+        CheatToggles.seekerMap = GUILayout.Toggle(CheatToggles.seekerMap, " Always Show Seeker Map");
+
+        CheatToggles.seekerPings = GUILayout.Toggle(CheatToggles.seekerPings, " Always Show Alert Pings");
+
+        CheatToggles.seekerVent = GUILayout.Toggle(CheatToggles.seekerVent, " Can Vent As Seeker");
     }
 
     private void DrawImpostor()
@@ -157,6 +187,10 @@ public class RolesTab : ITab
         CheatToggles.interrogateReach = GUILayout.Toggle(CheatToggles.interrogateReach, " Interrogate Reach");
 
         CheatToggles.noInterrogateCooldown = GUILayout.Toggle(CheatToggles.noInterrogateCooldown, " No Interrogate Cooldown");
+
+        CheatToggles.autoDetectiveLocation = GUILayout.Toggle(CheatToggles.autoDetectiveLocation, " Auto Body Location");
+
+        CheatToggles.maxSuspects = GUILayout.Toggle(CheatToggles.maxSuspects, " Max Suspect Limit");
     }
 
     private void DrawInfluencer()
@@ -175,7 +209,7 @@ public class RolesTab : ITab
 
         CheatToggles.gaIgnoreImpostors = GUILayout.Toggle(CheatToggles.gaIgnoreImpostors, " Don't Protect Impostors");
 
-        CheatToggles.gaNoCooldown = GUILayout.Toggle(CheatToggles.gaNoCooldown, " No Protect Cooldown");
+        CheatToggles.gaNoCooldown = GUILayout.Toggle(CheatToggles.gaNoCooldown, " No Protect Cooldown <size=11><color=#888888>Host</color></size>");
     }
 
     private void DrawJudge()
@@ -185,7 +219,8 @@ public class RolesTab : ITab
         CheatToggles.judgeNoTasks = GUILayout.Toggle(CheatToggles.judgeNoTasks,
             " Enable Judge Overrule <size=11><color=#888888>No Tasks</color></size>");
 
-        CheatToggles.judgeImmune = GUILayout.Toggle(CheatToggles.judgeImmune, " Judge Immune");
+        CheatToggles.judgeImmune = GUILayout.Toggle(CheatToggles.judgeImmune,
+            " Judge Immune <size=11><color=#888888>Host</color></size>");
     }
 
     private RoleTypes selectedRole = RoleTypes.Crewmate;

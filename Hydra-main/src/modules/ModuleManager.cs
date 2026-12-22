@@ -28,7 +28,6 @@ namespace HydraMenu.modules
 		public static FakeShapeshiftBubble fakeShapeshiftBubble = new FakeShapeshiftBubble();
 		public static ExtendLobbyTimer extendLobbyTimer = new ExtendLobbyTimer();
 		public static FlipSkeld flipSkeld = new FlipSkeld();
-		public static VoteImmune voteImmune = new VoteImmune();
 
 		// Misc
 		public static AutoRejoinGame autoRejoinGame = new AutoRejoinGame();
@@ -48,7 +47,6 @@ namespace HydraMenu.modules
 		// Roles
 		public static MoveInVents moveInVents = new MoveInVents();
 		public static NoKillChecks noKillChecks = new NoKillChecks();
-		public static NoPhantomAnimation noPhantomAnimation = new NoPhantomAnimation();
 		public static PhantomVanish phantomVanish = new PhantomVanish();
 		public static NoSabotageCooldown noSabotageCooldown = new NoSabotageCooldown();
 		public static UnlockSabotageButton unlockSabotageButton = new UnlockSabotageButton();
@@ -99,7 +97,6 @@ namespace HydraMenu.modules
 				extendLobbyTimer,
 				fakeShapeshiftBubble,
 				flipSkeld,
-				voteImmune,
 
 				autoRejoinGame,
 				whisper,
@@ -115,7 +112,6 @@ namespace HydraMenu.modules
 
 				moveInVents,
 				noKillChecks,
-				noPhantomAnimation,
 				phantomVanish,
 				noSabotageCooldown,
 				unlockSabotageButton,

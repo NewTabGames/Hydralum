@@ -37,6 +37,8 @@ public static class Utils
     public static bool isAnySabotageActive => SabotageSystem != null && SabotageSystem.AnyActive;
     public static bool isNormalGame => GameOptionsManager.Instance != null && GameOptionsManager.Instance.CurrentGameOptions != null && GameOptionsManager.Instance.CurrentGameOptions.GameMode == GameModes.Normal;
     public static bool isHideNSeek => GameOptionsManager.Instance != null && GameOptionsManager.Instance.CurrentGameOptions != null && GameOptionsManager.Instance.CurrentGameOptions.GameMode == GameModes.HideNSeek;
+    // We're the seeker in Hide and Seek
+    public static bool isSeeker => isHideNSeek && isPlayer && PlayerControl.LocalPlayer.Data != null && PlayerControl.LocalPlayer.Data.Role != null && PlayerControl.LocalPlayer.Data.Role.IsImpostor;
     public static bool isSkeldMap => (MapNames)GetCurrentMapID() == MapNames.Skeld;
     public static bool isMiraHQMap => (MapNames)GetCurrentMapID() == MapNames.MiraHQ;
     public static bool isPolusMap => (MapNames)GetCurrentMapID() == MapNames.Polus;
@@ -297,6 +299,16 @@ public static class Utils
 
     public static void CompleteTask(PlayerTask task)
     {
+        // An Impostor's "tasks" are fake. Completing one sends a CompleteTask RPC that anticheats (and the server)
+        // flag, so Complete My Tasks / Auto Complete Tasks do nothing as an Impostor - except as host with
+        // Roles > Impostor > Allow Tasks on, same rule as the RpcCompleteTask patch.
+        var me = PlayerControl.LocalPlayer;
+        if (!isFreePlay && me != null && me.Data != null && me.Data.Role != null && me.Data.Role.IsImpostor
+            && !(CheatToggles.impostorTasks && AmongUsClient.Instance != null && AmongUsClient.Instance.AmHost))
+        {
+            return;
+        }
+
         if (isFreePlay)
         {
             PlayerControl.LocalPlayer.RpcCompleteTask(task.Id);
@@ -468,6 +480,39 @@ public static class Utils
     {
         return ShipStatus.Instance == null ? null : ShipStatus.Instance.AllRooms.FirstOrDefault(
             room => room != null && room.roomArea != null && room.roomArea.OverlapPoint(position));
+    }
+
+    // The room at a position, or (when the position is in a hallway / outside every room) the nearest real room.
+    // Used by the Detective auto body location to name where a body lies.
+    public static PlainShipRoom GetNamedRoomNearPosition(Vector2 position)
+    {
+        if (ShipStatus.Instance == null || ShipStatus.Instance.AllRooms == null) return null;
+
+        var inside = GetRoomFromPosition(position);
+        if (inside != null && inside.RoomId != SystemTypes.Hallway) return inside;
+
+        PlainShipRoom best = null;
+        float bestDist = float.MaxValue;
+        foreach (var room in ShipStatus.Instance.AllRooms)
+        {
+            if (room == null || room.roomArea == null || room.RoomId == SystemTypes.Hallway) continue;
+            float d = Vector2.Distance(position, room.roomArea.bounds.center);
+            if (d < bestDist) { bestDist = d; best = room; }
+        }
+        return best;
+    }
+
+    // Translated display name of a room, or null if the game has no name for it.
+    public static string GetRoomDisplayName(SystemTypes room)
+    {
+        try
+        {
+            var tc = DestroyableSingleton<TranslationController>.Instance;
+            if (tc == null) return null;
+            string name = tc.GetString(room);
+            return string.IsNullOrEmpty(name) || name == "STRMISS" ? null : name;
+        }
+        catch { return null; }
     }
 
     // Returns colored ping text for PingTracker

@@ -7,15 +7,9 @@ namespace MalumMenu;
 [HarmonyPatch(typeof(Vent), nameof(Vent.CanUse))]
 public static class Vent_CanUse
 {
-    // Prefix: Use Hydra's distance override method (returning 999f) when Disable Vents is on.
-    // If Exclude Yourself is on, allow LocalPlayer to proceed to normal/unlockVents checks.
-    public static bool Prefix(Vent __instance, NetworkedPlayerInfo pc, ref bool canUse, ref bool couldUse, ref float __result)
-    {
-        return true;
-    }
-
     // Postfix: two local-player adjustments to who/where a vent can be used from:
-    //   Unlock Vents: let a non-venting role use vents at all (crewmate venting).
+    //   Unlock Vents: let a non-venting role use vents at all (crewmate venting). Can Vent As Seeker does the same
+    //     for the Hide and Seek seeker.
     //   Vent Interaction Range: let a role that can already vent (or an unlocked one) reach a vent from
     //     farther away, scaled by the configurable multiplier, so you don't have to stand right on it.
     // When neither applies we leave the game's own result untouched, so normal behaviour is unchanged.
@@ -28,9 +22,13 @@ public static class Vent_CanUse
 
             bool alive = !local.Data.IsDead;
             bool roleCanVent = alive && local.Data.Role != null && local.Data.Role.CanVent;
-            bool unlocked = alive && CheatToggles.unlockVents;
+            bool isSeeker = alive && Utils.isSeeker;
+            bool unlocked = alive && (isSeeker ? CheatToggles.seekerVent : CheatToggles.unlockVents);
 
-            bool wantUnlock = unlocked && !roleCanVent;                    // crewmate venting via Unlock Vents
+            // The seeker's role can vent, but Hide and Seek blocks it, so it counts as a role that can't.
+            if (isSeeker) roleCanVent = false;
+
+            bool wantUnlock = unlocked && !roleCanVent;                    // crewmate / seeker venting
             bool wantRange = CheatToggles.ventRange && (roleCanVent || unlocked); // reach vents from farther
             if (!wantUnlock && !wantRange) return;
 

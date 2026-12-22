@@ -490,8 +490,24 @@ namespace HydraMenu
 			Object.Destroy(hijackPlayer.gameObject);
 		}
 
-		public static void SetPlayerLevel(PlayerControl player, uint level)
+		/// <summary>
+		/// Keeps a level (as shown in game) between 1 and the highest one that is safe to send. The game sends level - 1,
+		/// so a 0 would wrap around to about 4 billion, and official servers ban for anything over 100,000.
+		/// </summary>
+		public static uint ClampLevel(long shownLevel)
 		{
+			// Before our player exists we can't tell what kind of lobby it is, so assume the strict one
+			bool strict = IsAnticheatPresent() ||
+				(!Constants.IsVersionModded() && (PlayerControl.LocalPlayer == null || PlayerControl.LocalPlayer.Data == null));
+
+			return (uint)System.Math.Clamp(shownLevel, 1L, strict ? 100001L : uint.MaxValue - 1L);
+		}
+
+		// level is the number shown in game
+		public static void SetPlayerLevel(PlayerControl player, uint shownLevel)
+		{
+			uint level = ClampLevel(shownLevel) - 1;
+
 			bool hasAnticheat = IsAnticheatPresent();
 			if(!hasAnticheat || player == PlayerControl.LocalPlayer)
 			{
