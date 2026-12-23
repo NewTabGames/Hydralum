@@ -15,7 +15,7 @@ public static class OutfitManager
         WriteIndented = true
     };
 
-    public static string OutfitsDirectory => Path.Combine(Paths.ConfigPath, "Outfits");
+    public static string OutfitsDirectory => Path.Combine(ConfigFolders.Malum, "Outfits");
 
     public static void EnsureDirectoryExists()
     {

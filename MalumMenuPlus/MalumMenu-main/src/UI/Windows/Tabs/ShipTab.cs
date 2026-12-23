@@ -161,6 +161,7 @@ public class ShipTab : ITab
     // Builds the O2 code from key presses (digits only). Enter applies it; Escape cancels.
     private static void CaptureO2Input()
     {
+        MenuUI.MarkTyping();
         var e = Event.current;
         if (e == null || e.type != EventType.KeyDown) return;
 

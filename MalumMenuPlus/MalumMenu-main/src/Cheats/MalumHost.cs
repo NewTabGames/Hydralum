@@ -36,8 +36,8 @@ public static class MalumHost
             return;
         }
 
-        // No Game End would immediately veto the end criteria, so clear it first.
-        CheatToggles.noGameEnd = false;
+        // The Level loop holding the game open would immediately veto the end criteria, so clear it first.
+        MalumLevelLoop.blockGameEnd = false;
 
         GameManager.Instance.RpcEndGame(reason, false);
     }
@@ -249,78 +249,4 @@ public static class MalumHost
         RoleTypes.CrewmateGhost,
         RoleTypes.ImpostorGhost
     };
-
-    // ---- Spam report bodies ---------------------------------------------------------------------
-
-    // Seconds between forced meetings. Not persisted (resets each session).
-    public static float ReportDelay = 2.5f;
-    private static float _reportTimer;
-
-    // Polled every frame from MenuUI.Update. While enabled and hosting, forces a meeting reporting a
-    // random player on an interval. We only fire when no meeting
-    // is active so meetings don't stack - it re-triggers once the current one closes and the gap
-    // elapses. Uses the same host meeting-open path as Call Meeting.
-    public static void ReportBodySpam()
-    {
-        if (!CheatToggles.spamReportBodies) return;
-
-        if (!IsHostLike || !Utils.isShip)
-        {
-            _reportTimer = 0f;
-            return;
-        }
-
-        // Don't try to open a meeting on top of an active one.
-        if (MeetingHud.Instance != null) return;
-
-        _reportTimer += Time.deltaTime;
-        if (_reportTimer < ReportDelay) return;
-        _reportTimer = 0f;
-
-        var target = MalumTroll.GetRandomPlayer(false, false);
-        if (target == null) return;
-
-        try
-        {
-            MeetingRoomManager.Instance.AssignSelf(PlayerControl.LocalPlayer, target.Data);
-            HudManager.Instance.OpenMeetingRoom(PlayerControl.LocalPlayer);
-            PlayerControl.LocalPlayer.RpcStartMeeting(target.Data);
-        }
-        catch { }
-    }
-
-    // ---- Disable security cameras ---------------------------------------------------------------
-
-    // Sends a Comms-sabotage state update to a single client.
-    // Being on cameras while comms are sabotaged is impossible, so blinding just the watcher's comms
-    // kicks them off the cameras without visibly sabotaging comms for the rest of the lobby.
-    // This is a raw GameDataTo message - our StartRpcImmediately only builds RPC (not data)
-    // messages, so we construct the DataFlag system update by hand as Hydra does.
-    public static void SendCommsStateTo(int targetClientId, bool active)
-    {
-        if (ShipStatus.Instance == null) return;
-
-        // Inner system message: the Comms system state (a single bool for non-Mira maps).
-        var systemUpdate = MessageWriter.Get(SendOption.Reliable);
-        systemUpdate.StartMessage((byte)SystemTypes.Comms);
-        systemUpdate.Write(active);
-        systemUpdate.EndMessage();
-
-        var writer = MessageWriter.Get(SendOption.Reliable);
-        writer.StartMessage((byte)Tags.GameDataTo);
-        writer.Write(AmongUsClient.Instance.GameId);
-        writer.WritePacked(targetClientId);
-
-        // 1 = DataFlag (a system data update) within a GameData/GameDataTo message.
-        writer.StartMessage(1);
-        writer.WritePacked(ShipStatus.Instance.NetId);
-        writer.Write(systemUpdate, false);
-        writer.EndMessage();
-
-        writer.EndMessage();
-        AmongUsClient.Instance.SendOrDisconnect(writer);
-
-        writer.Recycle();
-        systemUpdate.Recycle();
-    }
 }

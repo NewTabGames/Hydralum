@@ -204,7 +204,7 @@ public static class ScriptingAddon
     {
         if (_capturing || Time.realtimeSinceStartup < _ignoreKeyUntil || !Available) return;
         var key = ConsoleKey;
-        if (key == KeyCode.None || !Input.GetKeyDown(key)) return;
+        if (key == KeyCode.None || !Input.GetKeyDown(key) || MenuUI.IsBeingTyped(key)) return;
 
         if (IsShown)
         {

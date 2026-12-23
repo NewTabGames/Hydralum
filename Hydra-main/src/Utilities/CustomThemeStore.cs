@@ -12,7 +12,7 @@ namespace HydraMenu
 	// "grad:#AAAAAA,#BBBBBB" (the same format ThemeColor / Malum's menuHtmlColor already use).
 	public static class CustomThemeStore
 	{
-		public static string Dir => Path.Combine(Paths.ConfigPath, "CThemes");
+		public static string Dir => Path.Combine(ConfigFolders.Hydralum, "Themes");
 		public static string PathFor(string name) => Path.Combine(Dir, name + ".txt");
 
 		// Cleans a user-entered name into something safe to use as a filename. Returns null if unusable.

@@ -13,7 +13,7 @@ namespace HydraMenu
     {
         // Base of the online service. Clients only ever POST their own status here and read back the
         // online COUNT (plus announcement + required version). They cannot read anyone else's data.
-        private const string BackendUrl = "https://hydralum-core.hydralum.workers.dev";
+        internal const string BackendUrl = "https://hydralum-core.hydralum.workers.dev";
         private static readonly string SessionId = Guid.NewGuid().ToString("N");
         // The status key is the player's STABLE id (PUID, else friend code) rather than a random
         // per-launch GUID, so relaunches / extra game instances of the SAME account overwrite one row
@@ -27,7 +27,7 @@ namespace HydraMenu
         // (separate assemblies, so neither can share the constant). Bump BOTH on every Hydralum release. If they
         // drift, the lower one fails the required-version check and sets the shared "HydralumOutdated" AppDomain
         // flag, which makes the OTHER (correct) plugin pop a bogus "UPDATE REQUIRED" dialog showing equal versions.
-        public const string CurrentHydralumVersion = "2.2.4";
+        public const string CurrentHydralumVersion = "2.2.5";
         // Malum's version, reported in the status payload. Hydra can't reference Malum's assembly, so keep
         // this in sync with MalumMenu.malumVersion on each Malum bump.
         public const string MalumVersion = "3.4.0";
@@ -254,6 +254,7 @@ namespace HydraMenu
         {
             while (!token.IsCancellationRequested)
             {
+                bool sent = false;
                 try
                 {
                     string roomCode = CurrentRoomCode;
@@ -307,16 +308,20 @@ namespace HydraMenu
                     }
 
                     if (!string.IsNullOrWhiteSpace(responseJson) && responseJson != "null")
+                    {
+                        sent = true;
                         ApplySyncResponse(responseJson);
+                    }
                 }
                 catch
                 {
                     // Ignore network fluctuations
                 }
 
-                // Heartbeat every ~30s (ticks are 500ms) so the online count and the dev presence view stay
-                // reasonably live without much traffic.
-                int ticks = 60;
+                // Heartbeat every ~60s (ticks are 500ms) to stay well inside the backend's free limits, or 30s after one
+                // that failed. Joining/leaving a lobby or a game/meeting starting sends one right away (_forceRefresh).
+                // The backend's ONLINE_WINDOW and the dev console's ages are based on this.
+                int ticks = sent ? 120 : 60;
                 for (int i = 0; i < ticks; i++)
                 {
                     if (_forceRefresh)

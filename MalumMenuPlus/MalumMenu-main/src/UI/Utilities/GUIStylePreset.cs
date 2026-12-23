@@ -12,6 +12,8 @@ public static class GUIStylePreset
     private static GUIStyle _tabTitle;
     private static GUIStyle _tabSubtitle;
     private static GUIStyle _hint;
+    private static GUIStyle _rowLabel;
+    private static GUIStyle _rowValue;
     private static GUIStyle _flatButton;
     private static Texture2D _flatButtonTex;
 
@@ -185,6 +187,44 @@ public static class GUIStylePreset
             }
 
             return _hint;
+        }
+    }
+
+    // Text in a row next to buttons, centered vertically so it lines up with them
+    public static GUIStyle RowLabel
+    {
+        get
+        {
+            if (_rowLabel == null)
+            {
+                _rowLabel = new GUIStyle(GUI.skin.label)
+                {
+                    alignment = TextAnchor.MiddleLeft,
+                    wordWrap = false,
+                    clipping = TextClipping.Clip,
+                    margin = GUI.skin.button.margin
+                };
+            }
+
+            return _rowLabel;
+        }
+    }
+
+    // The value between a row's < and > buttons
+    public static GUIStyle RowValue
+    {
+        get
+        {
+            if (_rowValue == null)
+            {
+                _rowValue = new GUIStyle(RowLabel)
+                {
+                    alignment = TextAnchor.MiddleCenter,
+                    fontSize = BaseNormalFont
+                };
+            }
+
+            return _rowValue;
         }
     }
 

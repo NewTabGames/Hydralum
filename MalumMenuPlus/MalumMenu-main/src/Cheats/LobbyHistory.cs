@@ -34,7 +34,7 @@ public static class LobbyHistory
     private static bool _loaded;
     private static bool _dirty;
 
-    private static string FilePath => Path.Combine(Paths.ConfigPath, "MalumLobbyHistory.txt");
+    private static string FilePath => Path.Combine(ConfigFolders.Malum, "LobbyHistory.txt");
 
     // The GameId of the lobby we're currently in (0 when not in an online game). Used to badge the row.
     public static int CurrentGameId => _cur;

@@ -102,6 +102,18 @@ namespace HydraMenu.ui.sections
 				KillAllPlayers();
 			}
 
+			GUILayout.BeginHorizontal();
+			if(GUILayout.Button("Kill All Crewmates"))
+			{
+				KillAllPlayers(RoleTeamTypes.Crewmate);
+			}
+
+			if(GUILayout.Button("Kill All Impostors"))
+			{
+				KillAllPlayers(RoleTeamTypes.Impostor);
+			}
+			GUILayout.EndHorizontal();
+
 			if(GUILayout.Button("Kill Everyone (In Lobby)"))
 			{
 				KillAllPlayersInLobby();
@@ -217,18 +229,10 @@ namespace HydraMenu.ui.sections
 				Hydra.routines.platformTroller.FlipDelay = GUILayout.HorizontalSlider(Hydra.routines.platformTroller.FlipDelay, 0.1f, 2.0f);
 			}
 
-
-			GUILayout.Space(5);
-			GUILayout.Label("Assign roles for next round:");
-			ModuleManager.assignRoles.Enabled = GUILayout.Toggle(ModuleManager.assignRoles.Enabled, "Enabled");
-			// Resolve the display name live from the game (codename -> display name), falling back to the
-			// codename if the game can't name it. No per-role hardcoding, so new roles work automatically.
-			GUILayout.Label($"Role to assign: {Utilities.GetRoleDisplayName(ModuleManager.assignRoles.AssignedRole)}");
-			ModuleManager.assignRoles.AssignedRole = Controls.HorizontalRoleSlider(ModuleManager.assignRoles.AssignedRole);
-
 			GUILayout.Space(5);
 			GUILayout.Label("Meeting Controls:");
 			ModuleManager.disableMeetings.Enabled = GUILayout.Toggle(ModuleManager.disableMeetings.Enabled, "Disable Meetings");
+			ModuleManager.voteImmune.Enabled = GUILayout.Toggle(ModuleManager.voteImmune.Enabled, "Vote Immune");
 			Hydra.routines.reportBodySpam.Enabled = GUILayout.Toggle(Hydra.routines.reportBodySpam.Enabled, "Spam Report Bodies");
 			Hydra.routines.voteSpammer.Enabled = Controls.GlobalPlayerSpecificToggle("Spam Votes", Hydra.routines.voteSpammer.targets);
 
@@ -334,7 +338,8 @@ namespace HydraMenu.ui.sections
 			}
 		}
 
-		private static void KillAllPlayers()
+		// Kills everyone, or only the living players on one team
+		private static void KillAllPlayers(RoleTeamTypes? team = null)
 		{
 			bool hasAnticheat = Utilities.IsAnticheatPresent();
 
@@ -357,6 +362,8 @@ namespace HydraMenu.ui.sections
 
 			foreach(PlayerControl player in PlayerControl.AllPlayerControls)
 			{
+				if(team != null && (player.Data == null || player.Data.IsDead || player.Data.Role == null || player.Data.Role.TeamType != team)) continue;
+
 				if(batch.msgCount >= packingLimit)
 				{
 					batch.FinishBatch();

@@ -8,7 +8,7 @@ using BepInEx;
 namespace MalumMenu;
 
 // Advanced multi-profile manager. Each profile is a .txt (same format as the legacy MalumProfile.txt)
-// stored in BepInEx/config/MalumProfiles. Supports add / delete / rename / update (save) / load, with
+// stored in BepInEx/config/Malum/Profiles. Supports add / delete / rename / update (save) / load, with
 // one profile marked "current". The current profile is remembered in the config (MalumMenu.Profile /
 // CurrentProfile), so it's the one selected and auto-loaded next launch.
 //
@@ -18,7 +18,7 @@ namespace MalumMenu;
 // over your own profile.
 public static class ProfileManager
 {
-    public static string ProfilesDir => Path.Combine(Paths.ConfigPath, "MalumProfiles");
+    public static string ProfilesDir => Path.Combine(ConfigFolders.Malum, "Profiles");
 
     public static readonly List<string> Profiles = new();
     private static string _currentProfile = "Default";

@@ -487,6 +487,7 @@ public class MovementTab : ITab
     // character is accepted, case is kept, and Ctrl+V pastes. Enter/Escape stop editing, Backspace deletes.
     private void CaptureFriendCodeInput()
     {
+        MenuUI.MarkTyping();
         var e = Event.current;
         if (e == null || e.type != EventType.KeyDown) return;
 

@@ -76,11 +76,6 @@ namespace HydraMenu.ui
 			// Everything below is keyboard handling: skip it while you type in the HydralumScripting code editor.
 			if(TextInputActive()) return;
 
-			Event currentEvent = Event.current;
-			if(currentEvent == null) return;
-
-			// Input::GetKeyDown(KeyCodes.Insert) returns true if you press the dedicated Insert key, but not the numpad Insert key
-			// so we have to rely on Event.current here
 			// Hydra's own key (default Insert, Config > Menu Keybind) only works in Dual Menu (MalumMenu Config > Menu),
 			// where it toggles just Hydra. With Dual Menu off, Malum's key and the Switch buttons drive both menus and
 			// Hydra's key does nothing. If MalumMenu isn't loaded at all, it is Hydra's normal toggle.
@@ -88,7 +83,7 @@ namespace HydraMenu.ui
 			// press belongs to the keybind, not the menu toggle.
 			MenuSection.CaptureWatchdog();
 			bool capturing = MenuSection.IsCapturingMenuKey || AnyMenuKeyCapture() || Time.realtimeSinceStartup < MenuSection.IgnoreMenuKeyUntil;
-			if(!capturing && currentEvent.type == EventType.KeyDown && currentEvent.keyCode == menuKey && (IsDualMenu() || GetMalumUIType() == null))
+			if(!capturing && MenuKeyPressed() && !(IsTypableKey(menuKey) && IsTypingAnywhere()) && (IsDualMenu() || GetMalumUIType() == null))
 			{
 				visible = !visible;
 				if(visible) PlaceAtMouseIfEnabled();
@@ -122,6 +117,44 @@ namespace HydraMenu.ui
 			}
 
 			
+		}
+
+		private bool MenuKeyPressed()
+		{
+			// Input.GetKeyDown(KeyCode.Insert) sees the dedicated Insert key but not the numpad one, so Insert goes through Event.current.
+			// That can't be used for other keys: letters, numbers and symbols send a second "character" event with no
+			// key code right after the first, and that second one is all Update ever sees.
+			if(menuKey == KeyCode.Insert)
+			{
+				Event currentEvent = Event.current;
+				return currentEvent != null && currentEvent.type == EventType.KeyDown && currentEvent.keyCode == menuKey;
+			}
+
+			return Input.GetKeyDown(menuKey);
+		}
+
+		// Keys that type something, so they must not toggle the menu while you're in a text box
+		private static bool IsTypableKey(KeyCode key)
+		{
+			return (key >= KeyCode.Space && key < KeyCode.Delete) || (key >= KeyCode.Keypad0 && key <= KeyCode.KeypadEquals) || key == KeyCode.Backspace || key == KeyCode.Return;
+		}
+
+		// Either menu's text boxes call MarkTyping every time they're drawn while you type in them
+		public const string TypingFrameDataKey = "HydralumTypingFrame";
+
+		public static void MarkTyping()
+		{
+			try { AppDomain.CurrentDomain.SetData(TypingFrameDataKey, Time.frameCount); } catch { }
+		}
+
+		private static bool IsTypingAnywhere()
+		{
+			try
+			{
+				if(AppDomain.CurrentDomain.GetData(TypingFrameDataKey) is int frame && Time.frameCount - frame <= 2) return true;
+				return HudManager.InstanceExists && HudManager.Instance.Chat && HudManager.Instance.Chat.IsOpenOrOpening;
+			}
+			catch { return false; }
 		}
 
 		public static Rect windowRect = new Rect(250, 100, 500, 470);
@@ -332,6 +365,7 @@ namespace HydraMenu.ui
 			public float UiScale { get; set; }
 			public bool DisableNotifications { get; set; }
 			public bool ChatNotifications { get; set; }
+			public string ChatLanguage { get; set; }
 			public bool ShowAntiBotTab { get; set; }
 			public bool OpenOnCursor { get; set; }
 		}
@@ -348,6 +382,7 @@ namespace HydraMenu.ui
 				UiScale = scale,
 				DisableNotifications = Hydra.notifications.disableNotifications,
 				ChatNotifications = HydralumChat.notificationsEnabled,
+				ChatLanguage = ChatTranslator.Language,
 				ShowAntiBotTab = showAntiBotTab,
 				OpenOnCursor = openOnCursor
 			};
@@ -373,6 +408,7 @@ namespace HydraMenu.ui
 			scale = Mathf.Clamp(configData.UiScale, 0.5f, 2.0f);
 			Hydra.notifications.disableNotifications = configData.DisableNotifications;
 			HydralumChat.notificationsEnabled = configData.ChatNotifications;
+			if(configData.ChatLanguage != null) ChatTranslator.Language = configData.ChatLanguage;
 			showAntiBotTab = configData.ShowAntiBotTab;
 			openOnCursor = configData.OpenOnCursor;
 		}

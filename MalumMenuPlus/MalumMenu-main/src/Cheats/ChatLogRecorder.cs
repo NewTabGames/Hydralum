@@ -10,7 +10,7 @@ using UnityEngine;
 namespace MalumMenu;
 
 // Records chat messages (when Record Chat is on) so they can be reviewed in the Chat Log window and
-// exported to a .txt file under BepInEx/config/TextLogs. Each field shown/exported is toggleable, so
+// exported to a .txt file under BepInEx/config/Malum/TextLogs. Each field shown/exported is toggleable, so
 // the log can be customized the same way the chat ESP tags are.
 public static class ChatLogRecorder
 {
@@ -40,7 +40,7 @@ public static class ChatLogRecorder
     public static int Count => _entries.Count;
     public static IReadOnlyList<Entry> Entries => _entries;
 
-    public static string TextLogsDir => Path.Combine(Paths.ConfigPath, "TextLogs");
+    public static string TextLogsDir => Path.Combine(ConfigFolders.Malum, "TextLogs");
 
     public static void EnsureFolder()
     {

@@ -32,7 +32,7 @@ namespace HydraMenu.ui.sections
 		}
 		private static string _nameInput = "";
 
-		// Saved custom themes come from the shared CThemes folder (see CustomThemeStore), so a theme saved
+		// Saved custom themes come from the shared Themes folder (see CustomThemeStore), so a theme saved
 		// in Malum shows up here too. Cache the disk listing and refresh at most once a second so drawing
 		// this section every frame doesn't hit disk each time.
 		private static System.Collections.Generic.List<(string name, string value)> _savedCache = new System.Collections.Generic.List<(string name, string value)>();
@@ -208,7 +208,7 @@ namespace HydraMenu.ui.sections
 			GUI.backgroundColor = prevBgG;
 			GUILayout.EndHorizontal();
 
-			// --- Save current theme to the shared CThemes folder: [ Name field ] [Save] ---
+			// --- Save current theme to the shared Themes folder: [ Name field ] [Save] ---
 			GUILayout.Space(10);
 			GUILayout.Label("Saved Themes <size=10><color=#888888>(shared with Malum)</color></size>");
 
@@ -384,6 +384,7 @@ namespace HydraMenu.ui.sections
 		// Manual hex-key capture (IL2CPP-safe). Accepts 0-9 a-f A-F and '#'; caps at 9 chars (#RRGGBBAA).
 		private void CaptureHex()
 		{
+			MainUI.MarkTyping();
 			var e = Event.current;
 			if (e == null || e.type != EventType.KeyDown) return;
 

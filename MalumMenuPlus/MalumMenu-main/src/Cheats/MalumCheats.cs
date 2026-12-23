@@ -162,24 +162,6 @@ public static class MalumCheats
         CheatToggles.openMeeting = false;
     }
 
-    public static void SkipMeetingCheat()
-    {
-        if (!CheatToggles.skipMeeting) return;
-
-        // Host-only: ending the meeting for everyone is a host action. A non-host sending this would just be
-        // an invalid host-only RPC (rejected, and a kick risk under anticheat), so we don't send it.
-        if (Utils.isHost && Utils.isMeeting && MeetingHud.Instance != null)
-        {
-            // End the meeting for EVERYONE with no ejection by firing the vanilla CloseMeeting RPC
-            // (MeetingHud.RpcClose), which runs each client's own MeetingHud.Close() and returns them to
-            // gameplay. We intentionally do NOT force RpcVotingComplete: resolving the vote spawned the
-            // exile / "no one ejected" cutscene, which was leaving clients stuck on a black screen.
-            try { MeetingHud.Instance.RpcClose(); } catch { }
-        }
-
-        CheatToggles.skipMeeting = false;
-    }
-
     public static void CallMeetingCheat()
     {
         if (!CheatToggles.callMeeting) return;
@@ -197,18 +179,6 @@ public static class MalumCheats
         }
 
         CheatToggles.callMeeting = false;
-    }
-
-    public static void ForceStartGameCheat()
-    {
-        if (!CheatToggles.forceStartGame) return;
-
-        if (Utils.isHost && Utils.isLobby)
-        {
-            AmongUsClient.Instance.SendStartGame();
-        }
-
-        CheatToggles.forceStartGame = false;
     }
 
     public static void CompleteMyTasksCheat()
@@ -748,78 +718,6 @@ public static class MalumCheats
 
         _cachedTour = tour;
         return tour;
-    }
-
-    public static void KillAllCheat()
-    {
-        if (!CheatToggles.killAll) return;
-
-        if (Utils.isLobby)
-        {
-            HudManager.Instance.Notifier.AddDisconnectMessage("Killing in lobby disabled for being too buggy");
-        }
-        else
-        {
-            // Kill all players by sending a successful MurderPlayer RPC call
-            foreach (var player in PlayerControl.AllPlayerControls)
-            {
-                if (player == null || player.Data == null) continue;
-
-                Utils.MurderPlayer(player, MurderResultFlags.Succeeded);
-            }
-        }
-
-        CheatToggles.killAll = false;
-    }
-
-    public static void KillAllCrewCheat()
-    {
-        if (!CheatToggles.killAllCrew) return;
-
-        if (Utils.isLobby)
-        {
-            HudManager.Instance.Notifier.AddDisconnectMessage("Killing in lobby disabled for being too buggy");
-        }
-        else
-        {
-            // Kill all crewmates by sending a successful MurderPlayer RPC call
-            foreach (var player in PlayerControl.AllPlayerControls)
-            {
-                if (player == null || player.Data == null) continue;
-
-                if (player.Data.Role != null && player.Data.Role.TeamType == RoleTeamTypes.Crewmate)
-                {
-                    Utils.MurderPlayer(player, MurderResultFlags.Succeeded);
-                }
-            }
-        }
-
-        CheatToggles.killAllCrew = false;
-    }
-
-    public static void KillAllImpsCheat()
-    {
-        if (!CheatToggles.killAllImps) return;
-
-        if (Utils.isLobby)
-        {
-            HudManager.Instance.Notifier.AddDisconnectMessage("Killing in lobby disabled for being too buggy");
-        }
-        else
-        {
-            // Kill all impostors by sending a successful MurderPlayer RPC call
-            foreach (var player in PlayerControl.AllPlayerControls)
-            {
-                if (player == null || player.Data == null) continue;
-
-                if (player.Data.Role != null && player.Data.Role.TeamType == RoleTeamTypes.Impostor)
-                {
-                    Utils.MurderPlayer(player, MurderResultFlags.Succeeded);
-                }
-            }
-        }
-
-        CheatToggles.killAllImps = false;
     }
 
     public static void ProtectCheat()

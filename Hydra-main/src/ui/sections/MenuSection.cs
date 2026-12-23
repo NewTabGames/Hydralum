@@ -21,6 +21,7 @@ namespace HydraMenu.ui.sections
 		// and crashes ("Method unstripping failed"), so we capture typed characters ourselves instead.
 		private void CaptureConfigNameInput()
 		{
+			MainUI.MarkTyping();
 			var e = Event.current;
 			if(e == null || e.type != EventType.KeyDown) return;
 

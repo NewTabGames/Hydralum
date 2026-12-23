@@ -3,18 +3,6 @@ using UnityEngine;
 
 namespace MalumMenu;
 
-[HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.SetKillTimer))]
-public static class PlayerControl_SetKillTimer
-{
-    // Prefix patch of PlayerControl.SetKillTimer to remove kill cooldown
-    public static void Prefix(PlayerControl __instance, ref float time)
-    {
-        if (__instance == null || !__instance.AmOwner || !Utils.isHost || !CheatToggles.noKillCd) return;
-
-        time = 0f;
-    }
-}
-
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CmdCheckMurder))]
 public static class PlayerControl_CmdCheckMurder
 {
@@ -23,8 +11,8 @@ public static class PlayerControl_CmdCheckMurder
     // path) rather than a raw RpcMurderPlayer. Firing RpcMurderPlayer directly applied the kill locally
     // AND had the server relay the same MurderPlayer RPC back to the host, so the victim was murdered
     // twice (two death records -> the next meeting/report showed one kill as two deaths). CheckMurder does
-    // not self-echo, so the death registers once. Kill Anyone / Kill Reach / No Kill Cooldown still work
-    // because those live in the IsValidTarget / FindClosestTarget / SetKillTimer patches, not here.
+    // not self-echo, so the death registers once. Kill Reach still works because it lives in
+    // the FindClosestTarget patch, not here.
     public static bool Prefix(PlayerControl __instance, PlayerControl target)
     {
         if (__instance == null || target == null) return true;

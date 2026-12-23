@@ -76,6 +76,7 @@ public class ConfigTab : ITab
     // and crashes under IL2CPP). Enter/Escape stop editing, Backspace deletes, printable chars append.
     private void CaptureNameInput()
     {
+        MenuUI.MarkTyping();
         var e = Event.current;
         if (e == null || e.type != EventType.KeyDown) return;
 
@@ -105,6 +106,7 @@ public class ConfigTab : ITab
     // Captures a typed FPS number from raw GUI key events (GUILayout.TextField crashes under IL2CPP).
     private void CaptureFpsInput()
     {
+        MenuUI.MarkTyping();
         var e = Event.current;
         if (e == null || e.type != EventType.KeyDown) return;
 

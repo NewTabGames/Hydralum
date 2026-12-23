@@ -145,15 +145,16 @@ public class MenuUI : MonoBehaviour
 
         // Disco Party recolors every player on an interval while hosting
 
-        // Spam Report Bodies forces a meeting on an interval while hosting
-        MalumHost.ReportBodySpam();
-
         // While a keybind button (Keybind Settings, or either menu's Menu Keybind) is waiting for a key, the
         // press is recorded there instead of toggling a menu.
         ConfigTab.CaptureWatchdog();
         if (KeybindsUI.IsCapturing || AnyMenuKeyCapture || Time.realtimeSinceStartup < ConfigTab.IgnoreMenuKeyUntil)
         {
             // nothing: KeybindsUI's OnGUI consumes this press
+        }
+        else if (IsBeingTyped(Utils.StringToKeycode(MalumMenu.menuKeybind.Value)))
+        {
+            // nothing: a letter/number menu key is being typed into a text box
         }
         else if (Input.GetKeyDown(Utils.StringToKeycode(MalumMenu.menuKeybind.Value)) && DualMenuEnabled)
         {
@@ -226,14 +227,10 @@ public class MenuUI : MonoBehaviour
         {
             CheatToggles.setFakeRole = false;
             CheatToggles.setFakeAlive = false;
-            CheatToggles.killAll = false;
             CheatToggles.telekillPlayer = false;
-            CheatToggles.killAllCrew = false;
-            CheatToggles.killAllImps = false;
             CheatToggles.teleportPlayer = false;
             CheatToggles.spectate = false;
             CheatToggles.freecam = false;
-            CheatToggles.killPlayer = false;
             CheatToggles.callMeeting = false;
         }
 
@@ -269,34 +266,11 @@ public class MenuUI : MonoBehaviour
 
         if(!Utils.isHost && !Utils.isFreePlay)
         {
-            CheatToggles.killAll = false;
             CheatToggles.telekillPlayer = false;
-            CheatToggles.killAllCrew = false;
-            CheatToggles.killAllImps = false;
-            CheatToggles.killPlayer = false;
-            CheatToggles.ejectPlayer = false;
-            CheatToggles.noKillCd = false;
-            CheatToggles.killAnyone = false;
-            CheatToggles.killVanished = false;
-            CheatToggles.forceStartGame = false;
-            CheatToggles.skipMeeting = false;
-            CheatToggles.voteImmune = false;
-            CheatToggles.noGameEnd = false;
+            MalumLevelLoop.blockGameEnd = false;
             CheatToggles.showProtectMenu = false;
             CheatToggles.noOptionsLimits = false;
             CheatToggles.showHostSettings = false;
-            CheatToggles.disableCloseDoors = false;
-            CheatToggles.disableMeetings = false;
-            CheatToggles.banMidGame = false;
-            CheatToggles.disableSecurityCameras = false;
-            CheatToggles.spamReportBodies = false;
-        }
-
-        // Some cheats only work if in a meeting, so they are turned off if it does not
-        if (!Utils.isMeeting)
-        {
-            CheatToggles.skipMeeting = false;
-            CheatToggles.ejectPlayer = false;
         }
 
         AnnouncementManager.Update();
@@ -769,6 +743,36 @@ public class MenuUI : MonoBehaviour
     public static void SetMenuKeyCapture(string dataKey, bool on)
     {
         try { System.AppDomain.CurrentDomain.SetData(dataKey, on); } catch { }
+    }
+
+    // Called by every text box each time it's drawn while you type in it, so both menus' keys ignore what you type.
+    // Hydra's text boxes set the same value.
+    public const string TypingFrameDataKey = "HydralumTypingFrame";
+
+    public static void MarkTyping()
+    {
+        try { System.AppDomain.CurrentDomain.SetData(TypingFrameDataKey, Time.frameCount); } catch { }
+    }
+
+    // True for a letter, number or symbol key while you're typing somewhere: the press is text, not a hotkey.
+    public static bool IsBeingTyped(KeyCode key) => IsTypableKey(key) && IsTypingAnywhere();
+
+    // Typing in either menu's text boxes or in the game's chat
+    private static bool IsTypingAnywhere()
+    {
+        try
+        {
+            if (System.AppDomain.CurrentDomain.GetData(TypingFrameDataKey) is int frame && Time.frameCount - frame <= 2) return true;
+            return HudManager.InstanceExists && HudManager.Instance.Chat && HudManager.Instance.Chat.IsOpenOrOpening;
+        }
+        catch { return false; }
+    }
+
+    // Keys that type something. Delete, Insert, F-keys and so on keep working while you type.
+    private static bool IsTypableKey(KeyCode key)
+    {
+        return (key >= KeyCode.Space && key < KeyCode.Delete) || (key >= KeyCode.Keypad0 && key <= KeyCode.KeypadEquals)
+            || key == KeyCode.Backspace || key == KeyCode.Return;
     }
 
     private static bool DataFlag(string dataKey)

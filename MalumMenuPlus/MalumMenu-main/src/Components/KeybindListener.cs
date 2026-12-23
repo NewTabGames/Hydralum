@@ -40,6 +40,7 @@ public class KeybindListener : MonoBehaviour
             if (key == KeyCode.None) continue;
             if (key == _ignoreUntilRelease) continue;
             if (!Input.GetKeyDown(key)) continue;
+            if (MenuUI.IsBeingTyped(key)) continue; // typing in one of the menus' text boxes
 
             // Require the bound modifier combo to be held exactly (so e.g. "F" doesn't fire on Ctrl+F, and
             // vice-versa), letting combos coexist with plain-key binds without clashing.

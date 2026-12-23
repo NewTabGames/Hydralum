@@ -285,12 +285,12 @@ public static class MeetingHud_PopulateResults
 [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.CheckForEndVoting))]
 public static class MeetingHud_CheckForEndVoting
 {
-    // Prefix patch of MeetingHud.CheckForEndVoting to make the local player immune to being voted out (Vote
-    // Immune) or to a Judge overrule (Judge Immune). This method only runs on the host, so whatever we decide here
+    // Prefix patch of MeetingHud.CheckForEndVoting to make the local player immune to a Judge overrule
+    // (Judge Immune). This method only runs on the host, so whatever we decide here
     // is what every client is told - nobody's screen disagrees.
     public static bool Prefix(MeetingHud __instance)
     {
-        if (!CheatToggles.voteImmune && !CheatToggles.judgeImmune) return true;
+        if (!CheatToggles.judgeImmune) return true;
 
         try
         {
@@ -314,28 +314,21 @@ public static class MeetingHud_CheckForEndVoting
                     wasOverruled = true;
                 }
             }
-            catch (Exception ex) { MalumMenu.Log.LogError($"Vote/Judge Immune: couldn't read the overrule: {ex}"); }
+            catch (Exception ex) { MalumMenu.Log.LogError($"Judge Immune: couldn't read the overrule: {ex}"); }
 
             bool exilesUs = exiled != null && PlayerControl.LocalPlayer != null && exiled == PlayerControl.LocalPlayer.Data;
 
             // Judge Immune: if the overrule would exile us (we overruled a non-Impostor, or a Judge overruled us
             // while we're an Impostor), drop the overrule and use the normal vote result instead.
-            if (CheatToggles.judgeImmune && wasOverruled && exilesUs)
+            if (wasOverruled && exilesUs)
             {
                 wasOverruled = false;
                 overruleNonce = 0;
                 exiled = allPlayers?.FirstOrDefault(v => !tie && v.PlayerId == max.Key);
-                exilesUs = exiled != null && exiled == PlayerControl.LocalPlayer.Data;
-            }
-
-            // Vote Immune: never exile the local player.
-            if (CheatToggles.voteImmune && exilesUs)
-            {
-                exiled = null;
             }
 
             // Must be an il2cpp array and a direct call. This used to pass a C# array through reflection, which always
-            // threw, and the catch below then let the normal vote exile us - so neither toggle ever did anything.
+            // threw, and the catch below then let the normal vote exile us - so the toggle never did anything.
             var states = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<MeetingHud.VoterState>(__instance.playerStates.Length);
 
             for (var index = 0; index < __instance.playerStates.Length; ++index)
@@ -356,7 +349,7 @@ public static class MeetingHud_CheckForEndVoting
         }
         catch (Exception ex)
         {
-            MalumMenu.Log.LogError($"Vote/Judge Immune failed, using the normal vote result: {ex}");
+            MalumMenu.Log.LogError($"Judge Immune failed, using the normal vote result: {ex}");
             return true;
         }
     }

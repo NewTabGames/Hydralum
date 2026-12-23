@@ -579,6 +579,7 @@ namespace HydraMenu.ui.sections
 		// Builds the typed level from key presses (digits only). Enter applies it; Escape cancels.
 		private void CaptureLevelInput()
 		{
+			MainUI.MarkTyping();
 			Event e = Event.current;
 			if(e == null || e.type != EventType.KeyDown) return;
 

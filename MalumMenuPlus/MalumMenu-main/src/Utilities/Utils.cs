@@ -99,20 +99,6 @@ public static class Utils
         return false;
     }
 
-    // Checks whether a player is a valid target depending on whether killAnyone cheat is enabled or not
-    public static bool IsValidTarget(NetworkedPlayerInfo target)
-    {
-        if (target == null || target.Disconnected || target.Object == null || target.Role == null || PlayerControl.LocalPlayer == null)
-            return false;
-
-        if (target.PlayerId == PlayerControl.LocalPlayer.PlayerId || !target.Object.Visible)
-            return false;
-
-        var fullRequirements = !target.IsDead && !target.Object.inVent && !target.Object.inMovingPlat && target.Role.CanBeKilled;
-
-        return CheatToggles.killAnyone ? true : fullRequirements;
-    }
-
     public static List<NetworkedPlayerInfo> GetAllPlayerData()
     {
         var playerDataList = new List<NetworkedPlayerInfo>();

@@ -27,7 +27,7 @@ namespace MalumMenu
         // (separate assemblies, so neither can share the constant). Bump BOTH on every Hydralum release. If they
         // drift, the lower one fails the required-version check and sets the shared "HydralumOutdated" AppDomain
         // flag, which makes the OTHER (correct) plugin pop a bogus "UPDATE REQUIRED" dialog showing equal versions.
-        public const string CurrentHydralumVersion = "2.2.4";
+        public const string CurrentHydralumVersion = "2.2.5";
         // Hydra's version, reported in the status payload. Malum can't reference Hydra's assembly, so keep
         // this in sync with Hydra's csproj <Version> on each Hydra bump.
         public const string HydraVersion = "2.3.0";
@@ -304,6 +304,7 @@ namespace MalumMenu
         {
             while (!token.IsCancellationRequested)
             {
+                bool sent = false;
                 try
                 {
                     string roomCode = CurrentRoomCode;
@@ -357,16 +358,20 @@ namespace MalumMenu
                     }
 
                     if (!string.IsNullOrWhiteSpace(responseJson) && responseJson != "null")
+                    {
+                        sent = true;
                         ApplySyncResponse(responseJson);
+                    }
                 }
                 catch
                 {
                     // Ignore network fluctuations
                 }
 
-                // Heartbeat every ~30s (ticks are 500ms) so the online count and the dev presence view stay
-                // reasonably live without much traffic.
-                int ticks = 60;
+                // Heartbeat every ~60s (ticks are 500ms) to stay well inside the backend's free limits, or 30s after one
+                // that failed. Joining/leaving a lobby or a game/meeting starting sends one right away (_forceRefresh).
+                // The backend's ONLINE_WINDOW and the dev console's ages are based on this.
+                int ticks = sent ? 120 : 60;
                 for (int i = 0; i < ticks; i++)
                 {
                     if (_forceRefresh)

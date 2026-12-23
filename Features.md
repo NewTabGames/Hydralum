@@ -281,30 +281,9 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 
 ### Host
 
-- **General**
-  - Kill While Vanished
-  - Kill Anyone
-  - No Kill Cooldown
-  - Ban Mid-Game
-  - Disable Close Doors
-  - Disable Security Cameras
-  - Show Protect Menu
+- **Lobby**
   - Host Lobby Settings — a window with every lobby setting (map, game, role counts/chances and role settings); edits apply together with Apply. No Options Limits is toggled at the top of it for odd values. Save settings by name and load them back later
-- **Murder**
-  - Kill Player
-  - Telekill Player
-  - Kill All Crewmates
-  - Kill All Impostors
-  - Kill Everyone
-- **Game State**
-  - Force Start Game
-  - No Game End
-- **Meetings**
-  - Disable Meetings
-  - Spam Report Bodies
-  - Skip Meeting
-  - Vote Immune — you can't be ejected by votes or by a Judge's overrule
-  - Eject Player
+  - Show Protect Menu
 - **Role Assign**
   - Pick each player's role before the game starts; anyone left on Random is assigned normally
   - Hide and Seek: pick each player as Seeker or Hider — pick more than one Seeker to have several
@@ -421,11 +400,13 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 - Force Start Game
 - Disable Game End *(if an ejection should end the game, players who don't have this on can get stuck on a black screen)*
 - Kill Everyone
+- Kill All Crewmates / Kill All Impostors *(only kills players who are still alive; includes you if you're on that team)*
 - Kill Everyone (In Lobby) *(clients can't see the body/ghost)*
 - Force Crewmate Victory *(Hide and Seek aware; leaves Disable Game End as you set it)*
 - Force Impostor Victory
 - Boom 480
 - Boom 480 Buffed
+- Vote Immune — you can't be ejected by votes or by a Judge's overrule
 - Spam Report Bodies
 - Platform Troller (Airship only) — keeps snapping the moving platform between sides so nobody can ride it, with a flip delay slider
 - **Shapeshift Controls**
@@ -602,6 +583,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
   - Uses your Among Us name and color; times shown in your local time
   - Messages disappear after 12 hours; one message every 5 seconds
   - Enable Notifications — pops up new messages while the Chat tab is closed
+  - Translate — click it next to a message to see it in your language (17 to pick from)
 
 ### Info
 

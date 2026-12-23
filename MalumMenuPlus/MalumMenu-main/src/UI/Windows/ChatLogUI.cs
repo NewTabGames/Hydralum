@@ -3,7 +3,7 @@ using UnityEngine;
 namespace MalumMenu;
 
 // Subwindow toggled by "Show Chat Log" in the Chat tab. Lets you turn recording on/off, choose which
-// fields the log includes, preview captured messages, and export them to a .txt in BepInEx/config/TextLogs.
+// fields the log includes, preview captured messages, and export them to a .txt in BepInEx/config/Malum/TextLogs.
 public class ChatLogUI : MonoBehaviour
 {
     public static int windowHeight = 420;

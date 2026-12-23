@@ -9,11 +9,9 @@ namespace MalumMenu;
 public static class MalumPPMCheats
 {
     private static bool _telekillPlayerActive;
-    private static bool _killPlayerActive;
     private static bool _spectateActive;
     private static bool _teleportPlayerActive;
     private static bool _reportBodyActive;
-    private static bool _ejectPlayerActive;
     private static bool _setFakeRoleActive;
     private static bool _setFakeAliveActive;
     private static bool _forceRoleActive;
@@ -56,112 +54,6 @@ public static class MalumPPMCheats
             {
                 _reportBodyActive = false;
             }
-        }
-    }
-
-    public static void EjectPlayerPPM()
-    {
-        if (CheatToggles.ejectPlayer)
-        {
-            if (!_ejectPlayerActive)
-            {
-                // Close any player pick menus already open & their cheats
-                if (PlayerPickMenu.playerpickMenu != null)
-                {
-                    PlayerPickMenu.playerpickMenu.Close();
-                    CheatToggles.DisablePPMCheats("ejectPlayer");
-                }
-
-                if (!Utils.isMeeting)
-                {
-                    CheatToggles.ejectPlayer = false;
-                    return;
-                }
-
-                List<NetworkedPlayerInfo> playerInfo = new List<NetworkedPlayerInfo>();
-                foreach (var player in PlayerControl.AllPlayerControls)
-                {
-                    if (!player.Data.IsDead && !player.Data.Disconnected)
-                    {
-                        playerInfo.Add(player.Data);
-                    }
-                }
-
-                PlayerPickMenu.OpenPlayerPickMenu(playerInfo, (Action)(() =>
-                {
-                    NetworkedPlayerInfo playerToEject = PlayerPickMenu.targetPlayerData;
-                    if (MeetingHud.Instance != null && playerToEject != null)
-                    {
-                        var rpcMethod = typeof(MeetingHud).GetMethod(nameof(MeetingHud.RpcVotingComplete));
-                        if (rpcMethod != null)
-                        {
-                            var states = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<MeetingHud.VoterState>(0L);
-                            var pars = rpcMethod.GetParameters();
-                            if (pars.Length >= 5)
-                            {
-                                rpcMethod.Invoke(MeetingHud.Instance, new object[] { states, playerToEject, false, false, (ushort)0 });
-                            }
-                            else
-                            {
-                                rpcMethod.Invoke(MeetingHud.Instance, new object[] { states, playerToEject, false });
-                            }
-                        }
-                    }
-                }));
-
-                _ejectPlayerActive = true;
-            }
-
-            // Deactivate cheat if menu is closed
-            if (PlayerPickMenu.playerpickMenu == null)
-            {
-                CheatToggles.ejectPlayer = false;
-            }
-        }
-        else if (_ejectPlayerActive)
-        {
-            _ejectPlayerActive = false;
-        }
-    }
-
-    public static void KillPlayerPPM()
-    {
-        if (CheatToggles.killPlayer)
-        {
-            if (!_killPlayerActive)
-            {
-                // Close any player pick menus already open & their cheats
-                if (PlayerPickMenu.playerpickMenu != null)
-                {
-                    PlayerPickMenu.playerpickMenu.Close();
-                    CheatToggles.DisablePPMCheats("killPlayer");
-                }
-
-                if (Utils.isLobby)
-                {
-                    HudManager.Instance.Notifier.AddDisconnectMessage("Killing in lobby disabled for being too buggy");
-                    CheatToggles.killPlayer = false;
-                    return;
-                }
-
-                // Player pick menu made for killing any player by sending a successful MurderPlayer RPC call
-                PlayerPickMenu.OpenPlayerPickMenu(Utils.GetAllPlayerData(), (Action)(() =>
-                {
-                    Utils.MurderPlayer(PlayerPickMenu.targetPlayerData.Object, MurderResultFlags.Succeeded);
-                }));
-
-                _killPlayerActive = true;
-            }
-
-            // Deactivate cheat if menu is closed
-            if (PlayerPickMenu.playerpickMenu == null)
-            {
-                CheatToggles.killPlayer = false;
-            }
-        }
-        else if (_killPlayerActive)
-        {
-            _killPlayerActive = false;
         }
     }
 

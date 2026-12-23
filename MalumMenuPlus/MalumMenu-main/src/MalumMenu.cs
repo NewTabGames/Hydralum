@@ -72,6 +72,7 @@ public partial class MalumMenu : BasePlugin
     {
         Log = base.Log;
         Plugin = this;
+        ConfigFolders.MoveOldFiles();
 
         // Force Stuff tab to be always disabled on launch
         CheatToggles.showStuffTab = false;
@@ -251,7 +252,7 @@ public partial class MalumMenu : BasePlugin
         windowScalesUI = AddComponent<WindowScalesUI>();
         keybindsUI = AddComponent<KeybindsUI>();
 
-        // Create the TextLogs folder (config/TextLogs) that the Chat Log feature exports to
+        // Create the TextLogs folder (config/Malum/TextLogs) that the Chat Log feature exports to
         ChatLogRecorder.EnsureFolder();
 
         // Components
@@ -265,7 +266,7 @@ public partial class MalumMenu : BasePlugin
             PerformanceReporting.enabled = false;
         }
 
-        // Initialize the multi-profile manager (creates config/MalumProfiles, migrates the legacy
+        // Initialize the multi-profile manager (creates config/Malum/Profiles, migrates the legacy
         // MalumProfile.txt in as "Default", and selects the current profile)
         ProfileManager.Initialize();
 

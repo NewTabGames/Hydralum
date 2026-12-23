@@ -28,7 +28,6 @@ public struct CheatToggles
     // Roles
     public static bool setFakeRole;
     public static bool setFakeAlive;
-    public static bool noKillCd;
     public static bool showTasksMenu;
     public static bool completeMyTasks;
     public static bool autoCompleteTasks;
@@ -46,7 +45,6 @@ public struct CheatToggles
     public static float autoCompleteInterval = 10f;
     public static bool impostorTasks;
     public static bool killReach;
-    public static bool killAnyone;
     public static bool endlessSsDuration;
     public static bool endlessBattery;
     public static bool endlessTracking;
@@ -58,7 +56,6 @@ public struct CheatToggles
     public static bool noVitalsCooldown;
     public static bool noVentCooldown;
     public static bool endlessVentTime;
-    public static bool killVanished;
     public static bool noShapeshiftAnim;
     public static bool noShapeshiftCooldown;
 
@@ -276,27 +273,13 @@ public struct CheatToggles
     public static bool logOutgoingRpcs;
 
     // Host-Only
-    public static bool voteImmune;
     public static bool forceRole;
     public static RoleTypes? forcedRole;
-    public static bool skipMeeting;
-    public static bool forceStartGame;
-    public static bool noGameEnd;
     public static bool showProtectMenu;
     public static bool noOptionsLimits;
     public static bool showHostSettings;
-    public static bool ejectPlayer;
-    public static bool killPlayer;
     public static bool telekillPlayer;
-    public static bool killAll;
-    public static bool killAllCrew;
-    public static bool killAllImps;
     // Host-Only
-    public static bool disableCloseDoors;
-    public static bool disableMeetings;
-    public static bool banMidGame;
-    public static bool disableSecurityCameras;
-    public static bool spamReportBodies;
 
     // Host Role Assigner (see MalumRoleAssign / HostOnlyTab). When enabled, as host we hook
     // AssignRolesFromList to force each player's pre-chosen role.
@@ -431,9 +414,7 @@ public struct CheatToggles
 
     public static void DisablePPMCheats(string variableToKeep)
     {
-        ejectPlayer = variableToKeep == "ejectPlayer" && ejectPlayer;
         reportBody = variableToKeep == "reportBody" && reportBody;
-        killPlayer = variableToKeep == "killPlayer" && killPlayer;
         telekillPlayer = variableToKeep == "telekillPlayer" && telekillPlayer;
         spectate = variableToKeep == "spectate" && spectate;
         setFakeRole = variableToKeep == "setFakeRole" && setFakeRole;
@@ -444,7 +425,7 @@ public struct CheatToggles
 
     public static bool ShouldPPMClose()
     {
-        return !setFakeRole && !setFakeAlive && !forceRole && !ejectPlayer && !reportBody && !telekillPlayer && !killPlayer && !spectate && !teleportPlayer;
+        return !setFakeRole && !setFakeAlive && !forceRole && !reportBody && !telekillPlayer && !spectate && !teleportPlayer;
     }
 
     // Disables all cheat toggles by setting all to false using the cached ToggleFields

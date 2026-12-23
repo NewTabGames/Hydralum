@@ -129,33 +129,6 @@ public static class SpiritGuideRole_FindClosestTarget
     }
 }
 
-[HarmonyPatch(typeof(PhantomRole), nameof(PhantomRole.IsValidTarget))]
-public static class PhantomRole_IsValidTarget
-{
-    // Postfix patch of PhantomRole.IsValidTarget to allow killing while invisible
-    public static void Postfix(NetworkedPlayerInfo target, ref bool __result)
-    {
-        if (CheatToggles.killVanished)
-        {
-            __result = Utils.IsValidTarget(target);
-        }
-    }
-}
-
-[HarmonyPatch(typeof(ImpostorRole), nameof(ImpostorRole.IsValidTarget))]
-public static class ImpostorRole_IsValidTarget
-{
-    // Postfix patch of ImpostorRole.IsValidTarget to allow forbidden kill targets for killAnyone cheat
-    // Allows killing ghosts (with seeGhosts), impostors, players in vents, etc...
-    public static void Postfix(NetworkedPlayerInfo target, ref bool __result)
-    {
-        if (CheatToggles.killAnyone)
-        {
-           __result = Utils.IsValidTarget(target);
-        }
-    }
-}
-
 [HarmonyPatch(typeof(ImpostorRole), nameof(ImpostorRole.FindClosestTarget))]
 public static class ImpostorRole_FindClosestTarget
 {

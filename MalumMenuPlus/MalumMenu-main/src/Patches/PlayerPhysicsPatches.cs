@@ -28,10 +28,6 @@ public static class PlayerPhysics_LateUpdate
             {
                 MalumCheats.NoClipCheat();
                 MalumCheats.ProtectCheat();
-                MalumCheats.KillAllCheat();
-                MalumCheats.KillAllCrewCheat();
-                MalumCheats.KillAllImpsCheat();
-                MalumCheats.ForceStartGameCheat();
                 MalumCheats.TeleportCursorCheat();
                 MalumCheats.CompleteMyTasksCheat();
                 MalumCheats.PlayAnimationCheat();
@@ -44,9 +40,7 @@ public static class PlayerPhysics_LateUpdate
 
             MalumESP.VentESPCheat();
 
-            MalumPPMCheats.EjectPlayerPPM();
             MalumPPMCheats.SpectatePPM();
-            MalumPPMCheats.KillPlayerPPM();
             MalumPPMCheats.TelekillPlayerPPM();
             MalumPPMCheats.TeleportPlayerPPM();
 

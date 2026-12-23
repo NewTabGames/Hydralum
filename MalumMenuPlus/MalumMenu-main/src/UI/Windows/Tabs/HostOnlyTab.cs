@@ -12,99 +12,33 @@ public class HostOnlyTab : ITab
     {
         var players = MalumRoleAssign.CollectPlayers();
 
-        GUILayout.BeginHorizontal();
+        GUILayout.Label("All the other host features were moved to Hydra's Host tab (a few are in its Roles, Players and Troll tabs).", GUIStylePreset.Hint);
 
-        GUILayout.BeginVertical(GUILayout.Width(MenuUI.windowWidth * 0.425f));
+        GUILayout.Space(10);
 
-        DrawGeneral();
-
-        GUILayout.Space(15);
-
-        DrawMurder();
-
-        GUILayout.EndVertical();
-
-        GUILayout.BeginVertical();
-
-        DrawGameState();
+        DrawLobby();
 
         GUILayout.Space(15);
 
-        DrawMeetings();
-
-        GUILayout.Space(15);
-
-        // Role Assign controls sit in the right column, under Meetings.
         DrawRoleAssignControls(players);
 
-        GUILayout.EndVertical();
-
-        GUILayout.EndHorizontal();
-
-        // The player list spans the full width below both columns (the menu wraps tab content in its
-        // own scroll view, so it can grow without clipping).
-        GUILayout.Space(15);
+        GUILayout.Space(8);
 
         DrawRoleAssignPlayerList(players);
     }
 
-    private void DrawGeneral()
+    private void DrawLobby()
     {
-        GUILayout.Label("General", GUIStylePreset.TabSubtitle);
+        GUILayout.Label("Lobby", GUIStylePreset.TabSubtitle);
 
-        CheatToggles.killVanished = GUILayout.Toggle(CheatToggles.killVanished, " Kill While Vanished");
-
-        CheatToggles.killAnyone = GUILayout.Toggle(CheatToggles.killAnyone, " Kill Anyone");
-
-        CheatToggles.noKillCd = GUILayout.Toggle(CheatToggles.noKillCd, " No Kill Cooldown");
-
-        CheatToggles.banMidGame = GUILayout.Toggle(CheatToggles.banMidGame, " Ban Mid-Game");
-
-        CheatToggles.disableCloseDoors = GUILayout.Toggle(CheatToggles.disableCloseDoors, " Disable Close Doors");
-
-        CheatToggles.disableSecurityCameras = GUILayout.Toggle(CheatToggles.disableSecurityCameras, " Disable Security Cameras");
-
-        CheatToggles.showProtectMenu = GUILayout.Toggle(CheatToggles.showProtectMenu, " Show Protect Menu");
+        GUILayout.BeginHorizontal();
 
         // Opens the Host Lobby Settings window (No Options Limits is toggled inside it)
-        CheatToggles.showHostSettings = GUILayout.Toggle(CheatToggles.showHostSettings, " Host Lobby Settings");
-    }
+        CheatToggles.showHostSettings = GUILayout.Toggle(CheatToggles.showHostSettings, " Host Lobby Settings", GUILayout.Width(210f));
 
-    private void DrawMurder()
-    {
-        GUILayout.Label("Murder", GUIStylePreset.TabSubtitle);
+        CheatToggles.showProtectMenu = GUILayout.Toggle(CheatToggles.showProtectMenu, " Show Protect Menu", GUILayout.Width(210f));
 
-        CheatToggles.killPlayer = GUILayout.Toggle(CheatToggles.killPlayer, " Kill Player");
-
-        CheatToggles.killAllCrew = GUILayout.Toggle(CheatToggles.killAllCrew, " Kill All Crewmates");
-
-        CheatToggles.killAllImps = GUILayout.Toggle(CheatToggles.killAllImps, " Kill All Impostors");
-
-        CheatToggles.killAll = GUILayout.Toggle(CheatToggles.killAll, " Kill Everyone");
-    }
-
-    private void DrawGameState()
-    {
-        GUILayout.Label("Game State", GUIStylePreset.TabSubtitle);
-
-        CheatToggles.forceStartGame = GUILayout.Toggle(CheatToggles.forceStartGame, " Force Start Game");
-
-        CheatToggles.noGameEnd = GUILayout.Toggle(CheatToggles.noGameEnd, " No Game End");
-    }
-
-    private void DrawMeetings()
-    {
-        GUILayout.Label("Meetings", GUIStylePreset.TabSubtitle);
-
-        CheatToggles.disableMeetings = GUILayout.Toggle(CheatToggles.disableMeetings, " Disable Meetings");
-
-        CheatToggles.spamReportBodies = GUILayout.Toggle(CheatToggles.spamReportBodies, " Spam Report Bodies");
-
-        CheatToggles.skipMeeting = GUILayout.Toggle(CheatToggles.skipMeeting, " Skip Meeting");
-
-        CheatToggles.voteImmune = GUILayout.Toggle(CheatToggles.voteImmune, " Vote Immune");
-
-        CheatToggles.ejectPlayer = GUILayout.Toggle(CheatToggles.ejectPlayer, " Eject Player");
+        GUILayout.EndHorizontal();
     }
 
     // ---- Role Assign ------------------------------------------------------------------------------
@@ -113,21 +47,23 @@ public class HostOnlyTab : ITab
 
     private void DrawRoleAssignControls(List<PlayerControl> players)
     {
-        GUILayout.Label("Role Assign", GUIStylePreset.TabSubtitle);
+        GUILayout.BeginHorizontal();
+
+        GUILayout.Label("Role Assign", GUIStylePreset.TabSubtitle, GUILayout.Width(200f), GUILayout.Height(24f));
+
+        GUILayout.FlexibleSpace();
+
+        if (GUILayout.Button("Clear All (Random)", GUIStylePreset.NormalButton, GUILayout.Width(160f), GUILayout.Height(24f)))
+            MalumRoleAssign.ClearAll();
+
+        GUILayout.EndHorizontal();
 
         if (Utils.isHost || Utils.isFreePlay)
             GUILayout.Label("<color=#88ff88>Active as host - pick each player's role below.</color>", GUIStylePreset.Hint);
         else
             GUILayout.Label("<color=#ffcc55>You must be the host for this to take effect.</color>", GUIStylePreset.Hint);
 
-        GUILayout.Space(6f);
-
         DrawRoleAssignSummary(players);
-
-        GUILayout.Space(4f);
-
-        if (GUILayout.Button("Clear All (Random)", GUIStylePreset.NormalButton, GUILayout.Width(160f), GUILayout.Height(24f)))
-            MalumRoleAssign.ClearAll();
     }
 
     private void DrawRoleAssignSummary(List<PlayerControl> players)
@@ -142,8 +78,7 @@ public class HostOnlyTab : ITab
                 if (pick == true) seekers++;
             }
 
-            GUILayout.Label($"<color=#888888>Players: {players.Count}   Assigned: {picked}</color>");
-            GUILayout.Label($"Chosen seekers: <color=#88ff88>{(seekers == 0 ? "Random" : seekers.ToString())}</color>");
+            GUILayout.Label($"<color=#888888>Players: {players.Count}   Assigned: {picked}</color>   Chosen seekers: <color=#88ff88>{(seekers == 0 ? "Random" : seekers.ToString())}</color>");
             if (seekers > 0 && seekers >= players.Count)
                 GUILayout.Label("<color=#ffcc55>Someone has to hide, so the last player in the list will.</color>", GUIStylePreset.Hint);
             return;
@@ -152,11 +87,9 @@ public class HostOnlyTab : ITab
         int maxImps = MalumRoleAssign.GetMaxImpostorAmount(players.Count);
         int chosenImps = MalumRoleAssign.CountChosenImpostors();
         int chosen = MalumRoleAssign.CountChosen();
-
-        GUILayout.Label($"<color=#888888>Players: {players.Count}   Assigned: {chosen}</color>");
-
         string impColor = chosenImps > maxImps ? "#ff6666" : "#88ff88";
-        GUILayout.Label($"Chosen impostors: <color={impColor}>{chosenImps}</color> / max {maxImps}");
+
+        GUILayout.Label($"<color=#888888>Players: {players.Count}   Assigned: {chosen}</color>   Chosen impostors: <color={impColor}>{chosenImps}</color> / max {maxImps}");
         if (chosenImps > maxImps)
             GUILayout.Label("<color=#ffcc55>More impostors chosen than the cap - they'll all still be forced.</color>", GUIStylePreset.Hint);
     }
@@ -190,17 +123,17 @@ public class HostOnlyTab : ITab
             GUILayout.BeginHorizontal();
 
             GUILayout.Label($"<color=#{colorHex}>{data.PlayerName}</color>{youTag}{hostTag}",
-                GUILayout.Width(MenuUI.windowWidth * 0.40f));
+                GUIStylePreset.RowLabel, GUILayout.Width(MenuUI.windowWidth * 0.40f), GUILayout.Height(24f));
+
+            GUILayout.FlexibleSpace();
 
             if (GUILayout.Button("<", GUIStylePreset.NormalButton, GUILayout.Width(28f), GUILayout.Height(24f)))
                 CyclePick(playerId, -1, hideNSeek);
 
-            GUILayout.Label(label, GUIStylePreset.Hint, GUILayout.Width(130f));
+            GUILayout.Label(label, GUIStylePreset.RowValue, GUILayout.Width(130f), GUILayout.Height(24f));
 
             if (GUILayout.Button(">", GUIStylePreset.NormalButton, GUILayout.Width(28f), GUILayout.Height(24f)))
                 CyclePick(playerId, 1, hideNSeek);
-
-            GUILayout.FlexibleSpace();
 
             GUILayout.EndHorizontal();
             GUILayout.Space(2f);

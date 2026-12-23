@@ -6,12 +6,12 @@ using UnityEngine;
 namespace MalumMenu;
 
 // "Level" tab, host-only auto-cycle. While enabled it runs a hands-off loop in a lobby you host:
-//   lobby   -> turn on No Game End, assign yourself Impostor (role assigner), force-start the game
+//   lobby   -> stop the game from ending, assign yourself Impostor (role assigner), force-start the game
 //   in-game -> turn on LevelShield for the slider duration, which strobes at the kills/sec slider value
-//   timeout -> turn off LevelShield, turn off No Game End (so the game then ends)
+//   timeout -> turn off LevelShield, let the game end again
 //   end     -> hold on the end ("Play Again") screen ~2s, then press Play Again back to the lobby
 //   ...and repeat, with short pauses between steps so it paces itself.
-// Every feature it touches is a Malum one (noGameEnd, role assigner, LevelShield, SendStartGame), so the
+// Every feature it touches is a Malum one (blockGameEnd, role assigner, LevelShield, SendStartGame), so the
 // whole thing lives here - no Hydra involved. It's host-only and self-contained; it never acts on anyone
 // else. Driven once per frame from HudManager.Update. Uses an explicit phase so game/lobby transitions
 // can't make it re-enter a step or race through the cycle.
@@ -26,6 +26,9 @@ public static class MalumLevelLoop
     private const float StartTimeout = 12f;  // if the game never spins up, go back and retry the start
     private const float PlayAgainTimeout = 12f; // max wait for the Game Complete progression to reveal Play Again
     private const float PlayAgainGrace = 4f;    // let the finished screen sit after Play Again lights up
+
+    // Stops the game from ending while the loop runs (see LogicGameFlowPatches)
+    public static bool blockGameEnd;
 
     private enum Phase { Idle, Start, AwaitGame, Shield, AwaitLobby }
 
@@ -68,7 +71,7 @@ public static class MalumLevelLoop
                 if (Time.time < _timer) break;              // brief breather first
 
                 _engaged = true;
-                CheatToggles.noGameEnd = true;
+                blockGameEnd = true;
 
                 var lp = PlayerControl.LocalPlayer;
                 if (lp != null)
@@ -111,7 +114,7 @@ public static class MalumLevelLoop
                 if (Time.time >= _shieldUntil)
                 {
                     CheatToggles.levelStrobe = false;  // LevelShield off
-                    CheatToggles.noGameEnd = false;    // let the game end (ShowButtons patch returns us to lobby)
+                    blockGameEnd = false;    // let the game end (ShowButtons patch returns us to lobby)
                     _phase = Phase.AwaitLobby;
                     _timer = Time.time + EndSettle;
                 }
@@ -138,7 +141,7 @@ public static class MalumLevelLoop
         if (!_engaged) return;
         _engaged = false;
         CheatToggles.levelStrobe = false;
-        CheatToggles.noGameEnd = false;
+        blockGameEnd = false;
         CheatToggles.roleAssignerEnabled = false;
     }
 

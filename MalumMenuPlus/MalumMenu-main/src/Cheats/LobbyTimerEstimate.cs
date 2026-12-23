@@ -6,11 +6,11 @@ using UnityEngine;
 namespace MalumMenu;
 
 // Shows a "Closes in ~m:ss" estimate to NON-hosts, beside the "ROOM CODE" header in the lobby panel. The server only
-// sends the real time remaining to the host (LobbyBehaviour.HandleLobbyTimerExtensionRequest), so a non-host never
-// receives it. But a lobby joined through Find Game has a listing with its age, so:
-// closes at ~ (listing seen - age) + standard lobby length.
+// sends the real time remaining near the end (the game's red "Lobby will close" bar). Until then, a lobby joined
+// through Find Game has a listing with its age, so: closes at ~ (listing seen - age) + standard lobby length.
+// That can be several seconds off, so it switches to the real time as soon as the bar shows up.
 // Drawn as our own quiet text (not the game's red "Lobby will close" bar, which also plays the warning sound).
-// Limits: no estimate when joining by code (no listing), and the host's extensions can't be seen - a lobby older
+// Limits: no estimate when joining by code (no listing) until the bar shows up, and the host's extensions can't be seen - a lobby older
 // than the standard length has been extended, so it gets no estimate.
 public static class LobbyTimerEstimate
 {
@@ -55,6 +55,16 @@ public static class LobbyTimerEstimate
                 _closesAt = seen.seenAt - seen.age + LobbyLengthSeconds;
             }
             catch { }
+        }
+    }
+
+    // The game's own countdown bar: this is the real time left.
+    [HarmonyPatch(typeof(LobbyTimerExtensionUI), nameof(LobbyTimerExtensionUI.ShowLobbyTimer))]
+    public static class SyncToRealTimer
+    {
+        public static void Postfix(int __0)
+        {
+            if (__0 > 0) _closesAt = Time.realtimeSinceStartup + __0;
         }
     }
 

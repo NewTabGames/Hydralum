@@ -37,7 +37,7 @@ public class ThemesTab : ITab
     private static string _status = "";
     private static float _statusUntil = 0f;
 
-    // Saved custom themes come from the shared CThemes folder (see CustomThemeStore). Cache the disk
+    // Saved custom themes come from the shared Themes folder (see CustomThemeStore). Cache the disk
     // listing and refresh at most once a second so drawing this tab every frame doesn't hit disk each time.
     private static System.Collections.Generic.List<(string name, string value)> _savedCache = new();
     private static float _savedCacheUntil = 0f;
@@ -120,7 +120,7 @@ public class ThemesTab : ITab
     }
 
     // Custom hex + custom gradient entry. The applied color flows through the same menuHtmlColor config
-    // entry as the presets (so it persists), and named themes go to the shared CThemes folder so they
+    // entry as the presets (so it persists), and named themes go to the shared Themes folder so they
     // also appear in Hydra. Widths are pinned to the preset grid's ContentWidth so nothing clips under
     // the scrollbar.
     private void DrawCustom()
@@ -193,7 +193,7 @@ public class ThemesTab : ITab
         GUI.backgroundColor = prevBgG;
         GUILayout.EndHorizontal();
 
-        // --- Save current theme to the shared CThemes folder: [ Name field ] [Save] ---
+        // --- Save current theme to the shared Themes folder: [ Name field ] [Save] ---
         GUILayout.Space(8);
         GUILayout.Label("Saved Themes <size=10><color=#888888>(shared with Hydra)</color></size>", GUIStylePreset.TabSubtitle);
 
@@ -374,6 +374,7 @@ public class ThemesTab : ITab
     // any printable char (cap 24).
     private void CaptureActiveField()
     {
+        MenuUI.MarkTyping();
         var e = Event.current;
         if (e == null || e.type != EventType.KeyDown) return;
 

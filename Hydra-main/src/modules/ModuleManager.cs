@@ -17,7 +17,6 @@ namespace HydraMenu.modules
 	{
 		// Host
 		public static AntiBot antiBot = new AntiBot();
-		public static AssignRoles assignRoles = new AssignRoles();
 		public static BanMidGame banMidGame = new BanMidGame();
 		public static BlockLowLevels blockLowLevels = new BlockLowLevels();
 		public static DisableGameEnd disableGameEnd = new DisableGameEnd();
@@ -28,6 +27,7 @@ namespace HydraMenu.modules
 		public static FakeShapeshiftBubble fakeShapeshiftBubble = new FakeShapeshiftBubble();
 		public static ExtendLobbyTimer extendLobbyTimer = new ExtendLobbyTimer();
 		public static FlipSkeld flipSkeld = new FlipSkeld();
+		public static VoteImmune voteImmune = new VoteImmune();
 
 		// Misc
 		public static AutoRejoinGame autoRejoinGame = new AutoRejoinGame();
@@ -86,7 +86,6 @@ namespace HydraMenu.modules
 		{
 			moduleList = [
 				antiBot,
-				assignRoles,
 				banMidGame,
 				blockLowLevels,
 				disableGameEnd,
@@ -97,6 +96,7 @@ namespace HydraMenu.modules
 				extendLobbyTimer,
 				fakeShapeshiftBubble,
 				flipSkeld,
+				voteImmune,
 
 				autoRejoinGame,
 				whisper,

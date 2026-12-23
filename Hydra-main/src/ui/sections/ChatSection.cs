@@ -17,6 +17,14 @@ namespace HydraMenu.ui.sections
 		private static int seenVersion = -1;
 		private static string localError = "";
 
+		// The language list takes the message list's place while it's open. Buttons only ask for the change; it's made
+		// at the next Layout, because IMGUI needs the same controls in every event of a frame.
+		private static bool pickingLanguage = false;
+		private static bool pickingLanguageNext = false;
+		private static string languageNext = null;
+		// Set when you translate the newest message: its translation appears below the visible part of the list
+		private static string scrollForKey = null;
+
 		// Messages from the same person within this long share one name header
 		private const long GroupMs = 5 * 60 * 1000;
 
@@ -41,7 +49,27 @@ namespace HydraMenu.ui.sections
 			BuildStyles();
 			float s = MainUI.scale;
 
+			if(Event.current.type == EventType.Layout)
+			{
+				pickingLanguage = pickingLanguageNext;
+				if(languageNext != null) ChatTranslator.Language = languageNext;
+				languageNext = null;
+				ChatTranslator.ApplyFinished();
+				if(scrollForKey != null && ChatTranslator.Get(scrollForKey)?.Loading != true)
+				{
+					scrollForKey = null;
+					listScroll.y = float.MaxValue;
+				}
+			}
+
+			GUILayout.BeginHorizontal();
 			HydralumChat.notificationsEnabled = GUILayout.Toggle(HydralumChat.notificationsEnabled, "Enable Notifications");
+			GUILayout.FlexibleSpace();
+			if(GUILayout.Button(pickingLanguage ? "Back to chat" : $"Translate to: {ChatTranslator.LanguageName}", languageStyle, GUILayout.ExpandWidth(false)))
+			{
+				pickingLanguageNext = !pickingLanguage;
+			}
+			GUILayout.EndHorizontal();
 
 			var messages = HydralumChat.Snapshot();
 			if(seenVersion != HydralumChat.Version)
@@ -53,6 +81,50 @@ namespace HydraMenu.ui.sections
 			// Message list on a darker panel, filling the tab down to the text box
 			float listHeight = Mathf.Max(120f, MainUI.FeaturePaneSize.y - 104f * s);
 			GUILayout.BeginVertical(panelStyle, GUILayout.Height(listHeight));
+			if(pickingLanguage) RenderLanguages();
+			else RenderMessages(messages);
+			GUILayout.EndVertical();
+
+			GUILayout.Space(6 * s);
+			RenderInput();
+		}
+
+		private static void RenderLanguages()
+		{
+			const int columns = 3;
+			float s = MainUI.scale;
+			float width = (MainUI.FeaturePaneSize.x - 24 - ButtonMargin * 2 - 16 * s) / columns - ButtonMargin * 2;
+
+			GUILayout.Label("Translate messages to:", nameStyle);
+			GUILayout.Space(4 * s);
+			for(int i = 0; i < ChatTranslator.Languages.Length; i += columns)
+			{
+				GUILayout.BeginHorizontal();
+				for(int j = i; j < i + columns && j < ChatTranslator.Languages.Length; j++)
+				{
+					var (code, name) = ChatTranslator.Languages[j];
+					Color prevBackground = GUI.backgroundColor;
+					if(code == ChatTranslator.Language) GUI.backgroundColor = UIHelpers.GetGradientColor();
+					if(GUILayout.Button(name, GUILayout.Width(width), GUILayout.Height(24 * s)))
+					{
+						languageNext = code;
+						pickingLanguageNext = false;
+					}
+					GUI.backgroundColor = prevBackground;
+				}
+				GUILayout.FlexibleSpace();
+				GUILayout.EndHorizontal();
+			}
+			GUILayout.FlexibleSpace();
+		}
+
+		private static void RenderMessages(System.Collections.Generic.List<Message> messages)
+		{
+			float s = MainUI.scale;
+			// What's left for a message's text after the panel's padding, the color bar, the scrollbar and the Translate link
+			float linkWidth = 62 * s;
+			float rowWidth = MainUI.FeaturePaneSize.x - 24 - ButtonMargin * 2 - 16 * s - 10 * s - 20;
+
 			listScroll = GUILayout.BeginScrollView(listScroll);
 			if(messages.Count == 0)
 			{
@@ -87,7 +159,7 @@ namespace HydraMenu.ui.sections
 					GUILayout.EndHorizontal();
 					groupOpen = true;
 				}
-				GUILayout.Label(m.Text, textStyle);
+				RenderMessage(m, rowWidth, linkWidth, m == messages[messages.Count - 1]);
 				prev = m;
 			}
 			if(groupOpen)
@@ -100,9 +172,41 @@ namespace HydraMenu.ui.sections
 				GUILayout.FlexibleSpace();
 			}
 			GUILayout.EndScrollView();
-			GUILayout.EndVertical();
+		}
 
-			GUILayout.Space(6 * s);
+		private static void RenderMessage(Message m, float rowWidth, float linkWidth, bool newest)
+		{
+			// Nothing to translate in your own messages, or in ones with no words
+			if(m.Uid == HydralumChat.MyUid || !HasLetters(m.Text))
+			{
+				GUILayout.Label(m.Text, textStyle);
+				return;
+			}
+
+			var translation = ChatTranslator.Get(m.Key);
+			bool shown = translation != null && translation.Shown;
+			string link = translation == null ? "Translate" : translation.Loading ? "..." : translation.Failed ? "Try again" : shown ? "Hide" : "Translate";
+
+			GUILayout.BeginHorizontal();
+			GUILayout.Label(m.Text, textStyle, GUILayout.Width(rowWidth - linkWidth));
+			if(GUILayout.Button(link, linkStyle, GUILayout.Width(linkWidth)))
+			{
+				ChatTranslator.Toggle(m);
+				if(newest) scrollForKey = m.Key;
+			}
+			GUILayout.EndHorizontal();
+			if(shown) GUILayout.Label(translation.Text, translation.Failed ? translateErrorStyle : translationStyle, GUILayout.Width(rowWidth));
+		}
+
+		private static bool HasLetters(string text)
+		{
+			foreach(char c in text) if(char.IsLetter(c)) return true;
+			return false;
+		}
+
+		private static void RenderInput()
+		{
+			float s = MainUI.scale;
 
 			// Text box + Send. Both get fixed widths: a box sized to its text would push the row wider than the tab.
 			float sendWidth = 70 * s;
@@ -193,7 +297,7 @@ namespace HydraMenu.ui.sections
 
 		// ---- Look ---------------------------------------------------------------------------------------------
 
-		private static GUIStyle panelStyle, nameStyle, timeStyle, textStyle, emptyStyle, noteStyle, inputStyle, inputActiveStyle, underlineStyle;
+		private static GUIStyle panelStyle, nameStyle, timeStyle, textStyle, emptyStyle, noteStyle, inputStyle, inputActiveStyle, underlineStyle, linkStyle, languageStyle, translationStyle, translateErrorStyle;
 		private static float stylesScale = -1f;
 		// Unity's default button margin. It has to be a constant: RectOffset's getters (.left etc.) are stripped from
 		// the game, so reading GUI.skin.button.margin throws "Method unstripping failed" every frame. Setting is fine.
@@ -233,6 +337,20 @@ namespace HydraMenu.ui.sections
 			noteStyle.padding.top = (int)(4 * s);
 			noteStyle.padding.left = ButtonMargin;
 
+			linkStyle = LinkStyle(2);
+			linkStyle.alignment = TextAnchor.UpperRight;
+			// Sits beside a checkbox, so it needs the same margins: a row takes its smallest one, and with none the
+			// message panel slid up over the checkbox
+			languageStyle = LinkStyle(4);
+			languageStyle.padding.bottom = (int)(3 * s);
+			languageStyle.margin.top = languageStyle.margin.bottom = languageStyle.margin.right = ButtonMargin;
+			translationStyle = Text(12, "#8FC7FF");
+			translationStyle.fontStyle = FontStyle.Italic;
+			translationStyle.wordWrap = true;
+			translationStyle.padding.bottom = (int)(3 * s);
+			translateErrorStyle = Text(11, "#FF7070");
+			translateErrorStyle.wordWrap = true;
+
 			inputStyle = InputStyle("#1A1A1A", "#222222");
 			inputActiveStyle = InputStyle("#242424", "#242424");
 			inputActiveStyle.margin.bottom = 0;   // the underline sits directly under it
@@ -251,6 +369,16 @@ namespace HydraMenu.ui.sections
 			st.normal.textColor = Parse(hex);
 			st.padding.top = st.padding.bottom = (int)(1 * MainUI.scale);
 			st.margin.top = st.margin.bottom = 0;
+			return st;
+		}
+
+		private static GUIStyle LinkStyle(int paddingTop)
+		{
+			var st = Text(11, "#8A8A8A");
+			st.hover.background = st.active.background = Tex("#FFFFFF14");   // hover colors only apply when there's a hover background
+			st.hover.textColor = st.active.textColor = Color.white;
+			st.padding.top = (int)(paddingTop * MainUI.scale);
+			st.padding.left = st.padding.right = (int)(4 * MainUI.scale);
 			return st;
 		}
 

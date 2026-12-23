@@ -40,7 +40,7 @@ public static class PlayerHistory
     private static bool _loaded;
     private static bool _dirty;
 
-    private static string FilePath => Path.Combine(Paths.ConfigPath, "MalumPlayerHistory.txt");
+    private static string FilePath => Path.Combine(ConfigFolders.Malum, "PlayerHistory.txt");
 
     public static IReadOnlyList<PlayerEntry> Entries { get { Load(); return _entries; } }
 

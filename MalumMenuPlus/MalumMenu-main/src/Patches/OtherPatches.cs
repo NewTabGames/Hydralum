@@ -299,7 +299,7 @@ public static class GameManager_CheckTaskCompletion
     // Prefix patch of GameManager.CheckTaskCompletion to prevent a running game from ending
     public static bool Prefix(ref bool __result)
     {
-        if (!CheatToggles.noGameEnd) return true;
+        if (!MalumLevelLoop.blockGameEnd) return true;
 
         __result = false;
 

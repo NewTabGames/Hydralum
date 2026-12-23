@@ -65,7 +65,7 @@ public class HostSettingsUI : MonoBehaviour
     private static float _statusUntil;
 
     // Saved presets (disk listing refreshed at most once a second)
-    private static string PresetDir => Path.Combine(Paths.ConfigPath, "LobbySettings");
+    private static string PresetDir => Path.Combine(ConfigFolders.Malum, "LobbySettings");
     private static List<string> _presets = new();
     private static float _presetsUntil;
 
@@ -590,6 +590,7 @@ public class HostSettingsUI : MonoBehaviour
 
     private static void CaptureNumber()
     {
+        MenuUI.MarkTyping();
         var e = Event.current;
         if (e == null || e.type != EventType.KeyDown) return;
 
@@ -628,6 +629,7 @@ public class HostSettingsUI : MonoBehaviour
 
     private static void CaptureName()
     {
+        MenuUI.MarkTyping();
         var e = Event.current;
         if (e == null || e.type != EventType.KeyDown) return;
 

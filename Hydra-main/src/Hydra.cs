@@ -26,6 +26,7 @@ internal class Hydra : BasePlugin
 	public override void Load()
 	{
 		Log = base.Log;
+		ConfigFolders.MoveOldFiles();
 
 		mainUI = AddComponent<MainUI>();
 		notifications = AddComponent<NotificationManager>();

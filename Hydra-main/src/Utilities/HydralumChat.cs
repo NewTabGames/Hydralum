@@ -373,7 +373,7 @@ namespace HydraMenu
 		// ---- Anonymous sign-in --------------------------------------------------------------------------------
 
 		// The refresh token is kept so the same uid comes back next launch (the rate limit follows the uid).
-		private static string TokenFile => Path.Combine(BepInEx.Paths.ConfigPath, "HydralumChat.token");
+		private static string TokenFile => Path.Combine(ConfigFolders.Hydralum, "HydralumChat.token");
 
 		private static async Task EnsureAuthAsync(bool force)
 		{

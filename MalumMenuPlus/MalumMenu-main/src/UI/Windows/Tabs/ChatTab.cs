@@ -118,6 +118,7 @@ public class ChatTab : ITab
     // editing (Enter does not auto-send - use the Send Chat button), Backspace deletes.
     private void CaptureChatInput()
     {
+        MenuUI.MarkTyping();
         var e = Event.current;
         if (e == null || e.type != EventType.KeyDown) return;
 
