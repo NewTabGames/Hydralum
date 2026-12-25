@@ -322,6 +322,10 @@ namespace HydraMenu.ui.sections
 			Hydra.routines.discoHost.Enabled = Controls.PlayerSpecificToggle("Disco Mode", target, Hydra.routines.discoHost.targets);
 			Hydra.routines.infiniteRoleCooldown.Enabled = Controls.PlayerSpecificToggle("Infinite Role Cooldown", target, Hydra.routines.infiniteRoleCooldown.targets);
 
+			PlayerControl reportAs = ModuleManager.autoReportBodies.target;
+			Controls.PlayerSpecificToggle("Auto Report Bodies As", target, ref reportAs);
+			if(reportAs != ModuleManager.autoReportBodies.target) ModuleManager.autoReportBodies.SetTarget(reportAs);
+
 			if(GUILayout.Button("Revive Player"))
 			{
 				Utilities.RevivePlayer(target);

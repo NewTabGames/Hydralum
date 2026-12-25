@@ -1,4 +1,5 @@
 using BepInEx.Unity.IL2CPP.Utils.Collections;
+using HarmonyLib;
 using HydraMenu.network;
 using HydraMenu.ui.sections;
 using InnerNet;
@@ -11,13 +12,28 @@ namespace HydraMenu.modules.host
 	{
 		public FlipSkeld() : base("FlipSkeld") { }
 
-		private void SwapMapAssets()
+		private static FlipSkeld Instance
 		{
-			if(AmongUsClient.Instance == null)
+			get { return ModuleManager.flipSkeld; }
+		}
+
+		private bool swapped = false;
+
+		// Configs are loaded before AmongUsClient exists, so if this was saved as on, the maps are swapped here instead.
+		// Awake also runs for duplicate clients that get destroyed right away, which is why SetFlipped remembers its state.
+		[HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.Awake))]
+		class OnClientAwake
+		{
+			static void Postfix()
 			{
-				Enabled = false;
-				return;
+				if(Instance.Enabled) Instance.SetFlipped(true);
 			}
+		}
+
+		private void SetFlipped(bool flipped)
+		{
+			if(AmongUsClient.Instance == null || swapped == flipped) return;
+			swapped = flipped;
 
 			// ShipPrefabs is a list corresponding map IDs to their map
 			// ID 0 is Skeld, 1 is Mira, 2 is Polus, and 3 is Dleks
@@ -52,14 +68,14 @@ namespace HydraMenu.modules.host
 		{
 			EventCoordinator.OnNetObjectSpawn += OnNetObjectSpawn;
 
-			SwapMapAssets();
+			SetFlipped(true);
 		}
 
 		protected override void OnDisable()
 		{
 			EventCoordinator.OnNetObjectSpawn -= OnNetObjectSpawn;
 
-			SwapMapAssets();
+			SetFlipped(false);
 		}
 	}
 }

@@ -187,32 +187,61 @@ namespace HydraMenu
 
 		public static void TeleportToVent(PlayerControl player, int ventId)
 		{
+			TeleportToVents([ (player, ventId) ]);
+		}
+
+		// Teleports several players at once, in as few messages as the packing limit allows. The server disconnects
+		// clients that send too many messages, which one message per player can reach in a full lobby.
+		public static void TeleportToVents(List<(PlayerControl player, int ventId)> teleports)
+		{
 			if(ShipStatus.Instance == null)
 			{
 				Hydra.notifications.Send("Vent TP", "The game must have started in order for this feature to work.");
 				return;
 			}
 
-			if (player == PlayerControl.LocalPlayer)
-			{
-				foreach (var vent in ShipStatus.Instance.AllVents)
-				{
-					if (vent.Id == ventId)
-					{
-						TeleportTo(vent.transform.position);
-						break;
-					}
-				}
-				return;
-			}
-
 			bool hasAnticheat = Utilities.IsAnticheatPresent();
-			if(!hasAnticheat || AmongUsClient.Instance.AmHost)
+			int packingLimit = AmongUsClient.Instance.GetMaxMessagePackingLimit();
+			BatchedMessage batch = null;
+
+			foreach((PlayerControl player, int ventId) in teleports)
 			{
-				player.MyPhysics.RpcBootFromVent(ventId);
-				return;
+				if (player == PlayerControl.LocalPlayer)
+				{
+					foreach (var vent in ShipStatus.Instance.AllVents)
+					{
+						if (vent.Id == ventId)
+						{
+							TeleportTo(vent.transform.position);
+							break;
+						}
+					}
+					continue;
+				}
+
+				// The game packs these together by itself
+				if(!hasAnticheat || AmongUsClient.Instance.AmHost)
+				{
+					player.MyPhysics.RpcBootFromVent(ventId);
+					continue;
+				}
+
+				// Each teleport takes two messages, which have to stay together
+				if(batch != null && batch.msgCount + 2 > packingLimit)
+				{
+					batch.FinishBatch();
+					batch = null;
+				}
+
+				batch ??= new BatchedMessage(AmongUsClient.Instance.HostId);
+				QueueVentTeleport(batch, player, ventId);
 			}
 
+			batch?.FinishBatch();
+		}
+
+		private static void QueueVentTeleport(BatchedMessage batch, PlayerControl player, int ventId)
+		{
 			if(!VentSeqIds.ContainsKey(player))
 			{
 				// High enough value to supersede the actual sequence ID
@@ -229,10 +258,8 @@ namespace HydraMenu
 			bootFromVent.Write((byte)VentilationSystem.Operation.BootImpostors);
 			bootFromVent.Write((byte)ventId);
 
-			BatchedMessage batch = new BatchedMessage(AmongUsClient.Instance.HostId);
 			batch.QueueUpdateSystem(player, SystemTypes.Ventilation, enterVent);
 			batch.QueueUpdateSystem(player, SystemTypes.Ventilation, bootFromVent);
-			batch.FinishBatch();
 
 			enterVent.Recycle();
 			bootFromVent.Recycle();

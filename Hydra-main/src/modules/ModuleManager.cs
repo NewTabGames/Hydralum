@@ -68,6 +68,7 @@ namespace HydraMenu.modules
 
 		// Troll
 		public static AutoExposeImpostors autoExposeImpostors = new AutoExposeImpostors();
+		public static AutoReportBodies autoReportBodies = new AutoReportBodies();
 		public static Blackout blackout = new Blackout();
 		public static CrashLobby crashLobby = new CrashLobby();
 		public static DisableCameras disableCameras = new DisableCameras();
@@ -129,6 +130,7 @@ namespace HydraMenu.modules
 				spoofVersion,
 
 				autoExposeImpostors,
+				autoReportBodies,
 				blackout,
 				crashLobby,
 				disableCameras,
@@ -174,6 +176,8 @@ namespace HydraMenu.modules
 		// No idea where else to put this
 		public void Update()
 		{
+			autoReportBodies.Tick();
+
 			// If PlayerControl::Data isn't null, then we know the player has fully loaded into the game
 			if(PlayerControl.LocalPlayer == null || PlayerControl.LocalPlayer.Data == null) return;
 

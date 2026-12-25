@@ -472,6 +472,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 - **Host-Only Features**
   - Disco Mode
   - Infinite Role Cooldown — keeps the target's role ability on cooldown
+  - Auto Report Bodies As — every new body gets reported by the player you pick *(pick yourself to use it without host)*
   - Force Meeting As
   - Kill (In Lobby) *(clients can't see the body/ghost)*
   - Force All Votes To

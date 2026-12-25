@@ -1,5 +1,4 @@
 using HarmonyLib;
-using HydraMenu.anticheat;
 using Hazel;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using InnerNet;
@@ -35,11 +34,22 @@ namespace HydraMenu.modules.protections
 				bool shouldBlock = false;
 				if(system == SystemTypes.Ventilation && !AmongUsClient.Instance.AmHost)
 				{
-					Hydra.notifications.Send("Protections Alert", $"{(player != null && player.Data != null ? player.Data.PlayerName : "Unknown Player")} attempted to use the VentilationSystem kick exploit on you!");
+					// Only these two make our client boot players from a vent, which is what gets us kicked. The others
+					// (like the Enter that Immortality sends for other players) are harmless, so they're blocked quietly.
+					bool isKick = false;
+					if(reader.BytesRemaining >= 3)
+					{
+						reader.ReadUInt16(); // Sequence ID
+						VentilationSystem.Operation operation = (VentilationSystem.Operation)reader.ReadByte();
+						isKick = operation == VentilationSystem.Operation.StartCleaning || operation == VentilationSystem.Operation.BootImpostors;
+					}
 
-					// A real vent update only ever goes to the host, so getting one as a non-host is always the exploit.
-					// Flags (and notifies) once per player, however many times they send it.
-					if(Anticheat.Enabled) Blacklist.AutoFlag(player, "Used the VentilationSystem kick exploit");
+					// Only a popup: the sender can put anyone's name on this, so the player it names may be innocent
+					if(isKick)
+					{
+						Hydra.notifications.Send("Protections Alert", $"{(player != null && player.Data != null ? player.Data.PlayerName : "Unknown Player")} attempted to use the VentilationSystem kick exploit on you!");
+					}
+
 					shouldBlock = true;
 				}
 

@@ -44,6 +44,7 @@ namespace HydraMenu.routines
 			int ventId = Hydra.routines.roomLock.FirstVentIn(CurrentRoom());
 			if(ventId < 0) return;
 
+			var teleports = new List<(PlayerControl player, int ventId)>();
 			foreach(PlayerControl player in PlayerControl.AllPlayerControls)
 			{
 				if(player == null || player.Data == null || player.Data.Disconnected) continue;
@@ -51,8 +52,10 @@ namespace HydraMenu.routines
 				// Moving them mid-ladder or mid-platform on the Airship can leave them stuck
 				if(player.onLadder || player.inMovingPlat) continue;
 
-				Teleporter.TeleportToVent(player, ventId);
+				teleports.Add((player, ventId));
 			}
+
+			Teleporter.TeleportToVents(teleports);
 		}
 
 		/// <summary>Rooms on the current map that have a vent, sorted by name. Empty outside a game.</summary>

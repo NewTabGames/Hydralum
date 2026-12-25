@@ -8,10 +8,20 @@ public class PhysicsTab : ITab
 
     private Vector2 scrollPos;
 
+    private static readonly (string left, string right)[] Rules =
+    {
+        ("NO LAUGHING", "NO EXERCISE"),
+        ("NO SINGING", "NO FRIENDS"),
+        ("NO PLANTS", "NO PETS"),
+        ("NO MUSIC", "NO FUN"),
+        ("NO BOOKS", "NO HEALTHY FOOD")
+    };
+
     public void Draw()
     {
         GUILayout.Label("Stuff", GUIStylePreset.TabSubtitle);
         GUILayout.Label("Shoutout Cyberleek", GUIStylePreset.Hint);
+        GUILayout.Label("Happy Birthday to MSF_Steamy. 12/24", GUIStylePreset.Hint);
         GUILayout.Space(6);
 
         scrollPos = GUILayout.BeginScrollView(scrollPos);
@@ -82,6 +92,26 @@ public class PhysicsTab : ITab
             Application.OpenURL("https://www.youtube.com/watch?v=4o-625plsMk");
         }
 
+        GUILayout.Space(8);
+        DrawRules();
+
         GUILayout.EndScrollView();
+    }
+
+    private static void DrawRules()
+    {
+        GUILayout.BeginVertical(GUI.skin.box);
+
+        foreach (var (left, right) in Rules)
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label($"<color=#ff5555><b>{left}</b></color>", GUILayout.Width(150));
+            GUILayout.Label($"<color=#ff5555><b>{right}</b></color>", GUILayout.Width(170));
+            GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
+        }
+
+        GUILayout.Label("NO COMPLAINING ABOUT MY RULES!", GUIStylePreset.Hint);
+        GUILayout.EndVertical();
     }
 }

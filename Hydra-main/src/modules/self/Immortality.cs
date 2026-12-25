@@ -163,9 +163,10 @@ namespace HydraMenu.modules.self
 			}
 			else
 			{
-				// Non-host: send the UpdateSystem RPC to the host, byte-for-byte like a real vent op.
+				// Non-host: send the UpdateSystem RPC to the host only, byte-for-byte like a real vent op. Sending it
+				// to everyone makes other players' kick protection think it's an attack.
 				MessageWriter writer = AmongUsClient.Instance.StartRpcImmediately(
-					ShipStatus.Instance.NetId, (byte)RpcCalls.UpdateSystem, SendOption.Reliable, -1);
+					ShipStatus.Instance.NetId, (byte)RpcCalls.UpdateSystem, SendOption.Reliable, AmongUsClient.Instance.HostId);
 				writer.Write((byte)SystemTypes.Ventilation);
 				writer.WriteNetObject(target);
 				writer.Write(sid);

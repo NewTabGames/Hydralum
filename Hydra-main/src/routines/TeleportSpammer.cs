@@ -24,14 +24,18 @@ namespace HydraMenu.routines
 			timeElapsed = 0f;
 
 			if (PlayerControl.AllPlayerControls == null) return;
+
+			var teleports = new List<(PlayerControl player, int ventId)>();
 			foreach(PlayerControl player in PlayerControl.AllPlayerControls)
 			{
 				if((excludeSelf && player == PlayerControl.LocalPlayer) || (!IsGlobal && !targets.Contains(player.GetHashCode()))) continue;
 
 				int ventId = rnd.Next(0, ShipStatus.Instance.AllVents.Count);
 
-				Teleporter.TeleportToVent(player, ventId);
+				teleports.Add((player, ventId));
 			}
+
+			Teleporter.TeleportToVents(teleports);
 		}
 
 		private bool IsGlobal

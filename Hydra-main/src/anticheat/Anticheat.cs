@@ -67,8 +67,8 @@ namespace HydraMenu.anticheat
 		// Flag players wearing cosmetics that can't be obtained legitimately (see IllegalCosmetics).
 		public static bool CheckIllegalCosmetics { get; set; } = true;
 
-		// Flag someone who calls a sabotage while a meeting is active (also blacklists them, like the
-		// non-impostor sabotage check). Toggleable - part of the UpdateSystem check.
+		// Block and notify when someone calls a sabotage while a meeting is active. Toggleable - part of the
+		// UpdateSystem check.
 		public static bool FlagSabotageInMeeting { get; set; } = true;
 
 		// Block a door close while a meeting is active. The CloseDoorsOfType RPC has no sender, so this can
@@ -201,6 +201,15 @@ namespace HydraMenu.anticheat
 			{
 				Punish(player);
 			}
+		}
+
+		// For messages that can be sent in another player's name, like UpdateSystem: the player it names may be
+		// innocent, so this only notifies. No punishment and no blacklist.
+		public static void FlagUnverified(PlayerControl player, string reason)
+		{
+			if(player == PlayerControl.LocalPlayer) return;
+
+			Flag(reason);
 		}
 
 		// If we do not know which player caused the violation

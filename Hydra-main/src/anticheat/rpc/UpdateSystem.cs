@@ -8,6 +8,8 @@ using static HydraMenu.network.Constants;
 
 namespace HydraMenu.anticheat.rpc
 {
+	// The player in this RPC is just a value the sender writes, so anyone can put someone else's name on it.
+	// Everything here uses FlagUnverified: bad updates are blocked and shown, but nobody is punished or blacklisted.
 	internal class UpdateSystem : RpcCheck
 	{
 		// TODO: Maybe change the variable name to something shorter lol?
@@ -37,13 +39,13 @@ namespace HydraMenu.anticheat.rpc
 			ShipStatus.Instance.Systems.TryGetValue(system, out ISystemType systemInterface);
 			if(systemInterface == null)
 			{
-				Anticheat.Flag(player, $"{player.Data.PlayerName} tried to update system {system} when the current map has no such system.");
+				Anticheat.FlagUnverified(player, $"{player.Data.PlayerName} tried to update system {system} when the current map has no such system.");
 				return false;
 			}
 
 			if(player.Data.IsDead && !SystemsThatCanBeUpdatedWhenDead.Contains(system))
 			{
-				Anticheat.Flag(player, $"{player.Data.PlayerName} tried to update system {system} while dead.");
+				Anticheat.FlagUnverified(player, $"{player.Data.PlayerName} tried to update system {system} while dead.");
 				return false;
 			}
 
@@ -62,7 +64,7 @@ namespace HydraMenu.anticheat.rpc
 
 			if(operation.HasFlag(HudOverrideSystemOperation.Sabotage))
 			{
-				Anticheat.Flag(player, $"{player.Data.PlayerName} attempted to force call the Reactor sabotage");
+				Anticheat.FlagUnverified(player, $"{player.Data.PlayerName} attempted to force call the Reactor sabotage");
 				return false;
 			}
 
@@ -75,13 +77,13 @@ namespace HydraMenu.anticheat.rpc
 
 			if(operation.HasFlag(LifeSuppSystemOperation.Fix))
 			{
-				Anticheat.Flag(player, $"{player.Data.PlayerName} attempted to force repair the LifeSupp sabotage");
+				Anticheat.FlagUnverified(player, $"{player.Data.PlayerName} attempted to force repair the LifeSupp sabotage");
 				return false;
 			}
 
 			if(operation.HasFlag(LifeSuppSystemOperation.Sabotage))
 			{
-				Anticheat.Flag(player, $"{player.Data.PlayerName} attempted to force call the LifeSupp sabotage");
+				Anticheat.FlagUnverified(player, $"{player.Data.PlayerName} attempted to force call the LifeSupp sabotage");
 				return false;
 			}
 
@@ -93,7 +95,7 @@ namespace HydraMenu.anticheat.rpc
 		{
 			MushroomMixupSabotageSystem.Operation operation = (MushroomMixupSabotageSystem.Operation)reader.ReadByte();
 
-			Anticheat.Flag(player, $"{player.Data.PlayerName} attempted to update Mushroom Mixup system with operation {operation}.");
+			Anticheat.FlagUnverified(player, $"{player.Data.PlayerName} attempted to update Mushroom Mixup system with operation {operation}.");
 			return false;
 		}
 
@@ -103,13 +105,13 @@ namespace HydraMenu.anticheat.rpc
 
 			if(operation.HasFlag(ReactorSystemOperation.Fix))
 			{
-				Anticheat.Flag(player, $"{player.Data.PlayerName} attempted to forcefully fix the Reactor sabotage");
+				Anticheat.FlagUnverified(player, $"{player.Data.PlayerName} attempted to forcefully fix the Reactor sabotage");
 				return false;
 			}
 
 			if(operation.HasFlag(ReactorSystemOperation.Sabotage))
 			{
-				Anticheat.Flag(player, $"{player.Data.PlayerName} attempted to force call the Reactor sabotage");
+				Anticheat.FlagUnverified(player, $"{player.Data.PlayerName} attempted to force call the Reactor sabotage");
 				return false;
 			}
 
@@ -123,33 +125,32 @@ namespace HydraMenu.anticheat.rpc
 			Dictionary<string, SystemTypes> validSabotages = Sabotage.GetSabotages();
 			if(!validSabotages.ContainsValue(system))
 			{
-				Anticheat.Flag(player, $"{player.Data.PlayerName} attempted to sabotage an invalid system: {system}.");
+				Anticheat.FlagUnverified(player, $"{player.Data.PlayerName} attempted to sabotage an invalid system: {system}.");
 				return false;
 			}
 
 			if(!RoleManager.IsImpostorRole(player.Data.RoleType))
 			{
-				Anticheat.Flag(player, $"{player.Data.PlayerName} attempted to sabotage {system} when they are not an imposter.");
+				Anticheat.FlagUnverified(player, $"{player.Data.PlayerName} attempted to sabotage {system} when they are not an imposter.");
 				return false;
 			}
 
-			// No sabotage can legitimately be called while a meeting is up. Uses the player-based Flag so the
-			// offender is blacklisted (and punished per settings), same as the non-impostor case. Toggleable.
+			// No sabotage can legitimately be called while a meeting is up. Toggleable.
 			if(Anticheat.FlagSabotageInMeeting && MeetingHud.Instance != null)
 			{
-				Anticheat.Flag(player, $"{player.Data.PlayerName} attempted to sabotage {system} during a meeting.");
+				Anticheat.FlagUnverified(player, $"{player.Data.PlayerName} attempted to sabotage {system} during a meeting.");
 				return false;
 			}
 
 			if(GameManager.Instance.IsHideAndSeek())
 			{
-				Anticheat.Flag(player, $"{player.Data.PlayerName} attempted to sabotage {system} while in Hide and Seek.");
+				Anticheat.FlagUnverified(player, $"{player.Data.PlayerName} attempted to sabotage {system} while in Hide and Seek.");
 				return false;
 			}
 
 			if(player.inVent)
 			{
-				Anticheat.Flag(player, $"{player.Data.PlayerName} attempted to sabotage {system} while in a vent.");
+				Anticheat.FlagUnverified(player, $"{player.Data.PlayerName} attempted to sabotage {system} while in a vent.");
 				return false;
 			}
 
@@ -162,13 +163,13 @@ namespace HydraMenu.anticheat.rpc
 
 			if(switches.HasBit(128))
 			{
-				Anticheat.Flag(player, $"{player.Data.PlayerName} attempted to bulk-update switches: {switches}.");
+				Anticheat.FlagUnverified(player, $"{player.Data.PlayerName} attempted to bulk-update switches: {switches}.");
 				return false;
 			}
 
 			if(switches > 5)
 			{
-				Anticheat.Flag(player, $"{player.Data.PlayerName} attempted to toggle an invalid switch: {switches}.");
+				Anticheat.FlagUnverified(player, $"{player.Data.PlayerName} attempted to toggle an invalid switch: {switches}.");
 				return false;
 			}
 

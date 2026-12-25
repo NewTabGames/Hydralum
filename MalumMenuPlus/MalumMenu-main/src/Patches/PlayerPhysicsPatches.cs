@@ -72,7 +72,8 @@ public static class PlayerPhysics_LateUpdate
                 {
                     if (deadBody.Reported) continue;
 
-                    if (PlayerControl.LocalPlayer != null && GameData.Instance != null)
+                    // Dead players can't report bodies
+                    if (PlayerControl.LocalPlayer != null && PlayerControl.LocalPlayer.Data != null && !PlayerControl.LocalPlayer.Data.IsDead && GameData.Instance != null)
                     {
                         var targetPlayer = GameData.Instance.GetPlayerById(deadBody.ParentId);
                         if (targetPlayer != null)
