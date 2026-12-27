@@ -34,6 +34,9 @@ public class KeybindListener : MonoBehaviour
             _ignoreUntilRelease = KeyCode.None;
         }
 
+        // Streamer Mode switches some toggles off: flip the real ones
+        using var real = StreamerMode.RealToggles();
+
         // Check each keybind to see if the user pressed it and toggle the corresponding cheat
         foreach (var (name, key) in CheatToggles.Keybinds)
         {

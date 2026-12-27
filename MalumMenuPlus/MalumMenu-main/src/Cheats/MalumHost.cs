@@ -17,7 +17,7 @@ public static class MalumHost
 
     private static void Notify(string message)
     {
-        try { HudManager.Instance.Notifier.AddDisconnectMessage(message); } catch { }
+        try { Utils.Notify(message); } catch { }
     }
 
     // ---- Game end -------------------------------------------------------------------------------

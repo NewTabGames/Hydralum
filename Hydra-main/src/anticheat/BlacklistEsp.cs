@@ -45,9 +45,15 @@ namespace HydraMenu.anticheat
 		{
 			try
 			{
-				if (player == null || player.Data == null || player.cosmetics == null) return;
+				if (player == null) return;
 
+				// Most players, most of the time: checked recently, not flagged and no tag to hide
 				byte id = player.PlayerId;
+				if (_flagCache.TryGetValue(id, out var cached) && !cached.flagged && Time.unscaledTime - cached.at < FlagCacheTtl
+					&& !_active.Contains(id)) return;
+
+				if (player.Data == null || player.cosmetics == null) return;
+
 				bool flagged = IsFlaggedCached(player);
 
 				if (!flagged)
@@ -65,6 +71,16 @@ namespace HydraMenu.anticheat
 
 				// This player is flagged: if Auto-Kick is on and we're host, remove them (throttled inside).
 				Blacklist.EnforceAutoKick(player);
+
+				if (ui.StreamerMode.IsOn)
+				{
+					if (_active.Remove(id))
+					{
+						var t = player.transform.Find(TagObjectName);
+						if (t != null) t.gameObject.SetActive(false);
+					}
+					return;
+				}
 
 				var nameText = player.cosmetics.nameText;
 				if (nameText == null) return;

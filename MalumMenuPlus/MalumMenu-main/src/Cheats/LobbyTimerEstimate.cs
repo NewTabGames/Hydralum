@@ -90,7 +90,7 @@ public static class LobbyTimerEstimate
         // GameStartManager when none exists, which then throws NullReferenceException every frame for the rest of
         // the match and breaks every player's setup (spawned bodies stay invisible). InstanceExists only checks.
         var client = AmongUsClient.Instance;
-        bool want = _closesAt > 0f && !MalumMenu.isPanicked && LobbyBehaviour.Instance != null
+        bool want = _closesAt > 0f && !MalumMenu.isPanicked && !StreamerMode.IsOn && LobbyBehaviour.Instance != null
                     && client != null && !client.AmHost && GameStartManager.InstanceExists;
         var gsm = want ? GameStartManager.Instance : null;
         want = want && gsm != null && gsm.GameRoomNameCode != null;

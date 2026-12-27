@@ -39,7 +39,7 @@ public static class VotekickHandler
 			if (_isRejoining && !IsVotekickRejoinLoopRunning)
 			{
 				RejoinCount++;
-				try { HudManager.Instance?.Notifier?.AddDisconnectMessage("<color=#88ff88>Rejoined lobby</color>"); } catch { }
+				try { Utils.Notify("<color=#88ff88>Rejoined lobby</color>"); } catch { }
 			}
 			_isRejoining = false;
 		}
@@ -338,14 +338,14 @@ public static class VotekickHandler
 			_votekickRejoinCoroutine = null;
 		}
 
-		try { HudManager.Instance?.Notifier?.AddDisconnectMessage("Votekick & Rejoin stopped."); } catch { }
+		try { Utils.Notify("Votekick & Rejoin stopped."); } catch { }
 	}
 
 	public static IEnumerator VotekickAndRejoinLoop()
 	{
 		if (AmongUsClient.Instance == null || VoteBanSystem.Instance == null)
 		{
-			try { HudManager.Instance?.Notifier?.AddDisconnectMessage("<color=#ff4444>Must be in a lobby!</color>"); } catch { }
+			try { Utils.Notify("<color=#ff4444>Must be in a lobby!</color>"); } catch { }
 			yield break;
 		}
 
@@ -353,7 +353,7 @@ public static class VotekickHandler
 		string code = (gameId != 0) ? GameCode.IntToGameName(gameId) : LastGameCode;
 		if (string.IsNullOrEmpty(code))
 		{
-			try { HudManager.Instance?.Notifier?.AddDisconnectMessage("<color=#ff4444>No lobby code found!</color>"); } catch { }
+			try { Utils.Notify("<color=#ff4444>No lobby code found!</color>"); } catch { }
 			yield break;
 		}
 		LastGameCode = code;
@@ -362,7 +362,7 @@ public static class VotekickHandler
 		try { codeInt = GameCode.GameNameToIntV2(code); } catch { codeInt = 0; }
 		if (codeInt == 0)
 		{
-			try { HudManager.Instance?.Notifier?.AddDisconnectMessage("<color=#ff4444>Invalid lobby code!</color>"); } catch { }
+			try { Utils.Notify("<color=#ff4444>Invalid lobby code!</color>"); } catch { }
 			yield break;
 		}
 
@@ -374,7 +374,7 @@ public static class VotekickHandler
 		// ==========================================
 		VotekickRejoinCycle = 1;
 		VotekickRejoinStatus = "Pass 1/2: Votekicking all players...";
-		try { HudManager.Instance?.Notifier?.AddDisconnectMessage("Pass 1/2: Votekicking all players..."); } catch { }
+		try { Utils.Notify("Pass 1/2: Votekicking all players..."); } catch { }
 
 		yield return VotekickAllSpaced(1);
 		yield return new WaitForSeconds(0.4f);
@@ -415,7 +415,7 @@ public static class VotekickHandler
 		// ==========================================
 		VotekickRejoinCycle = 2;
 		VotekickRejoinStatus = "Pass 2/2: Votekicking all players...";
-		try { HudManager.Instance?.Notifier?.AddDisconnectMessage("Pass 2/2: Votekicking all players..."); } catch { }
+		try { Utils.Notify("Pass 2/2: Votekicking all players..."); } catch { }
 
 		yield return VotekickAllSpaced(1);
 		yield return new WaitForSeconds(0.4f);
@@ -450,7 +450,7 @@ public static class VotekickHandler
 		IsVotekickRejoinLoopRunning = false;
 		VotekickRejoinCycle = 0;
 		VotekickRejoinStatus = "Ready! Everyone is at 2 votes. Click Votekick to kick anyone!";
-		try { HudManager.Instance?.Notifier?.AddDisconnectMessage("<color=#00ff88>Ready! All players at 2 votes. Click Votekick on any player to kick them!</color>"); } catch { }
+		try { Utils.Notify("<color=#00ff88>Ready! All players at 2 votes. Click Votekick on any player to kick them!</color>"); } catch { }
 		_votekickRejoinCoroutine = null;
 	}
 
@@ -522,11 +522,11 @@ public static class VotekickHandler
 		{
 			if (count > 0)
 			{
-				try { HudManager.Instance?.Notifier?.AddDisconnectMessage($"Votekicked {count} player(s) (1 vote)."); } catch { }
+				try { Utils.Notify($"Votekicked {count} player(s) (1 vote)."); } catch { }
 			}
 			else
 			{
-				try { HudManager.Instance?.Notifier?.AddDisconnectMessage("<color=#ffaa00>Already voted all players this session! Rejoin to vote again.</color>"); } catch { }
+				try { Utils.Notify("<color=#ffaa00>Already voted all players this session! Rejoin to vote again.</color>"); } catch { }
 			}
 		}));
 	}
@@ -542,7 +542,7 @@ public static class VotekickHandler
 			int clientId = player.Data.ClientId;
 			if (HasVotedThisSession(clientId))
 			{
-				try { HudManager.Instance?.Notifier?.AddDisconnectMessage("<color=#ffaa00>Already voted this session! Rejoin to vote again.</color>"); } catch { }
+				try { Utils.Notify("<color=#ffaa00>Already voted this session! Rejoin to vote again.</color>"); } catch { }
 				return;
 			}
 
@@ -555,7 +555,7 @@ public static class VotekickHandler
 			int currentVotes = GetVoteCount(clientId);
 			if (currentVotes < 3)
 			{
-				try { HudManager.Instance?.Notifier?.AddDisconnectMessage($"Voted to kick {tgt} ({currentVotes}/3)"); } catch { }
+				try { Utils.Notify($"Voted to kick {tgt} ({currentVotes}/3)"); } catch { }
 			}
 		}
 		catch { }
@@ -571,7 +571,7 @@ public static class VotekickHandler
 		{
 			if (HasVotedThisSession(SelectedTargetId))
 			{
-				try { HudManager.Instance?.Notifier?.AddDisconnectMessage("<color=#ffaa00>Already voted this session! Rejoin to vote again.</color>"); } catch { }
+				try { Utils.Notify("<color=#ffaa00>Already voted this session! Rejoin to vote again.</color>"); } catch { }
 				return;
 			}
 
@@ -585,7 +585,7 @@ public static class VotekickHandler
 			int currentVotes = GetVoteCount(SelectedTargetId);
 			if (currentVotes < 3)
 			{
-				try { HudManager.Instance?.Notifier?.AddDisconnectMessage($"Voted to kick {text} ({currentVotes}/3)"); } catch { }
+				try { Utils.Notify($"Voted to kick {text} ({currentVotes}/3)"); } catch { }
 			}
 		}
 		catch { }
@@ -609,7 +609,7 @@ public static class VotekickHandler
 		}
 		if (string.IsNullOrEmpty(text))
 		{
-			try { HudManager.Instance?.Notifier?.AddDisconnectMessage("<color=#ff4444>No game code available</color>"); } catch { }
+			try { Utils.Notify("<color=#ff4444>No game code available</color>"); } catch { }
 		}
 		else
 		{
@@ -627,7 +627,7 @@ public static class VotekickHandler
 			yield break;
 		}
 
-		try { HudManager.Instance?.Notifier?.AddDisconnectMessage($"Rejoining {code}..."); } catch { }
+		try { Utils.Notify($"Rejoining {code}..."); } catch { }
 
 		if (IsInGameOrLobby())
 		{
@@ -643,7 +643,7 @@ public static class VotekickHandler
 		try { gameId = GameCode.GameNameToIntV2(code); } catch { gameId = 0; }
 		if (gameId == 0)
 		{
-			try { HudManager.Instance?.Notifier?.AddDisconnectMessage("<color=#ff4444>Invalid code - cannot rejoin</color>"); } catch { }
+			try { Utils.Notify("<color=#ff4444>Invalid code - cannot rejoin</color>"); } catch { }
 			_isRejoining = false;
 			yield break;
 		}
@@ -672,7 +672,7 @@ public static class VotekickHandler
 		VotedThisSession.Clear();
 		SelectedTargetId = -1;
 		VotekickRejoinStatus = "";
-		try { HudManager.Instance?.Notifier?.AddDisconnectMessage("Vote tracking reset."); } catch { }
+		try { Utils.Notify("Vote tracking reset."); } catch { }
 	}
 
 	// Names of clients seen in the CURRENT lobby, kept after they leave it. Vote-kicks often arrive for a player who
@@ -739,7 +739,7 @@ public static class VotekickHandler
 	{
 		if (NotifyVotekickInfo)
 		{
-			try { HudManager.Instance?.Notifier?.AddDisconnectMessage($"{src} voted to kick {tgt}"); } catch { }
+			try { Utils.Notify($"{src} voted to kick {tgt}"); } catch { }
 		}
 	}
 

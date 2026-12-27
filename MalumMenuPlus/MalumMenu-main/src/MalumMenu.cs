@@ -251,6 +251,8 @@ public partial class MalumMenu : BasePlugin
         chatLogUI = AddComponent<ChatLogUI>();
         windowScalesUI = AddComponent<WindowScalesUI>();
         keybindsUI = AddComponent<KeybindsUI>();
+        StreamerMode.Instance = AddComponent<StreamerMode>();
+        StreamerMode.Instance.enabled = false;   // only while it's on
 
         // Create the TextLogs folder (config/Malum/TextLogs) that the Chat Log feature exports to
         ChatLogRecorder.EnsureFolder();

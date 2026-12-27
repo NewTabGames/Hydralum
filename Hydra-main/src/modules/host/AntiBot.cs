@@ -561,13 +561,11 @@ namespace HydraMenu.modules.host
 					if(!m.Enabled) return;
 					if(__instance == null) return;
 
-					bool inLobby = LobbyBehaviour.Instance != null;
-
 					// Non-host chat alert ticks once per frame (on the local player's update); never process self.
 					if(__instance == PlayerControl.LocalPlayer)
 					{
 						m.FlushRecordedIfDue(false); // debounced save of the recorded log (off the per-player hot path)
-						if(inLobby) m.TickNonHostAlert();
+						if(LobbyBehaviour.Instance != null) m.TickNonHostAlert();
 						return;
 					}
 
@@ -577,7 +575,7 @@ namespace HydraMenu.modules.host
 					m._lastSweep[id] = now;
 
 					m.RecordPlayer(__instance);           // record every player we come across
-					if(inLobby) m.ProcessPlayer(__instance); // kick/flag only applies in the lobby
+					if(LobbyBehaviour.Instance != null) m.ProcessPlayer(__instance); // kick/flag only applies in the lobby
 				}
 				catch { }
 			}

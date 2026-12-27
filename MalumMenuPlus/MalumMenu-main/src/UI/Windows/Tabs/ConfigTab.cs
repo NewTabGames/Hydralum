@@ -360,6 +360,12 @@ public class ConfigTab : ITab
             MenuUI.PublishDualMenu();
         }
 
+        if (StreamerMode.Supported)
+        {
+            CheatToggles.streamerMode = GUILayout.Toggle(CheatToggles.streamerMode, " Streamer Mode");
+            if (StreamerMode.Problem != null) GUILayout.Label($"<color=#ff6666>{StreamerMode.Problem}</color>", GUIStylePreset.Hint);
+        }
+
         MalumMenu.menuKeepSubwindowsOpen.Value =
             GUILayout.Toggle(MalumMenu.menuKeepSubwindowsOpen.Value, " Keep Subwindows Open");
 

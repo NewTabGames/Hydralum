@@ -234,7 +234,7 @@ public static class DisconnectPopup_DoShow
 
         GUIUtility.systemCopyBuffer = AmongUsClient_OnGameJoined.lastGameIdString;
 
-        if (__instance._textArea != null)
+        if (__instance._textArea != null && !StreamerMode.IsOn)
         {
             __instance.SetText(__instance._textArea.text + "\n\n<size=60%>Lobby code has been copied to the clipboard</size>");
         }

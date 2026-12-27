@@ -38,13 +38,15 @@ namespace HydraMenu.anticheat
 		{
 			try
 			{
+				if(_vanished.Count == 0 && _active.Count == 0) return; // nobody to mark and no tag to hide
+
 				if(player == null || player.Data == null || player.cosmetics == null) return;
 				byte id = player.PlayerId;
 
 				// Dead / gone players can't stay vanished.
 				if(_vanished.Contains(id) && (player.Data.IsDead || player.Data.Disconnected)) _vanished.Remove(id);
 
-				bool show = _vanished.Contains(id);
+				bool show = _vanished.Contains(id) && !ui.StreamerMode.IsOn;
 				if(!show)
 				{
 					if(_active.Contains(id))

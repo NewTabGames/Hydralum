@@ -27,7 +27,7 @@ namespace MalumMenu
         // (separate assemblies, so neither can share the constant). Bump BOTH on every Hydralum release. If they
         // drift, the lower one fails the required-version check and sets the shared "HydralumOutdated" AppDomain
         // flag, which makes the OTHER (correct) plugin pop a bogus "UPDATE REQUIRED" dialog showing equal versions.
-        public const string CurrentHydralumVersion = "2.2.6";
+        public const string CurrentHydralumVersion = "2.2.7";
         // Hydra's version, reported in the status payload. Malum can't reference Hydra's assembly, so keep
         // this in sync with Hydra's csproj <Version> on each Hydra bump.
         public const string HydraVersion = "2.3.0";
@@ -445,6 +445,7 @@ namespace MalumMenu
         }
 
         private static Rect _lockoutWindowRect = new Rect(0, 0, 560, 340);
+        private static GUIStyle _lockoutDimStyle;
         private static GUIStyle _lockoutTitleStyle;
         private static GUIStyle _lockoutVerStyle;
         private static GUIStyle _lockoutBodyStyle;
@@ -467,7 +468,11 @@ namespace MalumMenu
                 if (Event.current.type == EventType.Repaint)
                 {
                     GUI.color = new Color(0.03f, 0.03f, 0.05f, 0.95f);
-                    GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+                    GUI.backgroundColor = Color.white;
+                    // A box, because GUI.DrawTexture isn't in the game: it throws, and the window below never showed
+                    _lockoutDimStyle ??= new GUIStyle();
+                    _lockoutDimStyle.normal.background = Texture2D.whiteTexture;
+                    GUI.Box(new Rect(0, 0, Screen.width, Screen.height), GUIContent.none, _lockoutDimStyle);
                     GUI.color = Color.white;
                 }
 

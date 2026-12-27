@@ -30,7 +30,7 @@ namespace HydraMenu.ui.sections
 		private int versionSelection = 0;
 
 		// Mod Registration Spoofer: advertise a known mod's GUID during the modded handshake so you can find/match
-		// modded lobbies (e.g. Endless Host Roles). Pairs with "Use Modded Protocol". Same index-slider style as
+		// modded lobbies (e.g. Endless Host Roles). Pairs with "Use Modded Protocol 25+". Same index-slider style as
 		// the version spoofer. Writes CurrentModRegistration.ModRegistrationGuidString (empty = no mod registered).
 		private readonly Dictionary<string, string> modRegistrations = new Dictionary<string, string>()
 		{
@@ -56,7 +56,7 @@ namespace HydraMenu.ui.sections
 			versionSelection = (int)GUILayout.HorizontalSlider(versionSelection, 0, versions.Count - 1);
 			ModuleManager.spoofVersion.spoofedVersion = versions.ElementAt(versionSelection).Value;
 
-			ModuleManager.spoofVersion.UseModdedProtocol = GUILayout.Toggle(ModuleManager.spoofVersion.UseModdedProtocol, "Use Modded Protocol");
+			ModuleManager.spoofVersion.UseModdedProtocol = GUILayout.Toggle(ModuleManager.spoofVersion.UseModdedProtocol, "Use Modded Protocol 25+");
 
 			GUILayout.Label($"Spoof Mod Registration: {modRegistrations.ElementAt(modRegistrationSelection).Value}");
 			modRegistrationSelection = Mathf.Clamp((int)GUILayout.HorizontalSlider(modRegistrationSelection, 0, modRegistrations.Count - 1), 0, modRegistrations.Count - 1);

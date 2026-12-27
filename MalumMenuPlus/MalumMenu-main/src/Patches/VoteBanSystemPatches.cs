@@ -17,7 +17,7 @@ public static class VoteBanSystem_AddVote
             && srcClient != AmongUsClient.Instance.ClientId)
         {
             var name = VotekickHandler.ResolveClientName(srcClient);
-            try { HudManager.Instance.Notifier.AddDisconnectMessage($"{name} voted to kick you"); } catch { }
+            try { Utils.Notify($"{name} voted to kick you"); } catch { }
             return !AmongUsClient.Instance.AmHost;
         }
 

@@ -142,6 +142,13 @@ public static class ChatController_Update
     // Postfix patch of ChatController.Update to unlock longer message length and update live color tags
     public static void Postfix(ChatController __instance)
     {
+        // Nothing here shows while the chat is closed, and this runs again on the first frame it opens
+        if (__instance == null || !__instance.IsOpenOrOpening)
+        {
+            _wasOpen = false;
+            return;
+        }
+
         if (__instance?.freeChatField?.textArea != null)
         {
             // Chat input is capped at 120 — the highest length that reliably avoids anticheat kicks.
@@ -180,8 +187,7 @@ public static class ChatController_Update
         // each of those (the game can repaint a new bubble white a frame after setting it up) and a light re-check
         // twice a second (catches players dying, colour changes and the game reusing old bubbles). Doing every
         // bubble every frame was wasted work that grew with the chat history.
-        if (__instance == null || !__instance.IsOpenOrOpening) _wasOpen = false;
-        if (__instance?.scroller?.Inner != null && __instance.IsOpenOrOpening && ShouldRestyle(__instance))
+        if (__instance.scroller?.Inner != null && ShouldRestyle(__instance))
         {
             for (int i = 0; i < __instance.scroller.Inner.childCount; i++)
             {

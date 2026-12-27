@@ -27,6 +27,7 @@ public class KeybindsUI : MonoBehaviour
         ("sabotageAllNoDoors", "Sabotage All"),
         ("fixSabotage", "Fix Sabotages"),
         ("switchMenu", "Switch Menu"),
+        ("streamerMode", "Streamer Mode"),
         ("openHydraPlayers", "Hydra: Players Tab"),
         ("openHydraHost", "Hydra: Host Tab"),
     };
@@ -41,6 +42,9 @@ public class KeybindsUI : MonoBehaviour
         );
     }
 
+    // Also called by PopupWindows while the window is closed
+    public static void StopListening() => _listeningFor = null;
+
     private void OnGUI()
     {
         // Malum's own skin copy: font sizes never leak to/from HydraMenu (see GUIStylePreset.UseMenuSkin).
@@ -50,7 +54,7 @@ public class KeybindsUI : MonoBehaviour
         if (!CheatToggles.showKeybindSettings || !(MenuUI.isGUIActive || keepOpen) || MalumMenu.isPanicked)
         {
             // Window hidden mid-capture: stop listening, or IsCapturing stays true and every hotkey stays dead.
-            _listeningFor = null;
+            StopListening();
             return;
         }
 

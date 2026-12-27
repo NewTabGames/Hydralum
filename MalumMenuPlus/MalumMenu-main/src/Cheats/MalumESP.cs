@@ -289,7 +289,7 @@ public static class MalumESP
             // above our own avatar so it's obvious at a glance that we're currently hidden. Only we see
             // this - everyone else can't see our avatar at all - and it's purely local (sends nothing).
             // Shown whenever MalumInvisibility is actually running (lobby or game).
-            if (playerPhysics.myPlayer.AmOwner && MalumInvisibility.IsActive)
+            if (playerPhysics.myPlayer.AmOwner && MalumInvisibility.IsActive && !StreamerMode.IsOn)
                 nameTag = "<color=#8EC6FF><size=70%>INVISIBLE</size></color>\n" + nameTag;
 
             // See Vanished Phantoms: mark a vanished Phantom so it's clear others can't see them right now.
@@ -615,34 +615,46 @@ public static class MalumESP
     }
 
     private static bool _ventEspLabelsDirty = true; // true at start so a stale label from a previous run is cleared once
+    private const float VentArrowInterval = 0.2f;
+    private static float _nextVentArrowCheck;
 
     public static void VentESPCheat()
     {
         try
         {
-            if (ShipStatus.Instance == null || ShipStatus.Instance.AllVents == null || PlayerControl.AllPlayerControls == null) return;
+            // Stray arrows are only looked for a few times a second: going through every vent and its buttons each
+            // frame makes memory. With Vent ESP off and nothing to clean up, that is all there is to do.
+            bool checkArrows = Time.unscaledTime >= _nextVentArrowCheck;
+            if (!CheatToggles.ventEsp && !_ventEspLabelsDirty && !checkArrows) return;
 
-            var allVents = ShipStatus.Instance.AllVents;
-            var allPlayers = PlayerControl.AllPlayerControls;
+            var ship = ShipStatus.Instance;
+            if (ship == null || ship.AllVents == null || PlayerControl.AllPlayerControls == null) return;
+
+            var allVents = ship.AllVents;
+            if (checkArrows) _nextVentArrowCheck = Time.unscaledTime + VentArrowInterval;
 
             var ventingPlayers = new List<PlayerControl>();
-            for (int i = 0; i < allPlayers.Count; i++)
+            if (CheatToggles.ventEsp)
             {
-                var p = allPlayers[i];
-                if (p != null && p.Data != null && !p.Data.IsDead && !p.Data.Disconnected && p.inVent)
+                var allPlayers = PlayerControl.AllPlayerControls;
+                for (int i = 0; i < allPlayers.Count; i++)
                 {
-                    ventingPlayers.Add(p);
+                    var p = allPlayers[i];
+                    if (p == null || !p.inVent) continue;
+                    var data = p.Data;
+                    if (data != null && !data.IsDead && !data.Disconnected) ventingPlayers.Add(p);
                 }
             }
-
-            bool localInVent = PlayerControl.LocalPlayer != null && PlayerControl.LocalPlayer.inVent;
-            Vent currentLocalVent = Vent.currentVent;
 
             // Only touch the per-vent ESP labels (transform.Find + GetComponent on every vent, which allocates)
             // while the ESP has something to show, plus one cleanup pass right after it stops.
             bool espActive = CheatToggles.ventEsp && ventingPlayers.Count > 0;
             bool touchLabels = espActive || _ventEspLabelsDirty;
             _ventEspLabelsDirty = espActive;
+            if (!touchLabels && !checkArrows) return;
+
+            bool localInVent = PlayerControl.LocalPlayer != null && PlayerControl.LocalPlayer.inVent;
+            Vent currentLocalVent = Vent.currentVent;
 
             for (int vIdx = 0; vIdx < allVents.Length; vIdx++)
             {
@@ -650,15 +662,14 @@ public static class MalumESP
                 if (vent == null || vent.gameObject == null || vent.transform == null) continue;
 
                 // Hide stray navigation arrow buttons if local player is not actively inside this vent
-                if ((!localInVent || currentLocalVent != vent) && vent.Buttons != null)
+                var buttons = checkArrows && (!localInVent || currentLocalVent != vent) ? vent.Buttons : null;
+                if (buttons != null)
                 {
-                    for (int b = 0; b < vent.Buttons.Length; b++)
+                    for (int b = 0; b < buttons.Length; b++)
                     {
-                        var btn = vent.Buttons[b];
-                        if (btn != null && btn.gameObject != null && btn.gameObject.activeSelf)
-                        {
-                            btn.gameObject.SetActive(false);
-                        }
+                        var btn = buttons[b];
+                        var btnObj = btn != null ? btn.gameObject : null;
+                        if (btnObj != null && btnObj.activeSelf) btnObj.SetActive(false);
                     }
                 }
 

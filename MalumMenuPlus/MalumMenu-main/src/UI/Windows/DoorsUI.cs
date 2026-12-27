@@ -199,7 +199,9 @@ public class DoorsUI : MonoBehaviour
         GUI.DragWindow();
     }
 
-    public void Update()
+    // Called every frame by PopupWindows, not by Unity: door spam keeps going while this window is closed (and so
+    // switched off).
+    public void Tick()
     {
         if (!Utils.isShip)
         {

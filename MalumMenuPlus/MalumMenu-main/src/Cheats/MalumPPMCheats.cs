@@ -72,7 +72,7 @@ public static class MalumPPMCheats
 
                 if (Utils.isLobby)
                 {
-                    HudManager.Instance.Notifier.AddDisconnectMessage("Killing in lobby disabled for being too buggy");
+                    Utils.Notify("Killing in lobby disabled for being too buggy");
                     CheatToggles.telekillPlayer = false;
                     return;
                 }

@@ -155,6 +155,13 @@ public class HostSettingsUI : MonoBehaviour
         );
     }
 
+    // Also called by PopupWindows while the window is closed
+    public static void StopTyping()
+    {
+        _typingKey = null;
+        _typingName = false;
+    }
+
     private void OnGUI()
     {
         // Malum's own skin copy: font sizes never leak to/from HydraMenu (see GUIStylePreset.UseMenuSkin).
@@ -163,8 +170,7 @@ public class HostSettingsUI : MonoBehaviour
         bool keepOpen = MalumMenu.menuKeepSubwindowsOpen?.Value ?? false;
         if (!CheatToggles.showHostSettings || !(MenuUI.isGUIActive || keepOpen) || MalumMenu.isPanicked)
         {
-            _typingKey = null;
-            _typingName = false;
+            StopTyping();
             return;
         }
 

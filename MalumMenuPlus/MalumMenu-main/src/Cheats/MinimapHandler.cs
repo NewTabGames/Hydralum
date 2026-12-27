@@ -14,12 +14,15 @@ public static class MinimapHandler
     }
 
     // --- Freeze last positions (map during meetings) ------------------------------------------------
-    // While no meeting is up we record every player's world position each frame. When a meeting/exile is
+    // While no meeting is up we record every player's world position 10 times a second. When a meeting/exile is
     // active the map draws these frozen positions instead of live ones, so opening the map mid-meeting
     // shows where everyone was just BEFORE the meeting, not everyone bunched at the cafeteria table.
     public static readonly Dictionary<byte, Vector3> lastPositions = new Dictionary<byte, Vector3>();
 
     public static bool IsMeetingActive => MeetingHud.Instance != null || ExileController.Instance != null;
+
+    private const float TrackInterval = 0.1f;
+    private static float _nextTrack;
 
     // Called every frame from HudManager.Update.
     public static void TrackPositions()
@@ -29,7 +32,9 @@ public static class MinimapHandler
             lastPositions.Clear();
             return;
         }
+        if (Time.unscaledTime < _nextTrack) return;
         if (IsMeetingActive) return; // freeze: keep the pre-meeting snapshot
+        _nextTrack = Time.unscaledTime + TrackInterval;
 
         foreach (var p in PlayerControl.AllPlayerControls)
         {

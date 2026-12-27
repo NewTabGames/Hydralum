@@ -66,6 +66,7 @@ namespace HydraMenu.ui
 		public void Update()
 		{
 			PresenceTracker.UpdateMainThread();
+			if(StreamerMode.IsOn && HydraMenu.modules.ModuleManager.spectatePlayer.Enabled) HydraMenu.modules.ModuleManager.spectatePlayer.Enabled = false;
 			HydraMenu.modules.self.BlockedBy.Update();   // one-time friends list refresh once you're logged in (Self > Blocked You)
 			// Keeps the shared typing flag right in the menus too (KeyboardJoystick only runs in a game), so a closed
 			// Chat tab can never leave it stuck on and lock the menu key

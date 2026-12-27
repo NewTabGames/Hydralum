@@ -15,6 +15,11 @@ public static class PlayerPhysics_LateUpdate
     private static float _bodiesOffSince = -1f;
     private static bool _invertWasOn;
 
+    // Bodies are searched for 10 times a second; their lines still move every frame
+    private const float BodySearchInterval = 0.1f;
+    private static float _nextBodySearch;
+    private static readonly System.Collections.Generic.List<DeadBody> _bodies = new();
+
     public static void Postfix(PlayerPhysics __instance)
     {
         try
@@ -60,17 +65,30 @@ public static class PlayerPhysics_LateUpdate
             else if (_bodiesOffSince < 0f) _bodiesOffSince = Time.unscaledTime;
             bool scanBodies = _bodiesOffSince < 0f || Time.unscaledTime - _bodiesOffSince < 1f;
 
-            GameObject[] bodyObjects = scanBodies ? GameObject.FindGameObjectsWithTag("DeadBody") : System.Array.Empty<GameObject>();
-            foreach(GameObject bodyObject in bodyObjects) // Finds and loops through all dead bodies
+            if (!scanBodies)
             {
-                DeadBody deadBody = bodyObject.GetComponent<DeadBody>();
-                if (!deadBody) continue;
+                if (_bodies.Count > 0) _bodies.Clear();
+            }
+            else if (Time.unscaledTime >= _nextBodySearch)
+            {
+                _nextBodySearch = Time.unscaledTime + BodySearchInterval;
+                _bodies.Clear();
+                foreach (GameObject bodyObject in GameObject.FindGameObjectsWithTag("DeadBody"))
+                {
+                    DeadBody found = bodyObject.GetComponent<DeadBody>();
+                    if (found) _bodies.Add(found);
+                }
+            }
+
+            foreach (DeadBody deadBody in _bodies)
+            {
+                if (!deadBody) continue;   // removed since the last search
 
                 TracersHandler.DrawBodyTracer(deadBody);
 
                 if (CheatToggles.autoReportBodies)
                 {
-                    if (deadBody.Reported) continue;
+                    if (deadBody.Reported || !deadBody.gameObject.activeInHierarchy) continue;
 
                     // Dead players can't report bodies
                     if (PlayerControl.LocalPlayer != null && PlayerControl.LocalPlayer.Data != null && !PlayerControl.LocalPlayer.Data.IsDead && GameData.Instance != null)

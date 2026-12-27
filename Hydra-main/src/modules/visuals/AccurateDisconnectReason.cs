@@ -21,7 +21,7 @@ namespace HydraMenu.modules.visuals
 		{
 			static bool Prefix(string playerName, DisconnectReasons reason)
 			{
-				if(!Instance.Enabled) return true;
+				if(!Instance.Enabled || ui.StreamerMode.IsOn) return true;
 
 				switch(reason) {
 					// GameData::ShowNotification already handles these disconnect messages

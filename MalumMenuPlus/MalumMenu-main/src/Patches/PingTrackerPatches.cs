@@ -14,7 +14,8 @@ public static class PingTracker_Update
         {
             if (__instance == null || __instance.text == null) return;
 
-            if (CheatToggles.showPing || CheatToggles.showFps)
+            // Streamer Mode: a recording should show the game's own ping as usual
+            if (!StreamerMode.IsOn && (CheatToggles.showPing || CheatToggles.showFps))
                 __instance.text.text = "";
         }
         catch { }

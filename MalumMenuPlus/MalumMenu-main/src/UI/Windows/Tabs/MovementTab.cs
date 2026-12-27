@@ -98,7 +98,6 @@ public class MovementTab : ITab
     private static void MurderMyself()
     {
         var local = PlayerControl.LocalPlayer;
-        var notifier = HudManager.Instance != null ? HudManager.Instance.Notifier : null;
 
         string error = null;
         if (local == null || local.Data == null) error = "Join a game first";
@@ -108,7 +107,7 @@ public class MovementTab : ITab
 
         if (error != null)
         {
-            try { notifier?.AddDisconnectMessage(error); } catch { }
+            try { Utils.Notify(error); } catch { }
             return;
         }
 

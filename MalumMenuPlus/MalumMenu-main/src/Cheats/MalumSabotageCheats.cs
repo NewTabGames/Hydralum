@@ -95,7 +95,7 @@ public static class MalumSabotageCheats
 
         // Notify the player if they try to activate the cheat in a map without an oxygen system
         if (!CheatToggles.oxygenSab) return;
-        HudManager.Instance.Notifier.AddDisconnectMessage("Oxygen system not present on this map");
+        Utils.Notify("Oxygen system not present on this map");
         CheatToggles.oxygenSab = false;
     }
 
@@ -214,7 +214,7 @@ public static class MalumSabotageCheats
         // Notify the player if they try to activate the cheat in a map without an eletrical system
         if (!CheatToggles.elecSab && !CheatToggles.unfixableLights) return;
 
-        HudManager.Instance.Notifier.AddDisconnectMessage("Electrical system not present on this map");
+        Utils.Notify("Electrical system not present on this map");
         CheatToggles.elecSab = CheatToggles.unfixableLights = false;
     }
 
@@ -229,7 +229,7 @@ public static class MalumSabotageCheats
 
         if (mapId == 5) // Fungle has no electrical system
         {
-            HudManager.Instance.Notifier.AddDisconnectMessage("Electrical system not present on this map");
+            Utils.Notify("Electrical system not present on this map");
             CheatToggles.autoMovingSwitches = false;
             return;
         }
@@ -378,7 +378,7 @@ public static class MalumSabotageCheats
         {
             // Notify the player if they try to activate the cheat in a map without mushrooms
 
-            HudManager.Instance.Notifier.AddDisconnectMessage("Mushrooms not present on this map");
+            Utils.Notify("Mushrooms not present on this map");
         }
 
         // Repair (bugged)
@@ -401,7 +401,7 @@ public static class MalumSabotageCheats
         }
         else
         {
-            HudManager.Instance.Notifier.AddDisconnectMessage("Mushrooms not present on this map");
+            Utils.Notify("Mushrooms not present on this map");
         }
 
         CheatToggles.mushSpore = false;

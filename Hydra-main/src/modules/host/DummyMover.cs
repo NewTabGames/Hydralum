@@ -586,7 +586,7 @@ namespace HydraMenu.modules.host
 			private static void Postfix(PlayerControl __instance)
 			{
 				// Run once per physics frame, driven by our own player
-				if(__instance == null || __instance != PlayerControl.LocalPlayer) return;
+				if(__instance == null || !__instance.AmOwner || __instance != PlayerControl.LocalPlayer) return;
 				// Before the host check, so losing host mid-control still puts the camera back
 				if(AmongUsClient.Instance != null) UpdateControlCamera();
 				if(AmongUsClient.Instance == null || !AmongUsClient.Instance.AmHost) return;

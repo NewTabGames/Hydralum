@@ -122,9 +122,15 @@ public class MenuUI : MonoBehaviour
 
     private void Update()
     {
+        // First, so nothing it hides can show for a frame
+        try { StreamerMode.Tick(); } catch { }
+
         // Show/hide the HydralumScripting add-on's console window (no-op without the add-on). First, so an error
         // in anything below can't stop the console's "still shown" heartbeat and make it flicker away.
         ScriptingAddon.Sync();
+
+        // Switch closed pop-up windows off (and open ones on)
+        try { PopupWindows.Sync(); } catch { }
 
         // Who owns the current mouse press (a Malum/Hydra window or the game): see PassiveUiElement_Patches
         PassiveUiElement_Patches.Track();
@@ -477,6 +483,9 @@ public class MenuUI : MonoBehaviour
 
     public void WindowFunction(int windowID)
     {
+        // Streamer Mode switches some toggles off: show and change the real ones
+        using var real = StreamerMode.RealToggles();
+
         GUILayout.BeginHorizontal();
 
         // Left tab selector (18% width), scrollable so a long tab list can't run off the bottom

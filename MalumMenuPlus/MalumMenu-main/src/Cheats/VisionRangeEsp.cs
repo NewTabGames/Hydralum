@@ -12,7 +12,21 @@ namespace MalumMenu;
 // Only in a game (the lobby has no vision limit). Drawn in the world, so it zooms with the camera.
 public static class VisionRangeEsp
 {
-    private static readonly Dictionary<byte, LineRenderer> _circles = new();
+    // The points are only rebuilt when the radius changes: otherwise the finished circle just moves with its player
+    private sealed class Circle
+    {
+        public LineRenderer Line;
+        public GameObject Obj;
+        public Transform Transform;
+        public float Radius = -1f;
+        public Color Color;
+        public bool Shown = true;
+    }
+
+    private static readonly Dictionary<byte, Circle> _circles = new();
+    // Reused every frame
+    private static readonly Dictionary<byte, PlayerControl> _real = new();
+    private static readonly HashSet<byte> _seen = new();
     private const int Segments = 72;
     private const float LineWidth = 0.04f;
 
@@ -33,14 +47,16 @@ public static class VisionRangeEsp
         float alpha = Mathf.Clamp(CheatToggles.visionRangeOpacity, 5, 100) / 100f;
         // The real body for each player id. A host's dummies (Hydra) are extra bodies sharing a real player's id;
         // the real one is the oldest (lowest net id: dummies are always spawned after their player).
-        var real = new Dictionary<byte, PlayerControl>();
+        var real = _real;
+        real.Clear();
         foreach (var p in PlayerControl.AllPlayerControls)
         {
             if (p == null) continue;
             if (!real.TryGetValue(p.PlayerId, out var have) || have == null || p.NetId < have.NetId) real[p.PlayerId] = p;
         }
 
-        var seen = new HashSet<byte>();
+        var seen = _seen;
+        seen.Clear();
         foreach (var player in PlayerControl.AllPlayerControls)
         {
             if (player == null || player.Data == null || player.Data.IsDead || player.Data.Disconnected) continue;
@@ -53,57 +69,74 @@ public static class VisionRangeEsp
             catch { continue; }
             if (radius <= 0.01f) continue;
 
-            var line = CircleFor(player.PlayerId);
-            if (line == null) continue;
+            var circle = CircleFor(player.PlayerId);
+            if (circle == null) continue;
             seen.Add(player.PlayerId);
 
             bool impostor = player.Data.Role != null && player.Data.Role.IsImpostor;
             var c = impostor ? ImpostorColor : CrewColor;
             var color = new Color(c.r, c.g, c.b, alpha);
-            line.startColor = color;
-            line.endColor = color;
+            if (circle.Color != color)
+            {
+                circle.Color = color;
+                circle.Line.startColor = color;
+                circle.Line.endColor = color;
+            }
+
+            if (Mathf.Abs(circle.Radius - radius) > 0.001f)
+            {
+                circle.Radius = radius;
+                for (int i = 0; i < Segments; i++)
+                {
+                    float angle = i * Mathf.PI * 2f / Segments;
+                    circle.Line.SetPosition(i, new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, 0f));
+                }
+            }
 
             Vector3 center = player.transform.position;
-            for (int i = 0; i < Segments; i++)
-            {
-                float angle = i * Mathf.PI * 2f / Segments;
-                line.SetPosition(i, new Vector3(center.x + Mathf.Cos(angle) * radius, center.y + Mathf.Sin(angle) * radius, -1f));
-            }
-            line.gameObject.layer = player.gameObject.layer;
-            if (!line.gameObject.activeSelf) line.gameObject.SetActive(true);
+            circle.Transform.position = new Vector3(center.x, center.y, -1f);
+            circle.Obj.layer = player.gameObject.layer;
+            Show(circle, true);
         }
+        real.Clear();   // don't hold on to players after they leave
 
         foreach (var kv in _circles)
-            if (!seen.Contains(kv.Key) && kv.Value != null && kv.Value.gameObject.activeSelf)
-                kv.Value.gameObject.SetActive(false);
+            if (!seen.Contains(kv.Key)) Show(kv.Value, false);
+    }
+
+    private static void Show(Circle circle, bool show)
+    {
+        if (circle.Shown == show || circle.Obj == null) return;
+        circle.Obj.SetActive(show);
+        circle.Shown = show;
     }
 
     private static void HideAll()
     {
         if (_circles.Count == 0) return;
         foreach (var kv in _circles)
-            if (kv.Value != null && kv.Value.gameObject.activeSelf)
-                kv.Value.gameObject.SetActive(false);
+            Show(kv.Value, false);
     }
 
-    private static LineRenderer CircleFor(byte playerId)
+    private static Circle CircleFor(byte playerId)
     {
         // Scene changes destroy the objects: make a new one then
-        if (_circles.TryGetValue(playerId, out var existing) && existing != null) return existing;
+        if (_circles.TryGetValue(playerId, out var existing) && existing.Line != null) return existing;
 
         try
         {
             var go = new GameObject($"MalumVisionRange{playerId}");
             var line = go.AddComponent<LineRenderer>();
-            line.useWorldSpace = true;
+            line.useWorldSpace = false;
             line.loop = true;
             line.positionCount = Segments;
             line.startWidth = LineWidth;
             line.endWidth = LineWidth;
             // The same game material the tracers use (Utils.DrawTracer)
             line.material = DestroyableSingleton<HatManager>.Instance.PlayerMaterial;
-            _circles[playerId] = line;
-            return line;
+            var circle = new Circle { Line = line, Obj = go, Transform = go.transform };
+            _circles[playerId] = circle;
+            return circle;
         }
         catch (System.Exception ex)
         {

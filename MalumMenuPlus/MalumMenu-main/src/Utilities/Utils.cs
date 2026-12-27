@@ -333,6 +333,9 @@ public static class Utils
 
     }
 
+    // Lines that already have their width and material (by Unity instance id)
+    private static readonly System.Collections.Generic.HashSet<int> _tracersSetUp = new();
+
     // Draws a tracer line between two GameObjects
     public static void DrawTracer(GameObject sourceObject, GameObject targetObject, Color color)
     {
@@ -343,13 +346,20 @@ public static class Utils
             lineRenderer = sourceObject.AddComponent<LineRenderer>();
         }
 
-        lineRenderer.SetVertexCount(2);
-        lineRenderer.SetWidth(0.02F, 0.02F);
+        // The width and material never change, so they're only set the first time
+        int id = lineRenderer.GetInstanceID();
+        if (!_tracersSetUp.Contains(id))
+        {
+            lineRenderer.SetVertexCount(2);
+            lineRenderer.SetWidth(0.02F, 0.02F);
 
-        // I just picked an already existing material from the game
-        Material material = DestroyableSingleton<HatManager>.Instance.PlayerMaterial;
+            // I just picked an already existing material from the game
+            lineRenderer.material = DestroyableSingleton<HatManager>.Instance.PlayerMaterial;
 
-        lineRenderer.material = material;
+            if (_tracersSetUp.Count > 1000) _tracersSetUp.Clear();   // lines from old games
+            _tracersSetUp.Add(id);
+        }
+
         lineRenderer.SetColors(color, color);
 
         lineRenderer.SetPosition(0, sourceObject.transform.position);
@@ -381,6 +391,13 @@ public static class Utils
         }
 
         return 10 + num;
+    }
+
+    // A message in the game's notification list, or on the overlay while Streamer Mode is on
+    public static void Notify(string message)
+    {
+        if (StreamerMode.IsOn) StreamerMode.ShowMessage(message);
+        else HudManager.Instance?.Notifier?.AddDisconnectMessage(message);
     }
 
     // Closes Chat UI
@@ -542,7 +559,21 @@ public static class Utils
     }
 
     // Gets a UnityEngine.KeyCode from a string
+    private static string _lastKeyString;
+    private static KeyCode _lastKeyCode;
+
     public static KeyCode StringToKeycode(string keyCodeStr)
+    {
+        // Asked for the menu key every frame, so remember the last answer
+        if (keyCodeStr != null && keyCodeStr == _lastKeyString) return _lastKeyCode;
+
+        KeyCode result = ParseKeycode(keyCodeStr);
+        _lastKeyCode = result;
+        _lastKeyString = keyCodeStr;
+        return result;
+    }
+
+    private static KeyCode ParseKeycode(string keyCodeStr)
     {
 
         if(!string.IsNullOrEmpty(keyCodeStr)) // Empty strings are automatically invalid
@@ -678,7 +709,8 @@ public static class Utils
 
             // Local-only convenience: let the dev hide their OWN [DEV] tag on this client (e.g. while
             // recording a video). This only changes what this client renders - everyone else still sees it.
-            if (isDev && CheatToggles.hideMyDevTag && PlayerControl.LocalPlayer != null
+            if (StreamerMode.IsOn) isDev = false;
+            else if (isDev && CheatToggles.hideMyDevTag && PlayerControl.LocalPlayer != null
                 && playerInfo == PlayerControl.LocalPlayer.Data)
             {
                 isDev = false;
@@ -1032,6 +1064,7 @@ public static class Utils
         if (MalumMenu.isPanicked) return;
         MalumMenu.isPanicked = true;
 
+        StreamerMode.Panic();
         CheatToggles.DisableAll();
 
         var stamp = ModManager.Instance.ModStamp;

@@ -339,6 +339,9 @@ public struct CheatToggles
     public static bool showLevelTab; // Config tab toggle: shows the Level tab (hidden by default)
     public static bool showStuffTab;
 
+    // Keeps the menus and every in-game visual out of recordings (see StreamerMode)
+    public static bool streamerMode;
+
     // Opens the "Pop-up Window Scales" submenu (Config tab).
     public static bool showWindowScales;
 
@@ -444,6 +447,7 @@ public struct CheatToggles
         path ??= ProfileManager.CurrentProfilePath;
         try { Directory.CreateDirectory(Path.GetDirectoryName(path)); } catch { }
 
+        using var real = StreamerMode.RealToggles();   // not the ones Streamer Mode switched off
         using var writer = new StreamWriter(path);
 
         writer.WriteLine("# MalumProfile");
@@ -523,6 +527,7 @@ public struct CheatToggles
         path ??= ProfileManager.CurrentProfilePath;
         if (!File.Exists(path)) return;
 
+        using var real = StreamerMode.RealToggles();
         using var reader = new StreamReader(path);
 
         while (reader.ReadLine() is { } line)

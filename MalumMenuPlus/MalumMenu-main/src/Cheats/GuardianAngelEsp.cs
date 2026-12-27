@@ -60,7 +60,7 @@ public static class GuardianAngelEsp
     // frame from HudManager.Update.
     public static void Update()
     {
-        if (PlayerControl.AllPlayerControls == null) return;
+        if (!CooldownTimer.AnyRunning(_readyAt) || PlayerControl.AllPlayerControls == null) return;
 
         bool globalBusy = MeetingHud.Instance != null || ExileController.Instance != null;
         float dt = Time.deltaTime;

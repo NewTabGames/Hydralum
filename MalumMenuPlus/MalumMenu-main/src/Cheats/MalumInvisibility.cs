@@ -69,7 +69,7 @@ public static class MalumInvisibility
         try
         {
             // Ghosts already look like this; a vanished Phantom's own fade is left to the game
-            if (ShouldRun() && !lp.Data.IsDead && !lp.shouldAppearInvisible)
+            if (ShouldRun() && !StreamerMode.IsOn && !lp.Data.IsDead && !lp.shouldAppearInvisible)
             {
                 // Re-applied every frame: outfit changes, meetings and respawns reset it
                 lp.cosmetics.SetPhantomRoleAlpha(GhostAlpha);

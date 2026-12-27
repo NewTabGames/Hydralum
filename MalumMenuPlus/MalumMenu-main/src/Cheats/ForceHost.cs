@@ -58,13 +58,13 @@ public static class ForceHost
         if (ForceHostRunning) return;
         if (AmongUsClient.Instance == null)
         {
-            try { HudManager.Instance?.Notifier?.AddDisconnectMessage("<color=#ff4444>Must be in a lobby or game!</color>"); } catch { }
+            try { Utils.Notify("<color=#ff4444>Must be in a lobby or game!</color>"); } catch { }
             return;
         }
 
         if (AmongUsClient.Instance.AmHost)
         {
-            try { HudManager.Instance?.Notifier?.AddDisconnectMessage("<color=#ffaa00>You are already the host!</color>"); } catch { }
+            try { Utils.Notify("<color=#ffaa00>You are already the host!</color>"); } catch { }
             return;
         }
 
@@ -73,7 +73,7 @@ public static class ForceHost
 
         if (string.IsNullOrEmpty(roomCode))
         {
-            try { HudManager.Instance?.Notifier?.AddDisconnectMessage("<color=#ff4444>No game code found!</color>"); } catch { }
+            try { Utils.Notify("<color=#ff4444>No game code found!</color>"); } catch { }
             return;
         }
 
@@ -84,7 +84,7 @@ public static class ForceHost
 
         if (gameId == 0)
         {
-            try { HudManager.Instance?.Notifier?.AddDisconnectMessage("<color=#ff4444>Invalid game code!</color>"); } catch { }
+            try { Utils.Notify("<color=#ff4444>Invalid game code!</color>"); } catch { }
             return;
         }
 
@@ -101,7 +101,7 @@ public static class ForceHost
         ForceHostRunning = true;
         VotekickHandler.MarkLobbyRequestNow(); // the join that got us here counts toward the lobby-request limit
 
-        try { HudManager.Instance?.Notifier?.AddDisconnectMessage("<color=#00ff88>Force Host started...</color>"); } catch { }
+        try { Utils.Notify("<color=#00ff88>Force Host started...</color>"); } catch { }
 
         MonoBehaviour runner = coroutineRunner ?? MalumMenu.menuUI;
         if (runner != null)
@@ -127,7 +127,7 @@ public static class ForceHost
                 try { MalumMenu.menuUI.StopCoroutine(_forceHostCoroutine); } catch { }
                 _forceHostCoroutine = null;
             }
-            try { HudManager.Instance?.Notifier?.AddDisconnectMessage("Force Host stopped."); } catch { }
+            try { Utils.Notify("Force Host stopped."); } catch { }
         }
     }
 
@@ -148,7 +148,7 @@ public static class ForceHost
             {
                 ForceHostRunning = false;
                 _forceHostCoroutine = null;
-                try { HudManager.Instance?.Notifier?.AddDisconnectMessage("<color=#00ff88><b>Force Host:</b> Succeeded! You are now Host.</color>"); } catch { }
+                try { Utils.Notify("<color=#00ff88><b>Force Host:</b> Succeeded! You are now Host.</color>"); } catch { }
                 yield break;
             }
 
@@ -203,7 +203,7 @@ public static class ForceHost
                     {
                         ForceHostRunning = false;
                         _forceHostCoroutine = null;
-                        try { HudManager.Instance?.Notifier?.AddDisconnectMessage("<color=#ff4444>Force Host: Join failed, stopped.</color>"); } catch { }
+                        try { Utils.Notify("<color=#ff4444>Force Host: Join failed, stopped.</color>"); } catch { }
                         yield break;
                     }
 
@@ -229,7 +229,7 @@ public static class ForceHost
                 {
                     ForceHostRunning = false;
                     _forceHostCoroutine = null;
-                    try { HudManager.Instance?.Notifier?.AddDisconnectMessage("<color=#00ff88><b>Force Host:</b> Succeeded! You are now Host.</color>"); } catch { }
+                    try { Utils.Notify("<color=#00ff88><b>Force Host:</b> Succeeded! You are now Host.</color>"); } catch { }
                     yield break;
                 }
 
@@ -244,7 +244,7 @@ public static class ForceHost
                 {
                     ForceHostRunning = false;
                     _forceHostCoroutine = null;
-                    try { HudManager.Instance?.Notifier?.AddDisconnectMessage("<color=#00ff88><b>Force Host:</b> Succeeded! You are now Host.</color>"); } catch { }
+                    try { Utils.Notify("<color=#00ff88><b>Force Host:</b> Succeeded! You are now Host.</color>"); } catch { }
                     yield break;
                 }
 
@@ -275,7 +275,7 @@ public static class ForceHost
                 }
 
                 ForceHostHostsKicked++;
-                try { HudManager.Instance?.Notifier?.AddDisconnectMessage($"<color=#ffaa00>Voted host out (kick #{ForceHostHostsKicked})</color>"); } catch { }
+                try { Utils.Notify($"<color=#ffaa00>Voted host out (kick #{ForceHostHostsKicked})</color>"); } catch { }
             }
 
             yield return new WaitForSeconds(0.3f);

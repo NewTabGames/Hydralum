@@ -120,6 +120,21 @@ namespace HydraMenu.anticheat
 		private static readonly Dictionary<byte, float> _lastRescan = new Dictionary<byte, float>();
 		private const float RescanIntervalSeconds = 2.0f;
 
+		// Whether we're in the lobby, looked up once per physics tick instead of once per player
+		private static float _lobbyCheckedAt = -1f;
+		private static bool _inLobby;
+
+		private static bool InLobby()
+		{
+			float tick = UnityEngine.Time.fixedTime;
+			if(tick != _lobbyCheckedAt)
+			{
+				_lobbyCheckedAt = tick;
+				_inLobby = LobbyBehaviour.Instance != null;
+			}
+			return _inLobby;
+		}
+
 		[HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.FixedUpdate))]
 		class IllegalCosmeticRescan
 		{
@@ -128,12 +143,13 @@ namespace HydraMenu.anticheat
 				try
 				{
 					if(!Anticheat.Enabled || !Anticheat.CheckIllegalCosmetics) return;
-					if(LobbyBehaviour.Instance == null) return; // only the lobby lets you change your outfit
-					if(__instance == null || __instance.Data == null || __instance.AmOwner) return;
+					if(!InLobby()) return; // only the lobby lets you change your outfit
+					if(__instance == null) return;
 
 					byte id = __instance.PlayerId;
 					float now = UnityEngine.Time.unscaledTime;
 					if(_lastRescan.TryGetValue(id, out float last) && now - last < RescanIntervalSeconds) return;
+					if(__instance.Data == null || __instance.AmOwner) return;
 					_lastRescan[id] = now;
 
 					CheckOutfit(__instance);

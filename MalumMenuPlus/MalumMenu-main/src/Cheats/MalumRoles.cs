@@ -11,7 +11,7 @@ public static class MalumRoles
     {
         if (!Utils.isPlayer)
         {
-            HudManager.Instance.Notifier.AddDisconnectMessage("You must be in a game to change your role");
+            Utils.Notify("You must be in a game to change your role");
             return;
         }
 
@@ -30,6 +30,6 @@ public static class MalumRoles
             PlayerControl.LocalPlayer.RpcSetRole(role, true);
         }
 
-        HudManager.Instance.Notifier.AddDisconnectMessage($"Your role is now {role}{(Utils.isHost ? "" : " (local only)")}");
+        Utils.Notify($"Your role is now {role}{(Utils.isHost ? "" : " (local only)")}");
     }
 }

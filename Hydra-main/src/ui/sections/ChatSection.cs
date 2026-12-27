@@ -38,6 +38,8 @@ namespace HydraMenu.ui.sections
 			GUILayout.EndVertical();
 		}
 
+		private static System.Collections.Generic.List<Message> messages = new System.Collections.Generic.List<Message>();
+
 		private static void RenderContent()
 		{
 			if(!HydralumChat.Configured)
@@ -55,6 +57,8 @@ namespace HydraMenu.ui.sections
 				if(languageNext != null) ChatTranslator.Language = languageNext;
 				languageNext = null;
 				ChatTranslator.ApplyFinished();
+				// Only here: a message arriving between Layout and Repaint would change the number of rows mid-frame
+				messages = HydralumChat.Snapshot();
 				if(scrollForKey != null && ChatTranslator.Get(scrollForKey)?.Loading != true)
 				{
 					scrollForKey = null;
@@ -71,7 +75,6 @@ namespace HydraMenu.ui.sections
 			}
 			GUILayout.EndHorizontal();
 
-			var messages = HydralumChat.Snapshot();
 			if(seenVersion != HydralumChat.Version)
 			{
 				seenVersion = HydralumChat.Version;
@@ -82,7 +85,7 @@ namespace HydraMenu.ui.sections
 			float listHeight = Mathf.Max(120f, MainUI.FeaturePaneSize.y - 104f * s);
 			GUILayout.BeginVertical(panelStyle, GUILayout.Height(listHeight));
 			if(pickingLanguage) RenderLanguages();
-			else RenderMessages(messages);
+			else RenderMessages();
 			GUILayout.EndVertical();
 
 			GUILayout.Space(6 * s);
@@ -118,7 +121,7 @@ namespace HydraMenu.ui.sections
 			GUILayout.FlexibleSpace();
 		}
 
-		private static void RenderMessages(System.Collections.Generic.List<Message> messages)
+		private static void RenderMessages()
 		{
 			float s = MainUI.scale;
 			// What's left for a message's text after the panel's padding, the color bar, the scrollbar and the Translate link

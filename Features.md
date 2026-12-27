@@ -320,6 +320,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
   - Avoid Penalties
   - Copy Lobby Code on Disconnect
   - Dual Menu — open Malum and Hydra at the same time
+  - Streamer Mode — hides both menus and every in-game visual from recordings and streams, while you still see the menus (Windows; borderless or windowed)
   - Open on Cursor
   - Keep Subwindows Open
   - Auto-Close Menu on Main Menu
@@ -550,7 +551,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 
 - **Version Spoofer**
   - Enable Version Spoofing
-  - Use Modded Protocol
+  - Use Modded Protocol 25+
   - Mod Registration Spoofer (None / EHR / Town of Next / Super New Roles)
 - **Level Spoofer**
   - Enabled

@@ -46,7 +46,8 @@ public class InventoryOutfitsUI : MonoBehaviour
         );
     }
 
-    private void Update()
+    // Called every frame by PopupWindows, so the message still times out while the window is switched off
+    public void Tick()
     {
         if (_statusTimer > 0)
         {

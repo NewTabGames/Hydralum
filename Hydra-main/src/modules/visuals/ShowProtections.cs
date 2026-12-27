@@ -19,7 +19,7 @@ namespace HydraMenu.modules.visuals
 		{
 			static void Prefix(ref bool visible)
 			{
-				if(Instance.Enabled) visible = true;
+				if(Instance.Enabled && !ui.StreamerMode.IsOn) visible = true;
 			}
 		}
 	}

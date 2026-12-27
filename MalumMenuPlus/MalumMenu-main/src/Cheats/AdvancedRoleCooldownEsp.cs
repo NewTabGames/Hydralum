@@ -62,6 +62,8 @@ public static class AdvancedRoleCooldownEsp
     // matches the game giving a fresh kill cooldown when play resumes. Called every frame from HudManager.
     public static void Update()
     {
+        if (!CooldownTimer.AnyRunning(_shapeshiftReady) && !CooldownTimer.AnyRunning(_vanishReady)
+            && !CooldownTimer.AnyRunning(_ventReady)) return;
         if (PlayerControl.AllPlayerControls == null) return;
 
         bool globalBusy = MeetingHud.Instance != null || ExileController.Instance != null;
