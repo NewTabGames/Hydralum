@@ -386,6 +386,86 @@ namespace HydraMenu
 			Hydra.notifications.Send("Kick Player", $"{player.Data.PlayerName} has been kicked from the game.", 5);
 		}
 
+		// Force Host: in a server-authoritative lobby, flood the current host with CheckShapeshift
+		// requests until it trips its own shapeshift rate limit and the backend kicks it. After the
+		// host leaves, Among Us migrates host to the next client (join order), which may be us.
+		public static void ForceHost()
+		{
+			if(PlayerControl.LocalPlayer == null)
+			{
+				Hydra.notifications.Send("Force Host", "You are not currently in a game.");
+				return;
+			}
+
+			if(AmongUsClient.Instance.AmHost)
+			{
+				Hydra.notifications.Send("Force Host", "You are already the host of this lobby.");
+				return;
+			}
+
+			if(ShipStatus.Instance == null)
+			{
+				Hydra.notifications.Send("Force Host", "The game must have started in order for this feature to work.");
+				return;
+			}
+
+			if(!IsAnticheatPresent())
+			{
+				Hydra.notifications.Send("Force Host", "This feature only works in server-authoritative lobbies.");
+				return;
+			}
+
+			// Find the current host's PlayerControl
+			PlayerControl host = null;
+			foreach(PlayerControl pc in PlayerControl.AllPlayerControls)
+			{
+				if(pc.OwnerId == AmongUsClient.Instance.HostId)
+				{
+					host = pc;
+					break;
+				}
+			}
+
+			if(host == null || host.MyPhysics == null)
+			{
+				Hydra.notifications.Send("Force Host", "Could not find the current host's player object.");
+				return;
+			}
+
+			// The vent-boot kick does NOT work on the host (the host is allowed to send BootFromVent,
+			// so aiming it at the host just teleports us). We remove the host by flooding it with
+			// CheckShapeshift requests until the host trips its own shapeshift rate limit and the
+			// backend kicks it. We send these GameDataTo the host only, so no one else is affected.
+			//
+			// Optimization over v5.3's fixed 30x10: pack each network message right up to the game's
+			// packing limit so every send carries the most RPCs allowed, giving a tighter burst (more
+			// requests per frame) which is what actually trips the rate limit. Fewer sends, more volume.
+			const int totalRequests = 600;
+
+			// Pack as many as the game allows per message. Clamp well under the 1201-byte message cap
+			// (each CheckShapeshift is only a few bytes) and keep it at/under the packing limit so
+			// BatchedMessage does not warn or risk an anticheat disconnect on us.
+			int packingLimit = AmongUsClient.Instance.GetMaxMessagePackingLimit();
+			int perMessage = Mathf.Clamp(packingLimit, 1, 180);
+
+			int sent = 0;
+			while(sent < totalRequests)
+			{
+				int count = Mathf.Min(perMessage, totalRequests - sent);
+
+				BatchedMessage batch = new BatchedMessage(host.OwnerId);
+				for(int j = 0; j < count; j++)
+				{
+					batch.QueueCheckShapeshift(PlayerControl.LocalPlayer, PlayerControl.LocalPlayer, false);
+				}
+				batch.FinishBatch();
+
+				sent += count;
+			}
+
+			Hydra.notifications.Send("Force Host", $"Attempting to force the current host ({host.Data?.PlayerName}) out of the lobby.", 5);
+		}
+
 		public static void RevivePlayer(PlayerControl player)
 		{
 			if(!AmongUsClient.Instance.AmHost)

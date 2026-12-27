@@ -61,6 +61,11 @@ namespace HydraMenu.ui.sections
 				}
 			}
 
+			if(GUILayout.Button("Kill Host"))
+			{
+				Utilities.ForceHost();
+			}
+
 			if(GUILayout.Button("Copy Random Player"))
 			{
 				PlayerControl randomPl = Utilities.GetRandomPlayer();
