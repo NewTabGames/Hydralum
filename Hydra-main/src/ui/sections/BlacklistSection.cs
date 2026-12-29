@@ -12,8 +12,9 @@ namespace HydraMenu.ui.sections
 
 		private static string StripTags(string s) => string.IsNullOrEmpty(s) ? "" : Regex.Replace(s, "<.*?>", string.Empty);
 
-		// Which list is shown. Both lists used to stack (long scroll); now only one shows at a time.
-		private bool showFlaggedView;
+		// Which list is shown. The lists used to stack (long scroll); now only one shows at a time.
+		private enum View { Online, Flagged, Whitelist }
+		private View view = View.Online;
 		private static GUIStyle _badgeStyle;
 
 		public override void Render()
@@ -67,15 +68,19 @@ namespace HydraMenu.ui.sections
 
 			// Segmented switch: pick a list instead of showing both at once.
 			GUILayout.BeginHorizontal();
-			bool pickOnline = GUILayout.Toggle(!showFlaggedView, $"Online ({onlineCount})", GUI.skin.button);
-			bool pickFlagged = GUILayout.Toggle(showFlaggedView, $"Flagged ({entries.Count})", GUI.skin.button);
-			if (pickOnline && showFlaggedView) showFlaggedView = false;        // clicked the Online tab
-			else if (pickFlagged && !showFlaggedView) showFlaggedView = true;  // clicked the Flagged tab
+			View current = view;
+			if (GUILayout.Toggle(current == View.Online, $"Online ({onlineCount})", GUI.skin.button) && current != View.Online) view = View.Online;
+			if (GUILayout.Toggle(current == View.Flagged, $"Flagged ({entries.Count})", GUI.skin.button) && current != View.Flagged) view = View.Flagged;
+			if (GUILayout.Toggle(current == View.Whitelist, $"Whitelist ({Whitelist.Entries.Count})", GUI.skin.button) && current != View.Whitelist) view = View.Whitelist;
 			GUILayout.EndHorizontal();
 
 			GUILayout.Space(3);
 
-			if (!showFlaggedView)
+			if (view == View.Whitelist)
+			{
+				WhitelistView.Render();
+			}
+			else if (view == View.Online)
 			{
 				if (onlineCount == 0)
 				{
@@ -89,13 +94,15 @@ namespace HydraMenu.ui.sections
 						if (p == null || p.Data == null || p.Data.Disconnected) continue;
 						if (p == PlayerControl.LocalPlayer) continue; // can't flag yourself
 
-						bool flagged = Blacklist.IsBlacklisted(p);
+						bool whitelisted = Whitelist.IsWhitelisted(p);
+						bool flagged = !whitelisted && Blacklist.IsBlacklisted(p);
 						string nm = StripTags(p.Data.PlayerName);
 
 						GUILayout.BeginHorizontal();
-						GUILayout.Label((flagged ? "<color=#FF3B3B>[Flagged]</color> " : "") + nm);
+						GUILayout.Label((whitelisted ? "[Whitelisted] " : flagged ? "<color=#FF3B3B>[Flagged]</color> " : "") + nm);
 						GUILayout.FlexibleSpace();
-						if (GUILayout.Button(flagged ? "Unflag" : "Flag", GUILayout.Width(70)))
+						// Whitelisted players can't be flagged
+						if (!whitelisted && GUILayout.Button(flagged ? "Unflag" : "Flag", GUILayout.Width(70)))
 						{
 							if (flagged) Blacklist.RemovePlayer(p);
 							else if (!Blacklist.AddManual(p))
@@ -127,7 +134,7 @@ namespace HydraMenu.ui.sections
 
 						GUILayout.BeginHorizontal();
 						GUILayout.BeginVertical();
-						GUILayout.Label(shownName);
+						GUILayout.Label((Whitelist.Contains(e.Puid, e.FriendCode) ? "[Whitelisted] " : "") + shownName);
 						if (!string.IsNullOrEmpty(e.Reason))
 							GUILayout.Label($"<size=10><color=#888888>{StripTags(e.Reason)}</color></size>");
 						GUILayout.EndVertical();

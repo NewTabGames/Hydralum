@@ -26,6 +26,10 @@
     <PackageReference Include="BepInEx.PluginInfoProps" Version="2.*" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="fonts\*.ttf" LogicalName="HydralumFont.%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <Target Name="Copy" AfterTargets="Build">
       <Copy SourceFiles="$(TargetPath)" DestinationFolder="C:\Program Files (x86)\Steam\steamapps\common\Among Us\BepInEx\plugins\" UseSymboliclinksIfPossible="true" ContinueOnError="true" />
   </Target>

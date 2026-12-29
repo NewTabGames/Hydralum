@@ -157,7 +157,7 @@ public class StreamerMode : MonoBehaviour
             CheatToggles.radar = CheatToggles.replay = false;
             CheatToggles.showConsole = CheatToggles.showDebugConsole = CheatToggles.showDoorsMenu = CheatToggles.showTasksMenu = false;
             CheatToggles.showProtectMenu = CheatToggles.showHostSettings = CheatToggles.showChatLog = CheatToggles.showScriptingConsole = false;
-            CheatToggles.showWindowScales = CheatToggles.showKeybindSettings = false;
+            CheatToggles.showWindowScales = CheatToggles.showKeybindSettings = CheatToggles.showGameButtons = false;
         }
         TurnOff(false);
     }

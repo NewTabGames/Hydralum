@@ -120,6 +120,8 @@ public class MenuUI : MonoBehaviour
         GUIStylePreset.ApplyFontScale(1f);
     }
 
+    private void LateUpdate() => GameButtonText.Tick();
+
     private void Update()
     {
         // First, so nothing it hides can show for a frame

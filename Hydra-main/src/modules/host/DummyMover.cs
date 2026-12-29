@@ -971,11 +971,18 @@ namespace HydraMenu.modules.host
 			}
 			if(Time.fixedTime - requiredSince < AutoSpawnSettle) return;
 
-			if(DummySpawner.IsSpawning || required < 0 || required == have) return;
+			if(DummySpawner.IsSpawning || DummyOutfits.Running || required < 0 || required == have) return;
 
 			// A chunk at a time; the next step re-checks, so a change of mind mid-way doesn't run to the end
 			if(required > have)
 			{
+				if(DummyOutfits.Active)
+				{
+					DummyOutfits.SpawnAuto(required - have, index => SpotFor(who, index),
+						() => DummyOutfits.Active && autoSpawn && !ui.sections.DummiesSection.IsTypingText && who != null && RequiredDummies() > DummySpawner.Count);
+					return;
+				}
+
 				// Only picked when spawning: with Mix, every pick moves on to the next player
 				PlayerControl source = DummySpawner.SpawnSource();
 				if(source == null) return;

@@ -71,6 +71,7 @@ namespace HydraMenu.ui
 			// Keeps the shared typing flag right in the menus too (KeyboardJoystick only runs in a game), so a closed
 			// Chat tab can never leave it stuck on and lock the menu key
 			ChatSection.UpdateFocus();   // clicking off the chat box stops typing
+			WhitelistView.UpdateFocus();
 			DummiesSection.PublishTyping();
 			HydralumChat.UpdateNotifications(ChatSection.IsOpen);
 
@@ -227,6 +228,7 @@ namespace HydraMenu.ui
 				_hydraSkinScale = scale;
 			}
 
+			MenuFonts.ApplyTo(_hydraSkin);
 			return _hydraSkin;
 		}
 

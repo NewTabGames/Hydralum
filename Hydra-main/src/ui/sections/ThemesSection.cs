@@ -115,6 +115,9 @@ namespace HydraMenu.ui.sections
 
 			GUILayout.Space(12);
 
+			DrawFonts();
+
+			GUILayout.Space(12);
 			GUILayout.Label("RGB Mode");
 			DrawRgbButton();
 
@@ -129,6 +132,48 @@ namespace HydraMenu.ui.sections
 			GUILayout.Space(14);
 			GUILayout.Label($"Gradients ({Gradients.Length})");
 			DrawGradients();
+		}
+
+		private static string[] _fonts = { "" };
+
+		// The font of both menus. The one on the game's buttons is in Malum's Themes tab.
+		private static void DrawFonts()
+		{
+			// Only changes on Layout, so a click never adds or removes buttons part-way through an event
+			if (Event.current.type == EventType.Layout)
+			{
+				MenuFonts.RefreshFiles();
+				_fonts = MenuFonts.All();
+			}
+
+			GUILayout.Label("Menu Font");
+			for (int i = 0; i < _fonts.Length; i += 3)
+			{
+				GUILayout.BeginHorizontal();
+				for (int c = i; c < i + 3; c++)
+				{
+					if (c > i) GUILayout.Space(ButtonGap);
+					FontButton(c);
+				}
+				GUILayout.EndHorizontal();
+			}
+			if (GUILayout.Button("Open Fonts Folder")) MenuFonts.OpenFolder();
+		}
+
+		private static void FontButton(int i)
+		{
+			// Same width for every button, whatever the font
+			float width = (MainUI.FeaturePaneSize.x - 24 - ButtonGap * 4) / 3f;
+			if (i >= _fonts.Length)
+			{
+				GUILayout.Label("", GUILayout.Width(width));
+				return;
+			}
+
+			string font = _fonts[i], name = MenuFonts.Name(font);
+			if (!GUILayout.Button(MenuFonts.Chosen == font ? $"<color=yellow>{name}</color>" : name, GUILayout.Width(width))) return;
+			string wrong = MenuFonts.Choose(font);
+			if (wrong != null) Hydra.notifications.Send("Menu Font", wrong);
 		}
 
 		// Custom hex + custom gradient entry. Applying persists to the current config immediately (via

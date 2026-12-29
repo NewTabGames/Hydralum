@@ -165,7 +165,7 @@ namespace HydraMenu.ui.sections
 				? (string.IsNullOrEmpty(expirationInput) ? "Type a timer, then Enter..." : expirationInput + "_")
 				: "Lobby Expiration: " + (string.IsNullOrEmpty(expirationInput) ? "(click to type)" : expirationInput);
 			if(GUILayout.Button(expLabel)) typingExpiration = !typingExpiration;
-			if(GUILayout.Button("Set", GUILayout.ExpandWidth(false)))
+			if(GUILayout.Button("Set", GUILayout.Width(50 * MainUI.scale)))
 			{
 				ApplyExpirationTimer();
 				typingExpiration = false;

@@ -61,7 +61,7 @@ namespace HydraMenu.ui.sections
 		private static void RenderSpawning()
 		{
 			GUILayout.Label("<color=#FFC857>Heads up: dummies will most likely lag your game a bit if you're not careful. Over 40 dummies, their movement has to be split up between them so you don't get kicked, so they move slower. They might also shake on your screen, but they move smoothly for everyone else.</color>");
-			GUILayout.Label($"Dummies: {DummySpawner.Count}{(DummySpawner.IsSpawning ? "  (working...)" : "")}");
+			GUILayout.Label($"Dummies: {DummySpawner.Count}{(DummySpawner.IsSpawning || DummyOutfits.Running ? "  (working...)" : "")}");
 
 			RenderSourceDropdown();
 
@@ -75,13 +75,19 @@ namespace HydraMenu.ui.sections
 				typingText = false;
 			}
 
-			if(GUILayout.Button(DummySpawner.IsSpawning ? "Spawning..." : "Spawn Dummy"))
+			if(GUILayout.Button(DummySpawner.IsSpawning || DummyOutfits.Running ? "Spawning..." : "Spawn Dummy"))
 			{
 				typingAmount = false;
 				if(DummyMover.autoSpawn && DummyMover.RequiredDummies() >= 0)
 				{
 					// These modes set the count themselves and would remove the extras again
 					Hydra.notifications.Send("Spawn Dummy", "This mode picks the number of dummies itself. Change it with its Dummies slider.", 5);
+				}
+				else if(DummyOutfits.enabled)
+				{
+					if(!DummyOutfits.Active)
+						Hydra.notifications.Send("Random Looks", "Random looks only work on copies of you. Set \"Copy of\" to you, or turn Random Looks off.", 5);
+					else DummyOutfits.SpawnRandom(Amount());
 				}
 				else
 				{
@@ -95,6 +101,18 @@ namespace HydraMenu.ui.sections
 
 			DummySpawner.discreet = GUILayout.Toggle(DummySpawner.discreet, "Discreet spawning (spawns off the map)");
 
+			bool randomLooks = GUILayout.Toggle(DummyOutfits.enabled, "Random Looks");
+			if(randomLooks != DummyOutfits.enabled)
+			{
+				DummyOutfits.enabled = randomLooks;
+				// Like changing "Copy of": a mode that keeps its own set of dummies gets them replaced
+				if(DummyOutfits.Active && DummyMover.ManagesDummyCount) DummySpawner.RespawnAll();
+			}
+			if(DummyOutfits.enabled)
+			{
+				GUILayout.Label($"Wait per dummy: {DummyOutfits.wearTime * 1000f:0} ms");
+				DummyOutfits.wearTime = Mathf.Round(GUILayout.HorizontalSlider(DummyOutfits.wearTime, 0f, 0.25f) * 200f) / 200f;
+			}
 		}
 
 		private static void RenderMovement()
@@ -351,9 +369,9 @@ namespace HydraMenu.ui.sections
 		private static void RenderCustomShape()
 		{
 			GUILayout.BeginHorizontal();
-			if(GUILayout.Button("<", GUILayout.ExpandWidth(false))) DummyCustomShapes.Cycle(-1);
+			if(GUILayout.Button("<", GUILayout.Width(28 * MainUI.scale))) DummyCustomShapes.Cycle(-1);
 			GUILayout.Label(DummyCustomShapes.Count == 0 ? "No shapes yet: make a template" : $"{DummyCustomShapes.SelectedName}  ({DummyCustomShapes.SelectedCells} dummies)");
-			if(GUILayout.Button(">", GUILayout.ExpandWidth(false))) DummyCustomShapes.Cycle(1);
+			if(GUILayout.Button(">", GUILayout.Width(28 * MainUI.scale))) DummyCustomShapes.Cycle(1);
 			GUILayout.EndHorizontal();
 
 			GUILayout.BeginHorizontal();
@@ -382,9 +400,9 @@ namespace HydraMenu.ui.sections
 		private static void RenderPattern()
 		{
 			GUILayout.BeginHorizontal();
-			if(GUILayout.Button("<", GUILayout.ExpandWidth(false))) DummyMover.pattern = (DummyMover.pattern + DummyHands.PatternNames.Length - 1) % DummyHands.PatternNames.Length;
+			if(GUILayout.Button("<", GUILayout.Width(28 * MainUI.scale))) DummyMover.pattern = (DummyMover.pattern + DummyHands.PatternNames.Length - 1) % DummyHands.PatternNames.Length;
 			GUILayout.Label($"Pattern: {DummyHands.PatternNames[DummyMover.pattern]}");
-			if(GUILayout.Button(">", GUILayout.ExpandWidth(false))) DummyMover.pattern = (DummyMover.pattern + 1) % DummyHands.PatternNames.Length;
+			if(GUILayout.Button(">", GUILayout.Width(28 * MainUI.scale))) DummyMover.pattern = (DummyMover.pattern + 1) % DummyHands.PatternNames.Length;
 			GUILayout.EndHorizontal();
 
 			DummyMover.patternCount = IntSlider("Dummies", DummyMover.patternCount, 1, 20);
@@ -538,10 +556,10 @@ namespace HydraMenu.ui.sections
 			get { return typingText && TextBoxShown && Time.frameCount - lastRenderFrame <= 2; }
 		}
 
-		// Formation text or a Chat message being typed: the game's keys (and other menus' hotkeys) pause
+		// Formation text, a Chat message or a friend code being typed: the game's keys (and other menus' hotkeys) pause
 		public static bool IsTypingAny
 		{
-			get { return IsTypingText || ChatSection.IsTyping; }
+			get { return IsTypingText || ChatSection.IsTyping || WhitelistView.IsTyping; }
 		}
 
 		private static bool TextBoxShown
@@ -566,6 +584,7 @@ namespace HydraMenu.ui.sections
 			typingText = false;
 			typingAmount = false;
 			ChatSection.StopTyping();
+			WhitelistView.StopTyping();
 			PublishTyping();
 		}
 

@@ -11,5 +11,6 @@ public enum WindowId
     ChatLogUI = 8,
     WindowScalesUI = 9,
     KeybindsUI = 10,
-    HostSettingsUI = 11
+    HostSettingsUI = 11,
+    GameButtonsUI = 12
 }

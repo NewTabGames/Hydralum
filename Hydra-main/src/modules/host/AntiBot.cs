@@ -455,6 +455,7 @@ namespace HydraMenu.modules.host
 		{
 			try
 			{
+				if(Whitelist.IsWhitelisted(p)) return false;
 				(string puid, string fc) = GetIdentity(p);
 				lock(_listLock)
 				{

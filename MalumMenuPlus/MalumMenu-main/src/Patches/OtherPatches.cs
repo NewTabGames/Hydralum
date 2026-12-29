@@ -1015,6 +1015,7 @@ public static class PassiveUiElement_Patches
             if (Over(CheatToggles.showDoorsMenu, DoorsUI.windowRect, "Doors", mousePosition)) return true;
             if (Over(CheatToggles.showProtectMenu, ProtectUI.windowRect, "Protect", mousePosition)) return true;
             if (Over(CheatToggles.showHostSettings, HostSettingsUI.windowRect, "HostSettings", mousePosition)) return true;
+            if (Over(CheatToggles.showGameButtons, GameButtonsUI.windowRect, "GameButtons", mousePosition)) return true;
             if (Over(CheatToggles.showTasksMenu, TasksUI.windowRect, "Tasks", mousePosition)) return true;
             if (Over(CheatToggles.showChatLog, ChatLogUI.windowRect, "ChatLog", mousePosition)) return true;
             if (Over(CheatToggles.showWindowScales, WindowScalesUI.windowRect, "WindowScales", mousePosition)) return true;

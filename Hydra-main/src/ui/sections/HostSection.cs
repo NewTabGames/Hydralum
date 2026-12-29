@@ -67,6 +67,11 @@ namespace HydraMenu.ui.sections
 			ModuleManager.blockLowLevels.Enabled = GUILayout.Toggle(ModuleManager.blockLowLevels.Enabled, $"Kick players with less than {ModuleManager.blockLowLevels.MinLevel} levels");
 			ModuleManager.blockLowLevels.MinLevel = (uint)GUILayout.HorizontalSlider(ModuleManager.blockLowLevels.MinLevel, 0, 100);
 			GUILayout.EndHorizontal();
+			GUILayout.BeginHorizontal();
+			uint afterPlayers = ModuleManager.blockLowLevels.AfterPlayers;
+			GUILayout.Label(afterPlayers == 0 ? "Start kicking: right away" : $"Start kicking after: {afterPlayers} player{(afterPlayers == 1 ? "" : "s")}", GUILayout.Width(190 * MainUI.scale));
+			ModuleManager.blockLowLevels.AfterPlayers = (uint)Mathf.RoundToInt(GUILayout.HorizontalSlider(afterPlayers, 0, 14));
+			GUILayout.EndHorizontal();
 
 			if(GUILayout.Button("Force Start Game"))
 			{

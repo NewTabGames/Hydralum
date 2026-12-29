@@ -1,5 +1,8 @@
 ﻿using AmongUs.GameOptions;
+using BepInEx.Unity.IL2CPP.Utils.Collections;
+using HarmonyLib;
 using InnerNet;
+using System.Collections;
 
 namespace HydraMenu.modules.protections
 {
@@ -35,6 +38,24 @@ namespace HydraMenu.modules.protections
 
 			// Send the settings update to a random player, we don't want to mess up our saved lobby settings
 			GameOptions.SendGameOptionsToClient(options, player.OwnerId);
+		}
+
+		// Changing the lobby settings mid-game (Malum's Host Lobby Settings) sends everyone the real cooldown again, which
+		// undoes the bypass. Resend it once that update has gone out.
+		[HarmonyPatch(typeof(LogicOptionsNormal), nameof(LogicOptionsNormal.SetGameOptions))]
+		private static class ResendAfterSettingsChange
+		{
+			private static void Postfix()
+			{
+				if(!ModuleManager.bypassShapeshiftRatelimits.Enabled || !IsHostMidGame) return;
+				AmongUsClient.Instance.StartCoroutine(Resend().WrapToIl2Cpp());
+			}
+
+			private static IEnumerator Resend()
+			{
+				yield return Effects.Wait(1f);
+				if(ModuleManager.bypassShapeshiftRatelimits.Enabled && IsHostMidGame) SendBypassOptions();
+			}
 		}
 
 		protected override void OnEnable()

@@ -177,6 +177,7 @@ namespace HydraMenu.modules
 		public void Update()
 		{
 			autoReportBodies.Tick();
+			RoundStart.Tick();
 
 			// If PlayerControl::Data isn't null, then we know the player has fully loaded into the game
 			if(PlayerControl.LocalPlayer == null || PlayerControl.LocalPlayer.Data == null) return;

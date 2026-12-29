@@ -10,7 +10,7 @@ public static class PopupWindows
     private sealed class State { public bool Enabled = true; }
 
     private static readonly State _console = new(), _debug = new(), _doors = new(), _tasks = new(), _protect = new(),
-        _host = new(), _wardrobe = new(), _chatLog = new(), _scales = new(), _keybinds = new();
+        _host = new(), _wardrobe = new(), _chatLog = new(), _scales = new(), _keybinds = new(), _buttons = new();
 
     // Called every frame from MenuUI.Update
     public static void Sync()
@@ -25,10 +25,14 @@ public static class PopupWindows
         Set(MalumMenu.chatLogUI, _chatLog, allowed && CheatToggles.showChatLog, ChatLogUI.windowRect);
         Set(MalumMenu.windowScalesUI, _scales, allowed && CheatToggles.showWindowScales, WindowScalesUI.windowRect);
 
-        // These two capture key presses: a window that closes mid-capture must let go of the keyboard
+        // These capture key presses: a window that closes mid-capture must let go of the keyboard
         bool host = allowed && CheatToggles.showHostSettings;
         Set(MalumMenu.hostSettingsUI, _host, host, HostSettingsUI.windowRect);
         if (!host) HostSettingsUI.StopTyping();
+
+        bool buttons = allowed && CheatToggles.showGameButtons;
+        Set(MalumMenu.gameButtonsUI, _buttons, buttons, GameButtonsUI.windowRect);
+        if (!buttons) GameButtonsUI.StopTyping();
 
         bool keybinds = allowed && CheatToggles.showKeybindSettings;
         Set(MalumMenu.keybindsUI, _keybinds, keybinds, KeybindsUI.windowRect);

@@ -25,6 +25,7 @@ public class WindowScalesUI : MonoBehaviour
         ("WindowScales", "Pop-up Window Scales"),
         ("Keybinds", "Keybind Settings"),
         ("HostSettings", "Host Lobby Settings"),
+        ("GameButtons", "Game Button Text"),
     };
 
     private void Start()

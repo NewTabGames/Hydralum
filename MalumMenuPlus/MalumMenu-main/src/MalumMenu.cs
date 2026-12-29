@@ -28,6 +28,7 @@ public partial class MalumMenu : BasePlugin
     public static TasksUI tasksUI;
     public static ProtectUI protectUI;
     public static HostSettingsUI hostSettingsUI;
+    public static GameButtonsUI gameButtonsUI;
     public static InventoryOutfitsUI inventoryOutfitsUI;
     public static KeybindListener keybindListener;
     public static ReplayUI replayUI;
@@ -123,6 +124,8 @@ public partial class MalumMenu : BasePlugin
                                 "KeepSubwindowsOpen",
                                 false,
                                 "When enabled, closing the MalumMenu GUI will not automatically close its subwindows");
+
+        GameButtonText.Bind(Config);
 
         // HydralumScripting add-on console (Scripting tab > Settings). Harmless without the add-on.
         scriptingScale = Config.Bind("MalumMenu.Scripting", "Scale", 1.0f, "Scripting Console scale (0.5 to 2.0)");
@@ -246,6 +249,7 @@ public partial class MalumMenu : BasePlugin
         tasksUI = AddComponent<TasksUI>();
         protectUI = AddComponent<ProtectUI>();
         hostSettingsUI = AddComponent<HostSettingsUI>();
+        gameButtonsUI = AddComponent<GameButtonsUI>();
         inventoryOutfitsUI = AddComponent<InventoryOutfitsUI>();
         replayUI = AddComponent<ReplayUI>();
         chatLogUI = AddComponent<ChatLogUI>();

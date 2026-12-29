@@ -98,7 +98,7 @@ namespace HydraMenu.ui.sections
 				? (string.IsNullOrEmpty(levelInput) ? "Type a level, then Enter..." : levelInput + "_")
 				: "Type a level (click)";
 			if(GUILayout.Button(levelLabel)) typingLevel = !typingLevel;
-			if(GUILayout.Button("Set", GUILayout.ExpandWidth(false)))
+			if(GUILayout.Button("Set", GUILayout.Width(50 * MainUI.scale)))
 			{
 				ApplyTypedLevel();
 				typingLevel = false;

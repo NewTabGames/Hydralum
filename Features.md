@@ -282,7 +282,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 ### Host
 
 - **Lobby**
-  - Host Lobby Settings — a window with every lobby setting (map, game, role counts/chances and role settings); edits apply together with Apply. No Options Limits is toggled at the top of it for odd values. Save settings by name and load them back later
+  - Host Lobby Settings — a window with every lobby setting (map, game, role counts/chances and role settings); edits apply together with Apply, also in the middle of a match (except the map). No Options Limits is toggled at the top of it for odd values. Save settings by name and load them back later
   - Show Protect Menu
 - **Role Assign**
   - Pick each player's role before the game starts; anyone left on Random is assigned normally
@@ -334,6 +334,8 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 
 ### Themes
 
+- Menu Font *(both menus)* — Normal, Minecraft, Bubble, Rounded, Sci-Fi, Doodle, or your own .ttf/.otf files (Open Fonts Folder)
+- Game Button Text — a window to change the font on the game's own buttons (chat's Send too), and what each one says (only you see it)
 - Custom Color
 - Custom Gradient — type how many colors (2–10), then pick each one
 - Solid Themes
@@ -345,7 +347,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 
 - About / version
 - Show Keybind Info
-- Invisible Name Method
+- Invisible Name — one click for a blank name or your normal one back; shows from the next lobby you join
 - Credits & Community
 
 ---
@@ -398,6 +400,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 - Use Flipped Skeld Map
 - Extend Lobby Timer *(on by default — accepts the lobby-time extension automatically)*
 - Fake Shapeshift Bubble (works as non-host in modded lobbies)
+- Block Low Levels — kicks players under the level you pick, right away or only once the lobby has a number of players (low levels already in stay)
 - Force Start Game
 - Disable Game End *(if an ejection should end the game, players who don't have this on can get stuck on a black screen)*
 - Kill Everyone
@@ -426,6 +429,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
   - Copy of: you, any player, or Everyone (each dummy copies the next player)
   - Amount, Spawn Dummy, Despawn All
   - Discreet spawning (spawns off the map)
+  - Random Looks — copies of you, each with its own random color and clothes (Formation, Pattern and Surround All too), with a Wait per dummy slider (0-250 ms; too low and some match on phones)
 - **Movement**
   - Wander, Follow (+ Delay Follow), Copy, Swarm, Chase, Surround All, Do Tasks, Control (walk a dummy with your movement keys)
   - Formation — Circle, Heart, Line, Cross, Grid, Text (still or scrolling) and Custom shapes (your own JSON files in `BepInEx/config/Hydra/Shapes`), with spacing, rotation, spin and pulse
@@ -511,6 +515,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 - Bypass disconnection penalties
 - Bypass ratelimits for Shapeshift RPC
 - Force enable DTLS to encrypt network data
+- Gets you out of a round that starts but stays on a black screen (always on)
 - Protect against ReportDeadBody lobby crash exploit
 - Protect against VotingComplete overloads
 - Protect against host-only RPC kick exploit
@@ -537,7 +542,10 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 - Flag / Unflag players manually
 - "Flagged" tag shown above flagged players
 - Persistent blacklist (saved by PUID / Friend Code)
-- Open Blacklist Folder
+- **Whitelist** — whitelisted players are left alone by the anticheat, Auto-Kick Flagged, Anti-Bot and Block Low Levels
+  - Add players by friend code, or pick them from the lobby list
+  - White "Whitelisted" tag shown above their name
+- Open Blacklist Folder / Open Whitelist Folder (the same folder)
 
 ### Anti-Bot *(hidden by default — bots are no longer a problem; turn it on with Config › Enable Anti-Bot Tab)*
 
@@ -563,6 +571,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 
 ### Themes
 
+- Menu Font *(both menus)* — Normal, Minecraft, Bubble, Rounded, Sci-Fi, Doodle, or your own .ttf/.otf files (Open Fonts Folder)
 - Custom Color
 - Custom Gradient — type how many colors (2–10), then pick each one
 - Solid Themes
@@ -592,4 +601,4 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 - About / version
 - Open Discord
 - Open GitHub
-- Open player.amogus Folder
+- Invisible Name — one click for a blank name or your normal one back; shows from the next lobby you join

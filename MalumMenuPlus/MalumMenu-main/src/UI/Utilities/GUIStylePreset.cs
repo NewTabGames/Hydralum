@@ -265,6 +265,7 @@ public static class GUIStylePreset
 
         if (_menuSkin != null)
         {
+            MenuFonts.ApplyTo(_menuSkin);
             GUI.skin = _menuSkin;
         }
         else

@@ -145,6 +145,7 @@ namespace HydraMenu.modules.host
 		{
 			routineEpoch++;
 			IsSpawning = false;
+			DummyOutfits.Stop();
 		}
 
 		// Who new dummies are copies of ("Copy of" in the Dummies tab). null means us.
@@ -301,7 +302,7 @@ namespace HydraMenu.modules.host
 		private static void Respawn(List<PlayerControl> toReplace, bool notifyBusy)
 		{
 			if(toReplace.Count == 0 || !SpawningAllowed || !CanUse("Spawn Dummy")) return;
-			if(IsSpawning)
+			if(IsSpawning || DummyOutfits.Running)
 			{
 				if(notifyBusy) Hydra.notifications.Send("Spawn Dummy", "Still spawning the last batch, pick again once it's done.");
 				return;
@@ -319,6 +320,9 @@ namespace HydraMenu.modules.host
 			IEnumerator despawn = DespawnListRoutine(toReplace, epoch, false);
 			while(despawn.MoveNext()) yield return despawn.Current;
 			if(epoch != routineEpoch) yield break;
+
+			// Random Looks: automatic spawning fills the gaps by itself, each with its own look
+			if(DummyOutfits.Active && DummyMover.ManagesDummyCount) yield break;
 
 			// The despawn just cleared IsSpawning; take it back before anything else can start spawning
 			IsSpawning = true;
@@ -595,6 +599,7 @@ namespace HydraMenu.modules.host
 			reserved.Clear();
 			DummyMover.Reset();
 			DummyActions.Reset();
+			DummyOutfits.Reset();
 			ui.sections.DummiesSection.StopTyping();
 		}
 

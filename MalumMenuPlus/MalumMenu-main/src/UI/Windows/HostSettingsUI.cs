@@ -14,6 +14,7 @@ namespace MalumMenu;
 // Host Lobby Settings: every lobby setting in one window, with no limits on the values. Edits wait until
 // Apply, then go out the same way the game's own settings menu sends them (set the options, then
 // LogicOptions.SyncOptions). Out-of-range values need No Options Limits, which is toggled at the top of the window.
+// During a match only the settings update itself is sent (see SendOptions), and the map can't change.
 // Settings can be saved by name and loaded back (loading fills in the edits; Apply sends them).
 //
 // The settings are read from the game into a row list at most every 3 seconds (and right after Apply/Load),
@@ -286,7 +287,7 @@ public class HostSettingsUI : MonoBehaviour
 
         _hideNSeek = options.GameMode == GameModes.HideNSeek;
 
-        AddRow(new Row { Key = "M:MapId", Label = "Map", Kind = Kind.Map, IsInt = true, Step = 1f, Current = options.MapId });
+        AddRow(new Row { Key = MapKey, Label = "Map", Kind = Kind.Map, IsInt = true, Step = 1f, Current = options.MapId });
         AddOptionRows(options, roleOptions: false);
 
         _hasRoles = false;
@@ -662,8 +663,12 @@ public class HostSettingsUI : MonoBehaviour
         CommitNumber();
         if (!canApply) { SetStatus("<color=#FF6B6B>Only the host can change lobby settings.</color>"); return; }
 
+        // The map is already loaded: a different one in the settings mid-match would only confuse the game
+        bool midGame = IsMidGame;
+        if (midGame) _pendingNumbers.Remove(MapKey);
+
         int changes = _pendingNumbers.Count + _pendingBools.Count;
-        if (changes == 0) { SetStatus("Nothing to apply."); return; }
+        if (changes == 0) { SetStatus(midGame ? "Nothing to apply. The map can't change mid-game." : "Nothing to apply."); return; }
 
         IGameOptions options = GameOptionsManager.Instance != null ? GameOptionsManager.Instance.CurrentGameOptions : null;
         if (options == null) { SetStatus("<color=#FF6B6B>No lobby settings to change.</color>"); return; }
@@ -720,8 +725,7 @@ public class HostSettingsUI : MonoBehaviour
             }
 
             GameOptionsManager.Instance.CurrentGameOptions = options;
-            if (GameManager.Instance != null && GameManager.Instance.LogicOptions != null)
-                GameManager.Instance.LogicOptions.SyncOptions();
+            SendOptions(options, midGame);
 
             _pendingNumbers.Clear();
             _pendingBools.Clear();
@@ -733,6 +737,22 @@ public class HostSettingsUI : MonoBehaviour
             SetStatus("<color=#FF6B6B>Applying failed. The details are in the BepInEx log.</color>");
             MalumMenu.Log?.LogWarning($"Host Lobby Settings: apply failed: {e}");
         }
+    }
+
+    private const string MapKey = "M:MapId";
+
+    private static bool IsMidGame => !Utils.isFreePlay && AmongUsClient.Instance != null
+        && AmongUsClient.Instance.GameState == InnerNetClient.GameStates.Started;
+
+    // SyncOptions marks the settings to be sent to everyone and also sends the server a SyncSettings message. The game only
+    // ever sends that one from the lobby, so during a match it's left out: the players only need the update.
+    private static void SendOptions(IGameOptions options, bool midGame)
+    {
+        var logic = GameManager.Instance != null ? GameManager.Instance.LogicOptions : null;
+        if (logic == null) return;
+
+        if (midGame) logic.SetGameOptions(options);
+        else logic.SyncOptions();
     }
 
     // ---- Helpers --------------------------------------------------------------------------------------------

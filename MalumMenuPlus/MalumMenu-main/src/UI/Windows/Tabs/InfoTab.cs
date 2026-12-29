@@ -41,25 +41,8 @@ public class InfoTab : ITab
         }
 
         GUILayout.Space(12);
-        GUILayout.Label("Invisible Name Method", GUIStylePreset.TabSubtitle);
-        GUILayout.Label("Give yourself a blank in-game name by editing your local player file.", GUIStylePreset.Hint);
-        GUILayout.Space(4);
-
-        GUILayout.Label("1. Fully close Among Us, then open your Among Us data folder:");
-        if (GUILayout.Button("Open player.amogus Folder", GUIStylePreset.NormalButton, GUILayout.Width(240)))
-        {
-            OpenAmongUsDataFolder();
-        }
-
-        GUILayout.Space(4);
-        GUILayout.Label("2. Open <b>player.amogus</b> with Notepad.");
-        GUILayout.Label("3. Change your name to one of these, then Save:");
-
-        DrawInvisibleNameRow("\\u00AD");
-        DrawInvisibleNameRow("\\u2060");
-
-        GUILayout.Space(2);
-        GUILayout.Label("4. Save the file, then launch Among Us.", GUIStylePreset.Hint);
+        GUILayout.Label("Invisible Name", GUIStylePreset.TabSubtitle);
+        DrawInvisibleName();
 
         GUILayout.Space(12);
         GUILayout.Label("Credits & Community", GUIStylePreset.TabSubtitle);
@@ -82,30 +65,30 @@ public class InfoTab : ITab
         GUILayout.EndHorizontal();
     }
 
-    // "escape" is the literal escape text (e.g. \u00AD) shown in the label and copied to the clipboard.
-    // Pasted into player.amogus, Among Us parses it into the invisible character.
-    private static void DrawInvisibleNameRow(string escape)
+    private static string _nameMessage, _shownNameMessage;
+
+    // A little wider than its text: a button that only just fits cuts the edge off the first letter in some menu fonts
+    private static bool NameButton(string text, bool chosen)
     {
-        GUILayout.BeginHorizontal();
-        GUILayout.Label($"<color=#00FFAA><b>{escape}</b></color>", GUILayout.Width(220));
-        if (GUILayout.Button("Copy", GUIStylePreset.NormalButton, GUILayout.Width(90)))
-        {
-            GUIUtility.systemCopyBuffer = escape;
-        }
-        GUILayout.FlexibleSpace();
-        GUILayout.EndHorizontal();
+        float width = GUIStylePreset.NormalButton.CalcSize(new GUIContent(text)).x + 10f;
+        return GUILayout.Button(chosen ? $"<color=yellow>{text}</color>" : text, GUIStylePreset.NormalButton, GUILayout.Width(width));
     }
 
-    private static void OpenAmongUsDataFolder()
+    private static void DrawInvisibleName()
     {
-        try
-        {
-            // persistentDataPath resolves to C:\Users\<user>\AppData\LocalLow\Innersloth\Among Us for the
-            // actual logged-in user, so this works for everyone without hardcoding a username.
-            string path = Application.persistentDataPath.Replace('/', '\\');
-            System.Diagnostics.Process.Start("explorer.exe", $"\"{path}\"");
-        }
-        catch { }
+        // Only changes on Layout, so the message can't appear part-way through an event
+        if (Event.current.type == EventType.Layout) _shownNameMessage = _nameMessage;
+
+        string saved = InvisibleName.Saved;
+        GUILayout.BeginHorizontal();
+        if (NameButton("Invisible Name Method 1", saved == InvisibleName.One))
+            _nameMessage = InvisibleName.Use(InvisibleName.One);
+        if (NameButton("Invisible Name Method 2", saved == InvisibleName.Two))
+            _nameMessage = InvisibleName.Use(InvisibleName.Two);
+        GUILayout.EndHorizontal();
+        if (NameButton("Bring Back Name", false))
+            _nameMessage = InvisibleName.PutBack();
+        if (_shownNameMessage != null) GUILayout.Label(_shownNameMessage, GUIStylePreset.Hint);
     }
 
     private static void DrawCredit(string title, string author, string githubUrl, string discordUrl = null)

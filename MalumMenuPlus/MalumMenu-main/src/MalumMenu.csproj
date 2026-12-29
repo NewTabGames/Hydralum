@@ -15,6 +15,7 @@
     <ItemGroup>
         <EmbeddedResource Include="grid\*.json" />
         <EmbeddedResource Include="resources\*.png" />
+        <EmbeddedResource Include="fonts\*.ttf" LogicalName="HydralumFont.%(Filename)%(Extension)" />
     </ItemGroup>
 
     <ItemGroup>

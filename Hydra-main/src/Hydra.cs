@@ -4,6 +4,7 @@ using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
 using HydraMenu.anticheat;
 using HydraMenu.modules;
+using HydraMenu.modules.protections;
 using HydraMenu.routines;
 using HydraMenu.ui;
 using UnityEngine;
@@ -42,6 +43,7 @@ internal class Hydra : BasePlugin
 			notifications.Send("Fatal Error", "Harmony patches failed to load, you are likely using an unsupported version. Check https://github.com/MrDiamond64/Hydra for more information.", 9999);
 			throw;
 		}
+		RoundStart.Install(harmony);
 
 		config.Initialize();
 		Blacklist.Initialize();

@@ -133,7 +133,7 @@ namespace HydraMenu.ui.sections
 					string lvl = r.level > 0 ? $"Lvl {r.level}" : "Lvl ?";
 					string plat = string.IsNullOrEmpty(r.platform) ? "Unknown platform" : r.platform;
 					GUILayout.Label($"{lvl}  ·  {plat}  ·  {ColorName(r.colorId)}  ·  seen {Ago(r.seenTicks)}", note);
-					GUILayout.Label($"FC {(string.IsNullOrEmpty(r.friendCode) ? "—" : r.friendCode)}   ·   PUID {(string.IsNullOrEmpty(r.puid) ? "—" : r.puid)}", note);
+					GUILayout.Label($"FC {(string.IsNullOrEmpty(r.friendCode) ? "none" : r.friendCode)}   ·   PUID {(string.IsNullOrEmpty(r.puid) ? "none" : r.puid)}", note);
 					GUILayout.Space(5);
 				}
 				GUILayout.EndScrollView();
@@ -161,7 +161,7 @@ namespace HydraMenu.ui.sections
 					GUILayout.FlexibleSpace();
 					if(GUILayout.Button("Remove", GUILayout.Width(70))) antiBot.RemoveCustomBot(b.puid, b.friendCode);
 					GUILayout.EndHorizontal();
-					GUILayout.Label($"FC {(string.IsNullOrEmpty(b.friendCode) ? "—" : b.friendCode)}   ·   PUID {(string.IsNullOrEmpty(b.puid) ? "—" : b.puid)}", note);
+					GUILayout.Label($"FC {(string.IsNullOrEmpty(b.friendCode) ? "none" : b.friendCode)}   ·   PUID {(string.IsNullOrEmpty(b.puid) ? "none" : b.puid)}", note);
 					GUILayout.Space(4);
 				}
 				GUILayout.EndScrollView();

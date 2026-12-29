@@ -52,6 +52,7 @@ public static class MalumESP
             if (CheatToggles.showDoorsMenu && UIHelpers.ScaledWindowRect(DoorsUI.windowRect, CheatToggles.GetWindowScale("Doors")).Contains(guiMousePos)) return true;
             if (CheatToggles.showProtectMenu && UIHelpers.ScaledWindowRect(ProtectUI.windowRect, CheatToggles.GetWindowScale("Protect")).Contains(guiMousePos)) return true;
             if (CheatToggles.showHostSettings && UIHelpers.ScaledWindowRect(HostSettingsUI.windowRect, CheatToggles.GetWindowScale("HostSettings")).Contains(guiMousePos)) return true;
+            if (CheatToggles.showGameButtons && UIHelpers.ScaledWindowRect(GameButtonsUI.windowRect, CheatToggles.GetWindowScale("GameButtons")).Contains(guiMousePos)) return true;
             if (CheatToggles.showTasksMenu && UIHelpers.ScaledWindowRect(TasksUI.windowRect, CheatToggles.GetWindowScale("Tasks")).Contains(guiMousePos)) return true;
             if (CheatToggles.showChatLog && UIHelpers.ScaledWindowRect(ChatLogUI.windowRect, CheatToggles.GetWindowScale("ChatLog")).Contains(guiMousePos)) return true;
             if (CheatToggles.showWindowScales && UIHelpers.ScaledWindowRect(WindowScalesUI.windowRect, CheatToggles.GetWindowScale("WindowScales")).Contains(guiMousePos)) return true;

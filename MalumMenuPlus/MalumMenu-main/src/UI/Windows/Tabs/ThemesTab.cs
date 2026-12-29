@@ -103,6 +103,9 @@ public class ThemesTab : ITab
 
     public void Draw()
     {
+        DrawFonts();
+
+        GUILayout.Space(10);
         GUILayout.Label("RGB Mode", GUIStylePreset.TabSubtitle);
         DrawRgbButton();
 
@@ -117,6 +120,35 @@ public class ThemesTab : ITab
         GUILayout.Space(10);
         GUILayout.Label($"Gradients ({Gradients.Length})", GUIStylePreset.TabSubtitle);
         DrawGrid(Gradients.Length, GradientButton);
+    }
+
+    private static string[] _fonts = { "" };
+    private static string _fontProblem, _shownFontProblem;
+
+    // The font of both menus, and the window for the one on the game's buttons
+    private static void DrawFonts()
+    {
+        // Only changes on Layout, so a click never adds or removes buttons part-way through an event
+        if (Event.current.type == EventType.Layout)
+        {
+            MenuFonts.RefreshFiles();
+            _fonts = MenuFonts.All();
+            _shownFontProblem = _fontProblem;
+        }
+
+        GUILayout.Label("Menu Font", GUIStylePreset.TabSubtitle);
+        DrawGrid(_fonts.Length, FontButton);
+        if (_shownFontProblem != null) GUILayout.Label($"<color=#FF6B6B>{_shownFontProblem}</color>");
+        if (GUILayout.Button("Open Fonts Folder", GUIStylePreset.NormalButton, GUILayout.Width(ContentWidth()), GUILayout.Height(24)))
+            MenuFonts.OpenFolder();
+        CheatToggles.showGameButtons = GUILayout.Toggle(CheatToggles.showGameButtons, " Game Button Text");
+    }
+
+    private static void FontButton(int i)
+    {
+        string font = _fonts[i], name = MenuFonts.Name(font);
+        if (GUILayout.Button(MenuFonts.Chosen == font ? $"<color=yellow>{name}</color>" : name, GUIStylePreset.NormalButton, GUILayout.Width(CellWidth()), GUILayout.Height(RowHeight)))
+            _fontProblem = MenuFonts.Choose(font);
     }
 
     // Custom hex + custom gradient entry. The applied color flows through the same menuHtmlColor config
@@ -277,7 +309,7 @@ public class ThemesTab : ITab
         RefreshSaved();
         if (_savedCache.Count == 0)
         {
-            GUILayout.Label("<size=11><color=#888888>None yet — apply a color, name it, then Save.</color></size>");
+            GUILayout.Label("<size=11><color=#888888>None yet. Apply a color, name it, then Save.</color></size>");
             return;
         }
 

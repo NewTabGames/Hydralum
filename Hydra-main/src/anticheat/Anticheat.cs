@@ -141,6 +141,8 @@ namespace HydraMenu.anticheat
 				return false;
 			}
 
+			if(Whitelist.IsWhitelisted(player)) return true;
+
 			// Only we, the host, should be sending host-only RPCs
 			if(player != null && AmongUsClient.Instance.AmHost && rpcCheck.IsHostOnly())
 			{
@@ -187,6 +189,7 @@ namespace HydraMenu.anticheat
 			// On servers without net object impersonation checks, it may be possible to send an invalid RPC on the behalf of the host
 			// which would result in Hydra Anticheat flagging ourselves and banning us from our own lobby
 			if(player == PlayerControl.LocalPlayer) return;
+			if(Whitelist.IsWhitelisted(player)) return;
 
 			// Remember this player on the persistent blacklist (if auto-detect is on) so they stay flagged
 			// across games. This only records them locally; punishment below is unchanged.

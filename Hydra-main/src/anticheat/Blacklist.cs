@@ -65,6 +65,7 @@ namespace HydraMenu.anticheat
 					Directory.CreateDirectory(FOLDER_PATH);
 				}
 				Load();
+				Whitelist.Load();
 			}
 			catch { }
 		}
@@ -139,7 +140,7 @@ namespace HydraMenu.anticheat
 
 		public static bool IsBlacklisted(PlayerControl p)
 		{
-			if (p == null) return false;
+			if (p == null || Whitelist.IsWhitelisted(p)) return false;
 			var (puid, fc, _) = GetIdentity(p);
 			return IsBlacklistedIdentity(puid, fc);
 		}
@@ -164,6 +165,7 @@ namespace HydraMenu.anticheat
 		{
 			if (!AutoDetect || p == null || p.Data == null) return;
 			if (p == PlayerControl.LocalPlayer || p.AmOwner) return;
+			if (Whitelist.IsWhitelisted(p)) return;
 
 			// AddInternal returns true only the first time a player is added, so this fires once per newly
 			// flagged player rather than every frame their RPCs keep coming in.
@@ -306,6 +308,7 @@ namespace HydraMenu.anticheat
 				if (p == null || p.Data == null || p.Data.Disconnected) return;
 				if (AmongUsClient.Instance == null) return;
 				if (p == PlayerControl.LocalPlayer || p.AmOwner) return;        // never target yourself
+				if (Whitelist.IsWhitelisted(p)) return;   // the flagged state is cached for a few seconds, so check again
 
 				bool host = AmongUsClient.Instance.AmHost;
 				if (!host)
