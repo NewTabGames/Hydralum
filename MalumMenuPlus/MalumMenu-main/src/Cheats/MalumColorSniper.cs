@@ -6,6 +6,7 @@ namespace MalumMenu;
 public static class MalumColorSniper
 {
     private static float _checkTimer = 0f;
+    private static bool _claiming;
 
     public static void SetTargetColor(byte targetColor)
     {
@@ -40,7 +41,7 @@ public static class MalumColorSniper
 
     public static void TrySnipeColor()
     {
-        if (!CheatToggles.colorSniper) return;
+        if (_claiming || !CheatToggles.colorSniper) return;
         // "Lobby Only" mode: don't grab the color mid-game (which shows two of the same color); wait until
         // the round ends and we're back in the lobby, then take it.
         if (CheatToggles.colorSniperLobbyOnly && !Utils.isLobby) return;
@@ -55,30 +56,37 @@ public static class MalumColorSniper
         // If we already have the target color, nothing to do
         if (localData.DefaultOutfit.ColorId == target) return;
 
-        // Check if target color is currently held by someone else in the lobby
-        bool isTaken = false;
-        var players = PlayerControl.AllPlayerControls;
-        if (players != null)
-        {
-            for (int i = 0; i < players.Count; i++)
-            {
-                var p = players[i];
-                if (p != null && !p.AmOwner && p.Data != null && p.Data.DefaultOutfit != null)
-                {
-                    if (p.Data.DefaultOutfit.ColorId == target)
-                    {
-                        isTaken = true;
-                        break;
-                    }
-                }
-            }
-        }
+        if (IsTaken(target)) return;
 
-        // If the color is free, immediately claim it
-        if (!isTaken)
+        // The color is free, immediately claim it. As host the game answers inside this same call, which can set off the
+        // RpcSetColor patch below again, so it must not ask a second time from there.
+        _claiming = true;
+        try
         {
             PlayerControl.LocalPlayer.CmdCheckColor(target);
         }
+        finally
+        {
+            _claiming = false;
+        }
+    }
+
+    // Decided like PlayerControl.CheckColor does it: by the player data, which also has players without a character
+    // (someone who dropped while joining). Otherwise a color that looks free here gets us a different one.
+    private static bool IsTaken(byte color)
+    {
+        if (GameData.Instance == null) return true;     // leaving the lobby
+        var players = GameData.Instance.AllPlayers;
+        if (players == null) return true;
+
+        byte me = PlayerControl.LocalPlayer.PlayerId;
+        for (int i = 0; i < players.Count; i++)
+        {
+            var p = players[i];
+            if (p == null || p.Disconnected || p.PlayerId == me || p.DefaultOutfit == null) continue;
+            if (p.DefaultOutfit.ColorId == color) return true;
+        }
+        return false;
     }
 }
 
