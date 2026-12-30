@@ -53,6 +53,7 @@ public static class MalumESP
             if (CheatToggles.showProtectMenu && UIHelpers.ScaledWindowRect(ProtectUI.windowRect, CheatToggles.GetWindowScale("Protect")).Contains(guiMousePos)) return true;
             if (CheatToggles.showHostSettings && UIHelpers.ScaledWindowRect(HostSettingsUI.windowRect, CheatToggles.GetWindowScale("HostSettings")).Contains(guiMousePos)) return true;
             if (CheatToggles.showGameButtons && UIHelpers.ScaledWindowRect(GameButtonsUI.windowRect, CheatToggles.GetWindowScale("GameButtons")).Contains(guiMousePos)) return true;
+            if (CheatToggles.showMainMenuLook && UIHelpers.ScaledWindowRect(MainMenuUI.windowRect, CheatToggles.GetWindowScale("MainMenu")).Contains(guiMousePos)) return true;
             if (CheatToggles.showTasksMenu && UIHelpers.ScaledWindowRect(TasksUI.windowRect, CheatToggles.GetWindowScale("Tasks")).Contains(guiMousePos)) return true;
             if (CheatToggles.showChatLog && UIHelpers.ScaledWindowRect(ChatLogUI.windowRect, CheatToggles.GetWindowScale("ChatLog")).Contains(guiMousePos)) return true;
             if (CheatToggles.showWindowScales && UIHelpers.ScaledWindowRect(WindowScalesUI.windowRect, CheatToggles.GetWindowScale("WindowScales")).Contains(guiMousePos)) return true;
@@ -368,6 +369,8 @@ public static class MalumESP
         catch { }
     }
 
+    private const float GameMessageOffset = 0.233f;   // how far below the name the game puts a message
+
     public static void ChatNametags(ChatBubble chatBubble)
     {
         try
@@ -383,10 +386,14 @@ public static class MalumESP
             chatBubble.NameText.enableWordWrapping = true;
 
             // Update the player's nametag appropriately
+            string plainName = chatBubble.NameText.text;
             if (chatBubble.playerInfo != null)
             {
                 chatBubble.NameText.text = Utils.GetNameTag(chatBubble.playerInfo, chatBubble.NameText.text, true) + Utils.GetChatExtras(chatBubble.playerInfo);
             }
+
+            if (_bubbleTexts.Count > 300) _bubbleTexts.Clear();   // bubbles of earlier lobbies
+            _bubbleTexts[chatBubble.gameObject.GetInstanceID()] = new BubbleText { Name = chatBubble.NameText.text, PlainName = plainName };
 
             // Dark mode: recolor the bubble and flip the text so it stays readable. Applied both
             // ways (bubbles are pooled/reused, so we can't leave a stale dark bubble behind).
@@ -401,29 +408,78 @@ public static class MalumESP
             // it, so with both of those off, every name is white (impostors included).
             chatBubble.NameText.color = Color.white;
 
-            // Adjust the chatBubble's size to fit the (possibly wrapped) nametag and message.
-            if (chatBubble.Background != null && chatBubble.TextArea != null)
-            {
-                chatBubble.NameText.ForceMeshUpdate(true, true);
-                float nameH = chatBubble.NameText.GetNotDumbRenderedHeight();
-                float textH = chatBubble.TextArea.GetNotDumbRenderedHeight();
-
-                chatBubble.Background.size = new Vector2(5.52f, 0.2f + nameH + textH);
-                if (chatBubble.MaskArea != null)
-                {
-                    chatBubble.MaskArea.size = chatBubble.Background.size - new Vector2(0f, 0.03f);
-                }
-
-                // Push the message below the (possibly multi-line) name so they don't overlap.
-                // Computed from the name's position each time (absolute, so it can't drift on
-                // pooled/reused bubbles). The name is top-anchored, so it grows downward.
-                Vector3 namePos = chatBubble.NameText.transform.localPosition;
-                Vector3 textPos = chatBubble.TextArea.transform.localPosition;
-                textPos.y = namePos.y - nameH - 0.06f;
-                chatBubble.TextArea.transform.localPosition = textPos;
-            }
+            LayoutBubble(chatBubble);
         }
         catch { }
+    }
+
+    // Sizes a bubble to fit its (possibly wrapped) nametag and message, and places the message under the name
+    private static void LayoutBubble(ChatBubble chatBubble)
+    {
+        if (chatBubble.Background != null && chatBubble.TextArea != null)
+        {
+            chatBubble.NameText.ForceMeshUpdate(true, true);
+            float nameH = chatBubble.NameText.GetNotDumbRenderedHeight();
+            float textH = chatBubble.TextArea.GetNotDumbRenderedHeight();
+
+            chatBubble.Background.size = new Vector2(5.52f, 0.2f + nameH + textH);
+            if (chatBubble.MaskArea != null)
+            {
+                chatBubble.MaskArea.size = chatBubble.Background.size - new Vector2(0f, 0.03f);
+            }
+
+            // A one-line name keeps the game's own spacing. Only a name that wrapped pushes the message
+            // down, so they don't overlap.
+            // Computed from the name's position each time (absolute, so it can't drift on
+            // pooled/reused bubbles). The name is top-anchored, so it grows downward.
+            Vector3 namePos = chatBubble.NameText.transform.localPosition;
+            Vector3 textPos = chatBubble.TextArea.transform.localPosition;
+            bool wrapped = chatBubble.NameText.textInfo != null && chatBubble.NameText.textInfo.lineCount > 1;
+            textPos.y = namePos.y - (wrapped ? nameH + 0.02f : GameMessageOffset);
+            chatBubble.TextArea.transform.localPosition = textPos;
+        }
+    }
+
+    // What a bubble says with and without the menu's tags and timestamp, by the bubble's instance id, so Streamer
+    // Mode can clean the messages that were already in the chat, and put them back when it's turned off
+    private sealed class BubbleText { public string Name, PlainName, Message, PlainMessage; }
+    private static readonly Dictionary<int, BubbleText> _bubbleTexts = new();
+
+    public static void ShowOldChatTags(bool show)
+    {
+        try
+        {
+            if (!HudManager.InstanceExists) return;
+            ChatController chat = HudManager.Instance.Chat;
+            if (chat == null || chat.scroller == null || chat.scroller.Inner == null) return;
+
+            bool any = false;
+            for (int i = 0; i < chat.scroller.Inner.childCount; i++)
+            {
+                ChatBubble bubble = chat.scroller.Inner.GetChild(i).GetComponent<ChatBubble>();
+                if (bubble == null || bubble.NameText == null || bubble.TextArea == null) continue;
+                if (!_bubbleTexts.TryGetValue(bubble.gameObject.GetInstanceID(), out BubbleText known)) continue;
+
+                // Only if it still says what it did: the game reuses bubbles for its own notes
+                if (bubble.NameText.text != (show ? known.PlainName : known.Name)) continue;
+
+                if (!show)
+                {
+                    known.Message = bubble.TextArea.text;
+                    known.PlainMessage = ChatController_AddChat.WithoutTimestamp(known.Message);
+                }
+                bubble.NameText.text = show ? known.Name : known.PlainName;
+                string message = show ? known.Message : known.PlainMessage;
+                if (message != null) bubble.TextArea.text = message;
+
+                bubble.TextArea.ForceMeshUpdate(true, true);
+                LayoutBubble(bubble);
+                bubble.AlignChildren();
+                any = true;
+            }
+            if (any) chat.AlignAllBubbles();
+        }
+        catch (System.Exception e) { MalumMenu.Log.LogWarning("Old chat tags: " + e.Message); }
     }
 
     // Fades a chat bubble when its sender was a ghost (dead) AT THE MOMENT THEY SENT IT, so ghost/dead chat
@@ -431,6 +487,7 @@ public static class MalumESP
     // stacks with Dark Mode's recolouring. Runs every frame from ChatController.Update, so it's correct even
     // on pooled/reused bubbles.
     private const float GhostChatAlpha = 0.45f;
+    private static float _maskAlpha = 0.13f;   // the game's own, read from a bubble before it's changed
 
     // Send-time dead-state per bubble, keyed by the bubble GameObject's stable Unity instance id. We must key
     // off send time rather than the sender's CURRENT IsDead: otherwise a message typed while alive would
@@ -481,6 +538,14 @@ public static class MalumESP
                 var c = dark ? new Color(0.13f, 0.13f, 0.16f, 1f) : Color.white;
                 c.a = sentAsGhost ? GhostChatAlpha : 1f;
                 if (chatBubble.Background.color != c) chatBubble.Background.color = c;
+            }
+            // The game draws a faint white box behind every bubble, which shows as light corners on dark ones
+            if (chatBubble.MaskArea != null)
+            {
+                var m = chatBubble.MaskArea.color;
+                if (m.a > 0f) _maskAlpha = m.a;
+                float a = dark ? 0f : _maskAlpha;
+                if (m.a != a) { m.a = a; chatBubble.MaskArea.color = m; }
             }
             if (chatBubble.TextArea != null)
             {

@@ -100,7 +100,7 @@ namespace HydraMenu.ui.sections
 			GUILayout.BeginHorizontal();
 			GUILayout.Label($"<b>Recorded Players ({_frameRecorded.Count})</b>");
 			GUILayout.FlexibleSpace();
-			if(GUILayout.Button("Clear", GUILayout.Width(70))) antiBot.ClearRecorded();
+			if(GUILayout.Button("Clear", GUILayout.ExpandWidth(false))) antiBot.ClearRecorded();
 			GUILayout.EndHorizontal();
 
 			if(_frameRecorded.Count == 0)
@@ -121,11 +121,11 @@ namespace HydraMenu.ui.sections
 					GUILayout.FlexibleSpace();
 					if(isBot)
 					{
-						if(GUILayout.Button("Un-bot", GUILayout.Width(70))) antiBot.RemoveCustomBot(r.puid, r.friendCode);
+						if(GUILayout.Button("Un-bot", GUILayout.ExpandWidth(false))) antiBot.RemoveCustomBot(r.puid, r.friendCode);
 					}
 					else
 					{
-						if(GUILayout.Button("Add Bot", GUILayout.Width(70))) antiBot.AddCustomBot(r);
+						if(GUILayout.Button("Add Bot", GUILayout.ExpandWidth(false))) antiBot.AddCustomBot(r);
 					}
 					GUILayout.EndHorizontal();
 
@@ -143,7 +143,7 @@ namespace HydraMenu.ui.sections
 			GUILayout.BeginHorizontal();
 			GUILayout.Label($"<b>Custom Bots ({_frameCustom.Count})</b>");
 			GUILayout.FlexibleSpace();
-			if(_frameCustom.Count > 0 && GUILayout.Button("Clear All", GUILayout.Width(70))) antiBot.ClearCustomBots();
+			if(_frameCustom.Count > 0 && GUILayout.Button("Clear All", GUILayout.Width(70 * MainUI.fontRoom * MainUI.scale))) antiBot.ClearCustomBots();
 			GUILayout.EndHorizontal();
 
 			if(_frameCustom.Count == 0)
@@ -159,7 +159,7 @@ namespace HydraMenu.ui.sections
 					GUILayout.BeginHorizontal();
 					GUILayout.Label("<color=#FF3B3B>●</color> <b>" + (string.IsNullOrEmpty(b.name) ? "(unnamed)" : StripTags(b.name)) + "</b>");
 					GUILayout.FlexibleSpace();
-					if(GUILayout.Button("Remove", GUILayout.Width(70))) antiBot.RemoveCustomBot(b.puid, b.friendCode);
+					if(GUILayout.Button("Remove", GUILayout.ExpandWidth(false))) antiBot.RemoveCustomBot(b.puid, b.friendCode);
 					GUILayout.EndHorizontal();
 					GUILayout.Label($"FC {(string.IsNullOrEmpty(b.friendCode) ? "none" : b.friendCode)}   ·   PUID {(string.IsNullOrEmpty(b.puid) ? "none" : b.puid)}", note);
 					GUILayout.Space(4);

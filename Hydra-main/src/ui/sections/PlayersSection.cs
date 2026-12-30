@@ -23,7 +23,7 @@ namespace HydraMenu.ui.sections
 
 		public static Vector2 PlayerPaneSize
 		{
-			get { return new Vector2(100 * MainUI.scale, MainUI.WindowSize.y - MainUI.HeaderSize.y); }
+			get { return new Vector2(100 * MainUI.fontRoom * MainUI.scale, MainUI.WindowSize.y - MainUI.HeaderSize.y); }
 		}
 
 		public static Vector2 PlayerPanePosition
@@ -398,25 +398,7 @@ namespace HydraMenu.ui.sections
 
 			if(GUILayout.Button("Eject"))
 			{
-				if(Utilities.IsAnticheatPresent() && !AmongUsClient.Instance.AmHost)
-				{
-					Hydra.notifications.Send("Eject Player", "You must be the host of the lobby in order to use this feature.");
-				}
-				else
-				{
-					BatchedMessage batch = new BatchedMessage();
-
-					if(MeetingHud.Instance == null)
-					{
-						MeetingHud.Instance = UnityEngine.Object.Instantiate<MeetingHud>(HudManager.Instance.MeetingPrefab);
-					}
-
-					MeetingHud.VoterState[] votes = Array.Empty<MeetingHud.VoterState>();
-
-					batch.QueueVotingComplete(votes, target.Data, false, false, 0);
-					batch.QueueCloseMeeting();
-					batch.FinishBatch();
-				}
+				Ejector.Eject(new[] { target });
 			}
 			GUILayout.EndHorizontal();
 
@@ -636,7 +618,7 @@ namespace HydraMenu.ui.sections
 
 			GUILayout.BeginHorizontal();
 			GUILayout.Label($"<b>{targets.Count} Players Selected</b>");
-			if(GUILayout.Button("Deselect All", GUILayout.Width(90)))
+			if(GUILayout.Button("Deselect All", GUILayout.Width(90 * MainUI.fontRoom * MainUI.scale)))
 			{
 				selectedPlayerIds.Clear();
 				GUILayout.EndHorizontal();
@@ -748,18 +730,7 @@ namespace HydraMenu.ui.sections
 
 			if(GUILayout.Button("Eject Selected"))
 			{
-				BatchedMessage batch = new BatchedMessage();
-				if(MeetingHud.Instance == null)
-				{
-					MeetingHud.Instance = UnityEngine.Object.Instantiate<MeetingHud>(HudManager.Instance.MeetingPrefab);
-				}
-
-				foreach(var target in validTargets)
-				{
-					batch.QueueVotingComplete(Array.Empty<MeetingHud.VoterState>(), target.Data, false, false, 0);
-				}
-				batch.QueueCloseMeeting();
-				batch.FinishBatch();
+				Ejector.Eject(validTargets);
 			}
 
 			GUILayout.BeginHorizontal();

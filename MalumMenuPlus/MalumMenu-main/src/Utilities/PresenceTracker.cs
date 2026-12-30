@@ -27,7 +27,7 @@ namespace MalumMenu
         // (separate assemblies, so neither can share the constant). Bump BOTH on every Hydralum release. If they
         // drift, the lower one fails the required-version check and sets the shared "HydralumOutdated" AppDomain
         // flag, which makes the OTHER (correct) plugin pop a bogus "UPDATE REQUIRED" dialog showing equal versions.
-        public const string CurrentHydralumVersion = "2.2.8";
+        public const string CurrentHydralumVersion = "2.2.9";
         // Hydra's version, reported in the status payload. Malum can't reference Hydra's assembly, so keep
         // this in sync with Hydra's csproj <Version> on each Hydra bump.
         public const string HydraVersion = "2.3.0";
@@ -412,6 +412,11 @@ namespace MalumMenu
                     try { AppDomain.CurrentDomain.SetData("HydralumAnnouncementJson", annEl.GetRawText()); } catch { }
                 }
 
+                if (root.TryGetProperty("ai_reset", out var aiEl) && aiEl.TryGetInt64(out long aiReset))
+                {
+                    try { AppDomain.CurrentDomain.SetData("HydralumAiReset", aiReset); } catch { }   // only one menu checks in, and Hydra shows it
+                }
+
                 if (root.TryGetProperty("required_version", out var rvEl))
                 {
                     string reqVer = rvEl.ValueKind == JsonValueKind.String ? rvEl.GetString() : rvEl.ToString();
@@ -450,7 +455,7 @@ namespace MalumMenu
         private static GUIStyle _lockoutVerStyle;
         private static GUIStyle _lockoutBodyStyle;
         private static GUIStyle _lockoutBtnStyle;
-        private static GUIStyle _lockoutExitBtnStyle;
+        private static float _lockoutScale = 1f;
 
         public static void RenderLockoutModalGUI()
         {
@@ -460,7 +465,7 @@ namespace MalumMenu
                 bool isOutdated = (outdatedVal is bool b && b) || IsOutdated;
                 if (!isOutdated) return;
 
-                GUI.depth = -99999;
+                // No GUI.depth here: a low one puts the dimmer on top of the window too, and all you see is a black screen
                 Color prevColor = GUI.color;
                 Color prevBg = GUI.backgroundColor;
 
@@ -477,8 +482,10 @@ namespace MalumMenu
                 }
 
                 // 2. Center Modal Rect
-                float boxWidth = Mathf.Max(320f, Mathf.Min(560f, Screen.width - 40f));
-                float boxHeight = Mathf.Max(260f, Mathf.Min(340f, Screen.height - 40f));
+                // Grows with the screen, and always fits on it
+                _lockoutScale = Mathf.Min(Mathf.Max(1f, Screen.height / 1080f * 1.4f), Mathf.Min((Screen.width - 40f) / 560f, (Screen.height - 40f) / 340f));
+                float boxWidth = 560f * _lockoutScale;
+                float boxHeight = 340f * _lockoutScale;
                 _lockoutWindowRect = new Rect((Screen.width - boxWidth) / 2f, (Screen.height - boxHeight) / 2f, boxWidth, boxHeight);
 
                 // 3. Block mouse clicks outside modal
@@ -507,91 +514,91 @@ namespace MalumMenu
                 string displayReqVer = reqVer.TrimStart('v', 'V');
                 string displayCurVer = CurrentHydralumVersion.TrimStart('v', 'V');
 
-                GUILayout.Space(10);
+                float scale = _lockoutScale;
+                GUILayout.Space(10f * scale);
 
                 if (_lockoutTitleStyle == null)
                 {
                     _lockoutTitleStyle = new GUIStyle(GUI.skin.label)
                     {
-                        fontSize = 18,
                         fontStyle = FontStyle.Bold,
                         alignment = TextAnchor.MiddleCenter,
                         normal = { textColor = new Color(1f, 0.3f, 0.35f) }
                     };
                 }
+                _lockoutTitleStyle.fontSize = Mathf.RoundToInt(18f * scale);
                 GUILayout.Label("HYDRALUM UPDATE REQUIRED", _lockoutTitleStyle);
 
-                GUILayout.Space(6);
+                GUILayout.Space(6f * scale);
 
                 if (_lockoutVerStyle == null)
                 {
                     _lockoutVerStyle = new GUIStyle(GUI.skin.label)
                     {
-                        fontSize = 13,
                         fontStyle = FontStyle.Bold,
                         alignment = TextAnchor.MiddleCenter,
                         richText = true,
                         normal = { textColor = Color.white }
                     };
                 }
+                _lockoutVerStyle.fontSize = Mathf.RoundToInt(13f * scale);
                 GUILayout.Label($"Your Version: <color=#FF5555>v{displayCurVer}</color>   ➔   Required Version: <color=#00FFAA>v{displayReqVer}</color>", _lockoutVerStyle);
 
-                GUILayout.Space(12);
+                GUILayout.Space(12f * scale);
 
                 if (_lockoutBodyStyle == null)
                 {
                     _lockoutBodyStyle = new GUIStyle(GUI.skin.label)
                     {
-                        fontSize = 12,
                         alignment = TextAnchor.UpperLeft,
                         wordWrap = true,
                         richText = true,
                         normal = { textColor = new Color(0.88f, 0.88f, 0.90f) }
                     };
                 }
+                _lockoutBodyStyle.fontSize = Mathf.RoundToInt(12f * scale);
                 GUILayout.Label("You are running an <b>outdated version</b> of Hydralum. It is good to keep this menu up to date so your account stays undetected and you don't get bugged out.\n\nClick the button below to download the latest release build from GitHub.", _lockoutBodyStyle);
 
-                GUILayout.FlexibleSpace();
+                // The two buttons sit at the bottom, the only options: this screen cannot be dismissed
+                float margin = 16f * scale;
+                float width = _lockoutWindowRect.width - margin * 2f;
+                Rect exitRect = new Rect(margin, _lockoutWindowRect.height - margin - 34f * scale, width, 34f * scale);
+                Rect updateRect = new Rect(margin, exitRect.y - 52f * scale, width, 42f * scale);
 
-                // Download & Update Button (Bright Green)
-                GUI.backgroundColor = new Color(0f, 0.85f, 0.5f);
-                if (_lockoutBtnStyle == null)
-                {
-                    _lockoutBtnStyle = new GUIStyle(GUI.skin.button)
-                    {
-                        fontSize = 13,
-                        fontStyle = FontStyle.Bold,
-                        normal = { textColor = Color.white }
-                    };
-                }
-                if (GUILayout.Button("DOWNLOAD & UPDATE", _lockoutBtnStyle, GUILayout.Height(42)))
+                if (LockoutButton(updateRect, "DOWNLOAD & UPDATE", 14f, new Color(0f, 0.62f, 0.36f)))
                 {
                     Application.OpenURL(GitHubUrl);
                     OpenPluginsFolder();
                     Application.Quit();
                 }
-
-                GUILayout.Space(8);
-
-                // Exit Game Button (Red) - the only other option; this screen cannot be dismissed.
-                GUI.backgroundColor = new Color(0.85f, 0.22f, 0.22f);
-                if (_lockoutExitBtnStyle == null)
-                {
-                    _lockoutExitBtnStyle = new GUIStyle(GUI.skin.button)
-                    {
-                        fontSize = 12,
-                        fontStyle = FontStyle.Bold,
-                        normal = { textColor = Color.white }
-                    };
-                }
-                if (GUILayout.Button("Exit Game", _lockoutExitBtnStyle, GUILayout.Height(34)))
+                if (LockoutButton(exitRect, "Exit Game", 13f, new Color(0.80f, 0.20f, 0.20f)))
                 {
                     Application.Quit();
                 }
-
-                GUILayout.Space(8);
             }
             catch { }
+        }
+
+        // A flat, bright button. The skin's own button picture is nearly black, so colors barely show on it.
+        private static bool LockoutButton(Rect rect, string text, float fontSize, Color color)
+        {
+            if (_lockoutBtnStyle == null)
+            {
+                _lockoutBtnStyle = new GUIStyle
+                {
+                    fontStyle = FontStyle.Bold,
+                    alignment = TextAnchor.MiddleCenter,
+                    normal = { textColor = Color.white }
+                };
+            }
+            _lockoutBtnStyle.normal.background = Texture2D.whiteTexture;
+            _lockoutBtnStyle.fontSize = Mathf.RoundToInt(fontSize * _lockoutScale);
+
+            Color before = GUI.backgroundColor;
+            GUI.backgroundColor = rect.Contains(Event.current.mousePosition) ? Color.Lerp(color, Color.white, 0.2f) : color;
+            bool clicked = GUI.Button(rect, text, _lockoutBtnStyle);
+            GUI.backgroundColor = before;
+            return clicked;
         }
 
         // Opens the BepInEx plugins folder of THIS install (works wherever Among Us lives - Steam on another

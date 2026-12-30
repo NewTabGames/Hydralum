@@ -151,10 +151,18 @@ public static class FreeChatInputField_UpdateCharCount
         // Update charCountText to account for the raised (120) characterLimit
         int length = __instance.textArea.text.Length;
         __instance.charCountText.SetText($"{length}/{__instance.textArea.characterLimit}");
+        UpdateColor(__instance);
+    }
 
+    // Also called while the chat is open, so switching Dark Mode Chat changes it right away
+    public static void UpdateColor(FreeChatInputField __instance)
+    {
+        if (__instance == null || __instance.textArea == null || __instance.textArea.text == null || __instance.charCountText == null) return;
+
+        int length = __instance.textArea.text.Length;
         if (length < 90) // Under 75%
         {
-            __instance.charCountText.color = Color.black;
+            __instance.charCountText.color = CheatToggles.chatDarkMode ? new Color(0.93f, 0.93f, 0.96f, 1f) : Color.black;
         }
         else if (length < 120) // Under 100%
         {
@@ -260,6 +268,7 @@ public static class FullAccount_CanSetCustomName
     // Prefix patch of FullAccount.CanSetCustomName to allow the usage of custom names
     public static void Prefix(ref bool canSetName)
     {
+        if (Guest.Playing) return;
         if (CheatToggles.unlockFeatures)
         {
             canSetName = true;
@@ -273,6 +282,7 @@ public static class AccountManager_CanPlayOnline
     // Prefix patch of AccountManager.CanPlayOnline to allow online games
     public static void Postfix(ref bool __result)
     {
+        if (Guest.Playing) return;
         if (CheatToggles.unlockFeatures)
         {
             __result = true;
@@ -286,6 +296,7 @@ public static class InnerNetClient_JoinGame
     // Prefix patch of InnerNetClient.JoinGame to allow online games
     public static void Prefix()
     {
+        if (Guest.Playing) return;
         if (CheatToggles.unlockFeatures && DataManager.Player?.Account != null)
         {
             DataManager.Player.Account.LoginStatus = EOSManager.AccountLoginStatus.LoggedIn;
@@ -1016,6 +1027,7 @@ public static class PassiveUiElement_Patches
             if (Over(CheatToggles.showProtectMenu, ProtectUI.windowRect, "Protect", mousePosition)) return true;
             if (Over(CheatToggles.showHostSettings, HostSettingsUI.windowRect, "HostSettings", mousePosition)) return true;
             if (Over(CheatToggles.showGameButtons, GameButtonsUI.windowRect, "GameButtons", mousePosition)) return true;
+            if (Over(CheatToggles.showMainMenuLook, MainMenuUI.windowRect, "MainMenu", mousePosition)) return true;
             if (Over(CheatToggles.showTasksMenu, TasksUI.windowRect, "Tasks", mousePosition)) return true;
             if (Over(CheatToggles.showChatLog, ChatLogUI.windowRect, "ChatLog", mousePosition)) return true;
             if (Over(CheatToggles.showWindowScales, WindowScalesUI.windowRect, "WindowScales", mousePosition)) return true;

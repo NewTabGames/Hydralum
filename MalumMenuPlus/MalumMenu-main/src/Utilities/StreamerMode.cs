@@ -125,6 +125,7 @@ public class StreamerMode : MonoBehaviour
         }
 
         IsOn = true;
+        MalumESP.ShowOldChatTags(false);
         Publish();
         Instance.ResetCheck();
         Instance.enabled = true;
@@ -137,6 +138,7 @@ public class StreamerMode : MonoBehaviour
         _hidden = false;
         if (!IsOn) return;
         IsOn = false;
+        if (restoreToggles) MalumESP.ShowOldChatTags(true);
         Publish();
         Instance.Shutdown();
     }
@@ -152,12 +154,13 @@ public class StreamerMode : MonoBehaviour
         {
             IsOn = true;
             HideToggles();
+            MalumESP.ShowOldChatTags(false);
             MenuUI.isGUIActive = false;
             MenuUI.CloseHydraMenu();
             CheatToggles.radar = CheatToggles.replay = false;
             CheatToggles.showConsole = CheatToggles.showDebugConsole = CheatToggles.showDoorsMenu = CheatToggles.showTasksMenu = false;
             CheatToggles.showProtectMenu = CheatToggles.showHostSettings = CheatToggles.showChatLog = CheatToggles.showScriptingConsole = false;
-            CheatToggles.showWindowScales = CheatToggles.showKeybindSettings = CheatToggles.showGameButtons = false;
+            CheatToggles.showWindowScales = CheatToggles.showKeybindSettings = CheatToggles.showGameButtons = CheatToggles.showMainMenuLook = false;
         }
         TurnOff(false);
     }

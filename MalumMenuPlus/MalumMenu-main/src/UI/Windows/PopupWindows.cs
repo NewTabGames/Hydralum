@@ -10,7 +10,7 @@ public static class PopupWindows
     private sealed class State { public bool Enabled = true; }
 
     private static readonly State _console = new(), _debug = new(), _doors = new(), _tasks = new(), _protect = new(),
-        _host = new(), _wardrobe = new(), _chatLog = new(), _scales = new(), _keybinds = new(), _buttons = new();
+        _host = new(), _wardrobe = new(), _chatLog = new(), _scales = new(), _keybinds = new(), _buttons = new(), _mainMenu = new();
 
     // Called every frame from MenuUI.Update
     public static void Sync()
@@ -33,6 +33,10 @@ public static class PopupWindows
         bool buttons = allowed && CheatToggles.showGameButtons;
         Set(MalumMenu.gameButtonsUI, _buttons, buttons, GameButtonsUI.windowRect);
         if (!buttons) GameButtonsUI.StopTyping();
+
+        bool mainMenu = allowed && CheatToggles.showMainMenuLook;
+        Set(MalumMenu.mainMenuUI, _mainMenu, mainMenu, MainMenuUI.windowRect);
+        if (!mainMenu) MainMenuUI.StopTyping();
 
         bool keybinds = allowed && CheatToggles.showKeybindSettings;
         Set(MalumMenu.keybindsUI, _keybinds, keybinds, KeybindsUI.windowRect);

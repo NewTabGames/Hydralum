@@ -192,10 +192,10 @@ namespace HydraMenu.ui.sections
 			int count = DummySpawner.Count;
 			PlayerControl picked = DummyMover.ControlledDummy();
 			GUILayout.BeginHorizontal();
-			if(GUILayout.Button("<", GUILayout.Width(30))) DummyMover.controlIndex--;
+			if(GUILayout.Button("<", GUILayout.Width(28 * MainUI.scale))) DummyMover.controlIndex--;
 			string hiddenNote = picked != null && DummySpawner.IsHidden(picked) ? ", hidden" : "";
 			GUILayout.Label(picked == null ? "No dummies" : $"Dummy {DummyMover.controlIndex + 1} of {count}  ({NameText.Safe(picked.Data?.PlayerName)}{hiddenNote})");
-			if(GUILayout.Button(">", GUILayout.Width(30))) DummyMover.controlIndex++;
+			if(GUILayout.Button(">", GUILayout.Width(28 * MainUI.scale))) DummyMover.controlIndex++;
 			GUILayout.EndHorizontal();
 		}
 
@@ -225,7 +225,7 @@ namespace HydraMenu.ui.sections
 			if(victim != null && (victim.Data == null || victim.Data.Disconnected)) DummyActions.killTarget = victim = null;
 			GUILayout.BeginHorizontal();
 			if(GUILayout.Button($"Victim: {(victim == null ? "none" : NameText.Safe(victim.Data.PlayerName))}  {(victimListOpen ? "(close)" : "(pick)")}")) victimListOpen = !victimListOpen;
-			if(GUILayout.Button(DummyActions.KillRunning ? "Killing..." : "No-Body Kill", GUILayout.Width(110))) DummyActions.Kill();
+			if(GUILayout.Button(DummyActions.KillRunning ? "Killing..." : "No-Body Kill", GUILayout.ExpandWidth(false))) DummyActions.Kill();
 			GUILayout.EndHorizontal();
 			if(victimListOpen)
 			{
@@ -470,7 +470,7 @@ namespace HydraMenu.ui.sections
 		private static int IntSlider(string label, int value, int min, int max)
 		{
 			GUILayout.BeginHorizontal();
-			GUILayout.Label($"{label}: {value}", GUILayout.Width(110));
+			GUILayout.Label($"{label}: {value}", GUILayout.Width(110 * MainUI.fontRoom * MainUI.scale));
 			value = Mathf.RoundToInt(GUILayout.HorizontalSlider(value, min, max));
 			GUILayout.EndHorizontal();
 			return value;
@@ -479,7 +479,7 @@ namespace HydraMenu.ui.sections
 		private static float FloatSlider(string label, float value, float min, float max)
 		{
 			GUILayout.BeginHorizontal();
-			GUILayout.Label($"{label}: {value:0.00}", GUILayout.Width(110));
+			GUILayout.Label($"{label}: {value:0.00}", GUILayout.Width(110 * MainUI.fontRoom * MainUI.scale));
 			value = GUILayout.HorizontalSlider(value, min, max);
 			GUILayout.EndHorizontal();
 			return value;
@@ -556,10 +556,10 @@ namespace HydraMenu.ui.sections
 			get { return typingText && TextBoxShown && Time.frameCount - lastRenderFrame <= 2; }
 		}
 
-		// Formation text, a Chat message or a friend code being typed: the game's keys (and other menus' hotkeys) pause
+		// Formation text, a Chat or AI message or a friend code being typed: the game's keys (and other menus' hotkeys) pause
 		public static bool IsTypingAny
 		{
-			get { return IsTypingText || ChatSection.IsTyping || WhitelistView.IsTyping; }
+			get { return IsTypingText || ChatSection.IsTyping || WhitelistView.IsTyping || AiSection.IsTyping; }
 		}
 
 		private static bool TextBoxShown
@@ -585,6 +585,7 @@ namespace HydraMenu.ui.sections
 			typingAmount = false;
 			ChatSection.StopTyping();
 			WhitelistView.StopTyping();
+			AiSection.StopTyping();
 			PublishTyping();
 		}
 

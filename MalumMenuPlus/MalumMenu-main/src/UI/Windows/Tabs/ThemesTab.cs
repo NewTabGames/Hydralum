@@ -142,6 +142,7 @@ public class ThemesTab : ITab
         if (GUILayout.Button("Open Fonts Folder", GUIStylePreset.NormalButton, GUILayout.Width(ContentWidth()), GUILayout.Height(24)))
             MenuFonts.OpenFolder();
         CheatToggles.showGameButtons = GUILayout.Toggle(CheatToggles.showGameButtons, " Game Button Text");
+        CheatToggles.showMainMenuLook = GUILayout.Toggle(CheatToggles.showMainMenuLook, " Main Menu");
     }
 
     private static void FontButton(int i)

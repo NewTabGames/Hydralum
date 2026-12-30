@@ -264,7 +264,7 @@ namespace HydraMenu.ui.sections
 		private static string tailCacheInput, tailCacheResult;
 		private static float tailCacheWidth;
 
-		private static string Tail(string s, GUIStyle style, float boxWidth)
+		internal static string Tail(string s, GUIStyle style, float boxWidth)
 		{
 			// Not Clean(): that trims, and a space you just typed should show
 			string clean = s.Replace('<', '\u2039').Replace('>', '\u203A');
@@ -300,16 +300,18 @@ namespace HydraMenu.ui.sections
 
 		// ---- Look ---------------------------------------------------------------------------------------------
 
-		private static GUIStyle panelStyle, nameStyle, timeStyle, textStyle, emptyStyle, noteStyle, inputStyle, inputActiveStyle, underlineStyle, linkStyle, languageStyle, translationStyle, translateErrorStyle;
+		// The AI tab uses the same look
+		internal static GUIStyle panelStyle, nameStyle, textStyle, emptyStyle, noteStyle, inputStyle, inputActiveStyle, underlineStyle, languageStyle;
+		private static GUIStyle timeStyle, linkStyle, translationStyle, translateErrorStyle;
 		private static float stylesScale = -1f;
 		// Unity's default button margin. It has to be a constant: RectOffset's getters (.left etc.) are stripped from
 		// the game, so reading GUI.skin.button.margin throws "Method unstripping failed" every frame. Setting is fine.
-		private const int ButtonMargin = 4;
+		internal const int ButtonMargin = 4;
 		private static readonly System.Collections.Generic.Dictionary<string, Texture2D> textures = new System.Collections.Generic.Dictionary<string, Texture2D>();
 		private static readonly System.Collections.Generic.Dictionary<string, GUIStyle> barStyles = new System.Collections.Generic.Dictionary<string, GUIStyle>();
 		private static readonly System.Collections.Generic.Dictionary<string, string> readable = new System.Collections.Generic.Dictionary<string, string>();
 
-		private static void BuildStyles()
+		internal static void BuildStyles()
 		{
 			// Rebuilt on a scale change, or if a scene change threw our textures away
 			if(panelStyle != null && stylesScale == MainUI.scale && panelStyle.normal.background != null) return;
@@ -402,7 +404,7 @@ namespace HydraMenu.ui.sections
 			return st;
 		}
 
-		private static GUIStyle BarStyle(string hex)
+		internal static GUIStyle BarStyle(string hex)
 		{
 			if(barStyles.TryGetValue(hex, out var st) && st.normal.background != null) return st;
 			st = new GUIStyle();
@@ -430,7 +432,7 @@ namespace HydraMenu.ui.sections
 
 		// Among Us has some very dark colors (Black, Blue, Brown...). Lift those toward white so names stay readable
 		// on the dark menu; bright colors are left exactly as they are.
-		private static string Readable(string hex)
+		internal static string Readable(string hex)
 		{
 			if(readable.TryGetValue(hex, out string r)) return r;
 			Color c = Parse(hex);
@@ -449,7 +451,7 @@ namespace HydraMenu.ui.sections
 		}
 
 		// Your current Among Us color: the one you have in the lobby/game, else the one picked in the menus
-		private static string MyColorHex()
+		internal static string MyColorHex()
 		{
 			try
 			{

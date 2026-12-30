@@ -12,5 +12,6 @@ public enum WindowId
     WindowScalesUI = 9,
     KeybindsUI = 10,
     HostSettingsUI = 11,
-    GameButtonsUI = 12
+    GameButtonsUI = 12,
+    MainMenuUI = 13
 }

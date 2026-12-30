@@ -10,7 +10,7 @@ public static class KeyboardJoystick_Update
 {
     public static bool Prefix(KeyboardJoystick __instance)
     {
-        if (!HostSettingsUI.IsTyping && !GameButtonsUI.IsTyping) return true;
+        if (!HostSettingsUI.IsTyping && !GameButtonsUI.IsTyping && !MainMenuUI.IsTyping) return true;
         __instance.del = Vector2.zero; // stop any movement already in progress
         return false;
     }

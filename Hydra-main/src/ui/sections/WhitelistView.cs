@@ -70,7 +70,7 @@ namespace HydraMenu.ui.sections
 				if (hasName && code.Length > 0) GUILayout.Label($"<size=10><color=#888888>{code}</color></size>");
 				GUILayout.EndVertical();
 				GUILayout.FlexibleSpace();
-				if (GUILayout.Button("Remove", GUILayout.Width(70))) Whitelist.Remove(e);
+				if (GUILayout.Button("Remove", GUILayout.ExpandWidth(false))) Whitelist.Remove(e);
 				GUILayout.EndHorizontal();
 			}
 
@@ -99,7 +99,7 @@ namespace HydraMenu.ui.sections
 				GUILayout.BeginHorizontal();
 				GUILayout.Label((whitelisted ? "[Whitelisted] " : "") + StripTags(p.Data.PlayerName));
 				GUILayout.FlexibleSpace();
-				if (GUILayout.Button(whitelisted ? "Remove" : "Whitelist", GUILayout.Width(80)))
+				if (GUILayout.Button(whitelisted ? "Remove" : "Whitelist", GUILayout.ExpandWidth(false)))
 				{
 					if (whitelisted) Whitelist.RemovePlayer(p);
 					else if (Whitelist.AddPlayer(p) == Whitelist.AddResult.Invalid)

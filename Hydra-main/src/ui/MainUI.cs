@@ -19,7 +19,40 @@ namespace HydraMenu.ui
 		private static string lastDrawError = "";
 		public static Vector2 WindowSize
 		{
-			get { return new Vector2(500, 470) * scale; }
+			get { return new Vector2(500 * fontRoom, 470) * scale; }
+		}
+
+		// How much wider the window is than usual, so the widest rows still fit in the font you picked. The pages can't be
+		// wider than the window, or they get a bar to scroll sideways.
+		public static float fontRoom = 1f;
+		private static string roomFont;
+		private static float roomScale;
+
+		// The two widest rows, both on the Players tab (its page is the narrowest, 300 of the 500)
+		private static readonly string[][] WidestRows =
+		{
+			new[] { "Release All from Jail Vent", "Kick Selected" },
+			new[] { "Murder Selected (15)", "Teleport All to Me" }
+		};
+		private const float RowExtras = 32f;       // the gaps around two buttons and the scroll bar on the right
+
+		// Only on Layout, so the size can't change part-way through drawing. Hydra's skin has to be in use.
+		private static void MakeRoomForFont(GUISkin skin)
+		{
+			if(skin == null || Event.current == null || Event.current.type != EventType.Layout) return;
+			string font = MenuFonts.Chosen;
+			if(roomFont == font && roomScale == scale) return;
+			roomFont = font;
+			roomScale = scale;
+
+			float widest = 0f;
+			foreach(string[] row in WidestRows)
+			{
+				float width = RowExtras;
+				foreach(string text in row) width += skin.button.CalcSize(new GUIContent(text)).x;
+				widest = Mathf.Max(widest, width);
+			}
+			fontRoom = Mathf.Clamp(widest / (300f * scale), 1f, 1.6f);
 		}
 
 		// UI Header
@@ -34,12 +67,12 @@ namespace HydraMenu.ui
 		}
 
 		// UI Section Pane
-		private readonly Section[] sections = { new GeneralSection(), new SelfSection(), new TrollSection(), new HostSection(), new DummiesSection(), new RolesSection(), new PlayersSection(), new VisualSection(), new ProtectionsSection(), new AnticheatSection(), new BlacklistSection(), new AntiBotSection(), new SpooferSection(), new ThemesSection(), new MenuSection(), new ChatSection(), new InfoSection() };
+		private readonly Section[] sections = { new GeneralSection(), new SelfSection(), new TrollSection(), new HostSection(), new DummiesSection(), new RolesSection(), new PlayersSection(), new VisualSection(), new ProtectionsSection(), new AnticheatSection(), new BlacklistSection(), new AntiBotSection(), new SpooferSection(), new ThemesSection(), new MenuSection(), new ChatSection(), new AiSection(), new InfoSection() };
 		public byte activeTab = 0;
 
 		public static Vector2 SectionListSize
 		{
-			get { return new Vector2(100 * scale, WindowSize.y - HeaderSize.y); }
+			get { return new Vector2(100 * fontRoom * scale, WindowSize.y - HeaderSize.y); }
 		}
 
 		public static Vector2 SectionListPosition
@@ -66,12 +99,15 @@ namespace HydraMenu.ui
 		public void Update()
 		{
 			PresenceTracker.UpdateMainThread();
+			Ejector.Update();
+			RoundNotes.Update();
 			if(StreamerMode.IsOn && HydraMenu.modules.ModuleManager.spectatePlayer.Enabled) HydraMenu.modules.ModuleManager.spectatePlayer.Enabled = false;
 			HydraMenu.modules.self.BlockedBy.Update();   // one-time friends list refresh once you're logged in (Self > Blocked You)
 			// Keeps the shared typing flag right in the menus too (KeyboardJoystick only runs in a game), so a closed
 			// Chat tab can never leave it stuck on and lock the menu key
 			ChatSection.UpdateFocus();   // clicking off the chat box stops typing
 			WhitelistView.UpdateFocus();
+			AiSection.UpdateFocus();
 			DummiesSection.PublishTyping();
 			HydralumChat.UpdateNotifications(ChatSection.IsOpen);
 
@@ -171,7 +207,6 @@ namespace HydraMenu.ui
 			if(!visible) return;
 
 			windowRect.position = windowPosition;
-			windowRect.size = WindowSize;
 
 			// Wrap the entire Hydra layout in a native GUI.Window to get flawless IMGUI dragging!
 			// GUI.Window keeps the skin that is current here and uses it for both drawing and the layout pass
@@ -181,6 +216,8 @@ namespace HydraMenu.ui
 			if(hydraSkin != null) GUI.skin = hydraSkin;
 			try
 			{
+				MakeRoomForFont(hydraSkin);
+				windowRect.size = WindowSize;
 				windowRect = GUI.Window(8888, windowRect, (GUI.WindowFunction)DrawHydraWindow, "", GUIStyle.none);
 			}
 			finally
@@ -368,6 +405,7 @@ namespace HydraMenu.ui
 			public float UiScale { get; set; }
 			public bool DisableNotifications { get; set; }
 			public bool ChatNotifications { get; set; }
+			public bool DumbAi { get; set; }
 			public string ChatLanguage { get; set; }
 			public bool ShowAntiBotTab { get; set; }
 			public bool OpenOnCursor { get; set; }
@@ -385,6 +423,7 @@ namespace HydraMenu.ui
 				UiScale = scale,
 				DisableNotifications = Hydra.notifications.disableNotifications,
 				ChatNotifications = HydralumChat.notificationsEnabled,
+				DumbAi = AiChat.dumb,
 				ChatLanguage = ChatTranslator.Language,
 				ShowAntiBotTab = showAntiBotTab,
 				OpenOnCursor = openOnCursor
@@ -411,6 +450,7 @@ namespace HydraMenu.ui
 			scale = Mathf.Clamp(configData.UiScale, 0.5f, 2.0f);
 			Hydra.notifications.disableNotifications = configData.DisableNotifications;
 			HydralumChat.notificationsEnabled = configData.ChatNotifications;
+			AiChat.dumb = configData.DumbAi;
 			if(configData.ChatLanguage != null) ChatTranslator.Language = configData.ChatLanguage;
 			showAntiBotTab = configData.ShowAntiBotTab;
 			openOnCursor = configData.OpenOnCursor;

@@ -8,6 +8,15 @@ namespace MalumMenu;
 [HarmonyPatch(typeof(ChatController), nameof(ChatController.AddChat))]
 public static class ChatController_AddChat
 {
+    private const string TimestampStyle = "<color=#aaaaaa><size=60%>[";
+
+    public static string WithoutTimestamp(string text)
+    {
+        int style = text == null ? -1 : text.LastIndexOf(TimestampStyle, StringComparison.Ordinal);
+        int line = style > 0 ? text.LastIndexOf('\n', style) : -1;
+        return line >= 0 ? text.Substring(0, line) : text;
+    }
+
 	// Prefix patch of ChatController.AddChat to receive ghost messages if CheatSettings.seeGhosts is enabled even if LocalPlayer is alive
 	// Basically does what the original method did with the required modifications
 	public static bool Prefix(PlayerControl sourcePlayer, ref string chatText, bool censor, ChatController __instance)
@@ -22,7 +31,7 @@ public static class ChatController_AddChat
             // Tuck the timestamp into the bottom corner opposite the avatar: your own messages sit on the
             // right (avatar right), so their timestamp goes bottom-left; everyone else's goes bottom-right.
             string tsAlign = (sourcePlayer != null && sourcePlayer.AmOwner) ? "left" : "right";
-            chatText = $"{chatText}\n<align=\"{tsAlign}\"><color=#aaaaaa><size=60%>[{timeStr}]</size></color></align>";
+            chatText = $"{chatText}\n<align=\"{tsAlign}\">{TimestampStyle}{timeStr}]</size></color></align>";
         }
 
         if (!sourcePlayer || !PlayerControl.LocalPlayer || PlayerControl.LocalPlayer.Data == null) return true;
@@ -156,16 +165,21 @@ public static class ChatController_Update
             __instance.freeChatField.textArea.characterLimit = 120;
         }
 
-        // Dark Mode Chat: recolor the input bar(s) to match the darkened bubbles. Applied both
-        // ways because the input field persists (not pooled), so we must restore it when off.
+        // Dark Mode Chat: recolor the chat window and the input bar(s) to match the darkened bubbles. Applied
+        // both ways because they persist (not pooled), so we must restore them when off.
         try
         {
             bool dark = CheatToggles.chatDarkMode;
             Color inputBg = dark ? new Color(0.13f, 0.13f, 0.16f, 1f) : Color.white;
             Color inputText = dark ? new Color(0.93f, 0.93f, 0.96f, 1f) : Color.black;
 
+            // The window stays a bit lighter than the bubbles, so they still stand out
+            if (__instance.backgroundImage != null)
+                __instance.backgroundImage.color = dark ? new Color(0.38f, 0.38f, 0.40f, 1f) : Color.white;
+
             if (__instance?.freeChatField != null)
             {
+                FreeChatInputField_UpdateCharCount.UpdateColor(__instance.freeChatField);
                 AbstractChatInputField field = __instance.freeChatField;
                 if (field.background != null)
                     field.background.color = inputBg;

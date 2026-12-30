@@ -300,7 +300,7 @@ public static class GameButtonText
     private const float Wider = 3f;                    // how much wider than the game's font it may get
     private const string Sample = "etaoin shrdlu cmETAOI NSHR 0123";
 
-    private static TMP_FontAsset LoadFont(string file, TMP_FontAsset games)
+    internal static TMP_FontAsset LoadFont(string file, TMP_FontAsset games)
     {
         // A new font is drawn with TextMeshPro's own shader. The game may not have it under its usual name.
         if (ShaderUtilities.ShaderRef_MobileSDF == null) ShaderUtilities.k_ShaderRef_MobileSDF = games.material.shader;
@@ -364,7 +364,7 @@ public static class GameButtonText
 
     // Your own word on one of the game's labels. Everything else about the label stays the game's, which also shrinks a
     // long word to fit.
-    private sealed class LabelWord
+    internal sealed class LabelWord
     {
         private TMP_Text _label;
         private string _games, _mine;     // null while the game's own word is there
@@ -396,7 +396,7 @@ public static class GameButtonText
     }
 
     // Another font on one of the game's labels, with the outline the game gives its letters
-    private sealed class LabelFont
+    internal sealed class LabelFont
     {
         private static readonly string[] Measures = { "_GradientScale", "_TextureWidth", "_TextureHeight", "_WeightNormal", "_WeightBold" };
 

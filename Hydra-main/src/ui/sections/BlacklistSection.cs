@@ -102,7 +102,7 @@ namespace HydraMenu.ui.sections
 						GUILayout.Label((whitelisted ? "[Whitelisted] " : flagged ? "<color=#FF3B3B>[Flagged]</color> " : "") + nm);
 						GUILayout.FlexibleSpace();
 						// Whitelisted players can't be flagged
-						if (!whitelisted && GUILayout.Button(flagged ? "Unflag" : "Flag", GUILayout.Width(70)))
+						if (!whitelisted && GUILayout.Button(flagged ? "Unflag" : "Flag", GUILayout.ExpandWidth(false)))
 						{
 							if (flagged) Blacklist.RemovePlayer(p);
 							else if (!Blacklist.AddManual(p))
@@ -139,8 +139,8 @@ namespace HydraMenu.ui.sections
 							GUILayout.Label($"<size=10><color=#888888>{StripTags(e.Reason)}</color></size>");
 						GUILayout.EndVertical();
 						GUILayout.FlexibleSpace();
-						GUILayout.Label(badge, _badgeStyle, GUILayout.Width(58));
-						if (GUILayout.Button("Remove", GUILayout.Width(70)))
+						GUILayout.Label(badge, _badgeStyle, GUILayout.Width(66 * MainUI.fontRoom * MainUI.scale));
+						if (GUILayout.Button("Remove", GUILayout.ExpandWidth(false)))
 						{
 							Blacklist.Remove(e);
 						}

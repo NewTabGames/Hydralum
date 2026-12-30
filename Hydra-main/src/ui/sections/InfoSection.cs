@@ -57,14 +57,14 @@ namespace HydraMenu.ui.sections
 			GUILayout.Label($"<color=#9A9A9A>{githubUrl}</color>");
 
 			GUILayout.BeginHorizontal();
-			if (GUILayout.Button("Open GitHub", GUILayout.Width(130)))
+			if (GUILayout.Button("Open GitHub", GUILayout.Width(130 * MainUI.fontRoom * MainUI.scale)))
 			{
 				Application.OpenURL(githubUrl);
 			}
 
 			if (!string.IsNullOrEmpty(discordUrl))
 			{
-				if (GUILayout.Button("Open Discord", GUILayout.Width(130)))
+				if (GUILayout.Button("Open Discord", GUILayout.Width(130 * MainUI.fontRoom * MainUI.scale)))
 				{
 					Application.OpenURL(discordUrl);
 				}

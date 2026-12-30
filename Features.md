@@ -9,17 +9,18 @@
 ### Self
 
 - Invisibility (teleports you off the map) — works in the lobby and in games; you look see-through like a ghost on your own screen while it's on
-- Self Disco
+- Disco — your color keeps changing
 - NoClip
 - Invert Controls
 - Murder Myself *(impostor only — kills yourself through the normal host kill check)*
-- Speed Changer
+- Speed — a slider for how fast you walk, with Reset to Default
 - **Teleport**
   - To Cursor
   - To Player
   - Use SnapTo RPC
-  - All locations on your map
-- Hand Animations
+  - Teleport to Location — every room on your map
+- Hand Animations — moves your pet hand in a pattern, with speed and radius
+- Unlock All Achievements
 - **Custom Friend Code** *(new account only; hidden until you turn on Show Custom Friend Code Features)*
   - Any characters, case kept, Ctrl+V paste
   - Color presets and hidden / custom `#` numbers
@@ -54,10 +55,8 @@
   - Zoom Out
   - Spectate
   - Freecam
-- **Hydralum Users**
-  - Disable Gem
-  - Disable All Gems
 - **Tracers**
+  - Hide Tracers in Lobby
   - Crewmates
   - Impostors
   - Ghosts
@@ -98,7 +97,8 @@
   - Endless Ss Duration
   - No Ss Cooldown
 - **Crewmate**
-  - Show Tasks Menu
+  - Show Tasks Menu — a window with everyone's tasks, and buttons to complete your own
+  - Complete All Tasks
   - Auto Complete Tasks *(does nothing as an Impostor, unless you're host with Allow Tasks on)*
 - **Tracker**
   - Endless Tracking
@@ -146,6 +146,7 @@
   - Asteroids
   - Empty Garbage
   - Medbay Scan
+  - Enable Med Scan — lets you do a real scan
   - Cams In Use
   - Pet Animation
   - Moonwalk (client-sided)
@@ -163,14 +164,15 @@
   - Comms (+ Unfixable)
   - Mushroom Mixup
   - Trigger Spores
-  - Doors Menu
-  - Show Sabotage Menu
+  - Show Doors Menu — a window to close or open each door or all of them, or keep spamming it
+  - Open Sabotage Map
   - Custom Sabotage Timer (5–999s)
   - Custom O2 Code — pick the 5-digit code on the O2 keypad's note *(only you see it)*
-  - Open Sabotage Map
   - Disable Sabotage
   - Auto-Fix Reactor/O2 (last 3s)
-  - Sabotage All: Pin Doors
+  - Sabotage All (with Sabotage All: Pin Doors)
+  - Random Sabotage
+  - Fix Sabotages
 - **Vents**
   - Unlock Vents
   - Vent Network
@@ -203,6 +205,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
   - Player Log — everyone you've met online: name (and earlier names), friend code, PUID, platform, level, detected client, last lobby, when, and how many lobbies you've shared. Copy, clear
   - In This Lobby — while you're in a lobby: player info, Copy Info, Teleport to Player, Copy Avatar, Restore Avatar, Murder
   - **Multi-Target Actions** — hold Ctrl to select multiple, then teleport / copy avatar / murder the selection
+- Clear Logs On Startup — on both pages
 - **Lobby closing estimate** — "Closes in ~m:ss" beside the room code when you're not the host (lobbies joined from Find Game)
 
 ### Chat
@@ -211,7 +214,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 - Bypass URL Block
 - Lower Rate Limits
 - Dark Mode Chat
-- Show Chat Log
+- Show Chat Log — a window that records the chat; pick what's in it (time, color, role, level...) and Export to .txt
 - **Textbox**
   - Unlock Extra Characters
   - Unlock Clipboard
@@ -220,17 +223,20 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
   - Show Tasks (X/Y)
   - Show Votekick Counter
   - Show Friend Code
-- **Chat Sender** — send a message as any player
+- **Chat Sender** — send a message as any player, once or as spam
 
 ### Outfits
 
 - Save Current Outfit
 - **Clone / Steal Outfit** — copy another player's outfit
 - **Color Sniper**
-  - Enable Color Sniper
+  - Enable Color Sniper — takes the color you picked as soon as it's free
+  - Only Snipe in Lobby
 - **Quick Actions**
   - Show Wardrobe Overlay on Inventory
-- Saved outfit presets
+  - Open Outfits Folder
+  - Restore Default
+- Saved Presets — equip, overwrite, rename or delete the outfits you saved
 
 ### Console
 
@@ -283,7 +289,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 
 - **Lobby**
   - Host Lobby Settings — a window with every lobby setting (map, game, role counts/chances and role settings); edits apply together with Apply, also in the middle of a match (except the map). No Options Limits is toggled at the top of it for odd values. Save settings by name and load them back later
-  - Show Protect Menu
+  - Show Protect Menu — a window to protect one player or everyone, once or all the time (host)
 - **Role Assign**
   - Pick each player's role before the game starts; anyone left on Random is assigned normally
   - Hide and Seek: pick each player as Seeker or Hider — pick more than one Seeker to have several
@@ -310,32 +316,39 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
   - Create Default Profile
   - Open Profiles Folder
   - Auto Load on Startup
+- **Config File**
+  - Open Config
   - Reload Config
-- **Account**
-  - Free Cosmetics
-  - Unlock Extra Features
-  - Spoof Date to April 1st
-- **Modes**
-  - Unlock FPS (Lock / Unlock)
-  - Avoid Penalties
-  - Copy Lobby Code on Disconnect
-  - Dual Menu — open Malum and Hydra at the same time
-  - Streamer Mode — hides both menus and every in-game visual from recordings and streams, while you still see the menus (Windows; borderless or windowed)
+- **Menu**
+  - Pop-up Window Scales
+  - Keybind Settings — a hotkey for any feature
+  - Menu Keybind — the key that opens the menu (Delete at first)
+  - Scale — make the menu bigger or smaller
+  - Opacity — how see-through the menu is, also applies to every pop-up window
+  - Dual Menu — have both menus open at the same time, Malum and Hydra
   - Open on Cursor
+  - Streamer Mode — hides both menus and every in-game visual from recordings and streams, while you still see the menus (Windows; borderless or windowed)
   - Keep Subwindows Open
   - Auto-Close Menu on Main Menu
-  - Menu Opacity — also applies to every pop-up window
-  - Pop-up Window Scales
-  - Keybind Settings
-  - Show Clock (12hr / 24hr)
-  - Show "Level" Tab
   - Version Warning Popup
   - Wardrobe Overlay on Inventory
+- **Account**
+  - Free Cosmetics
+  - Avoid Penalties
+  - Unlock Extra Features
+  - Copy Lobby Code on Disconnect
+  - Spoof Date to April 1st
+  - Unlock FPS — with an FPS Limit you can type
+  - Time Format — 12 hour (12hr) or 24 hour (24hr) clock
+- **Unload**
+  - Eject — closes the menu for good until you restart the game
+  - Show "Level" Tab
 
 ### Themes
 
 - Menu Font *(both menus)* — Normal, Minecraft, Bubble, Rounded, Sci-Fi, Doodle, or your own .ttf/.otf files (Open Fonts Folder)
 - Game Button Text — a window to change the font on the game's own buttons (chat's Send too), and what each one says (only you see it)
+- Main Menu — change the game's main menu: background and profile picture (move, resize, rotate), button color, font, words, Clean Look (no ship), floating crewmates, stars
 - Custom Color
 - Custom Gradient — type how many colors (2–10), then pick each one
 - Solid Themes
@@ -381,13 +394,19 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 - Queue Lobby Crash
 - Auto Trigger Spores
 - Disable Security Cameras
-- Disable Close Doors
+- Make Everyone Immortal
+- Copy Random Player — copies someone's look
 - Glitterbomb
 - Kick All Players
 - Trigger All Spores (exclude yourself)
+- Deplete HnS Timer — runs the Hide and Seek timer down
+- **Vent Teleport**
+  - Teleport Flooder — keeps sending the picked players to vents
+  - Teleport to Vent — sends everyone to the vent you pick
+  - Teleport to Random Vent — sends everyone
 - Room Lock/Block — pick a room; Lock keeps the chosen players inside (sends them back to the room's vent), Block keeps them out (sends them to the nearest vent outside). Pick players right there (Ctrl+click for more than one) or everyone
-- Door Troller
-- Auto Expose Impostors
+- Door Troller — keeps locking and unlocking doors, with a delay slider
+- Auto Expose Impostors — on murder, shapeshift or phantom
 - **Host-Authoritative** *(modded lobbies only)*
   - Disable Zipline
   - Disable Spore Triggers
@@ -397,29 +416,46 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 ### Host
 
 - Cancel Start — during the start countdown the Start button becomes "Cancel: N" and stops the start for everyone
+- Be able to ban players mid-game
+- Disable Vent Clean
+- Disable Close Doors
 - Use Flipped Skeld Map
 - Extend Lobby Timer *(on by default — accepts the lobby-time extension automatically)*
 - Fake Shapeshift Bubble (works as non-host in modded lobbies)
 - Block Low Levels — kicks players under the level you pick, right away or only once the lobby has a number of players (low levels already in stay)
 - Force Start Game
 - Disable Game End *(if an ejection should end the game, players who don't have this on can get stuck on a black screen)*
+- Revive — brings you back to life
+- Invisible All Players
 - Kill Everyone
 - Kill All Crewmates / Kill All Impostors *(only kills players who are still alive; includes you if you're on that team)*
 - Kill Everyone (In Lobby) *(clients can't see the body/ghost)*
 - Force Crewmate Victory *(Hide and Seek aware; leaves Disable Game End as you set it)*
-- Force Impostor Victory
+- Force Imposter Victory
 - Boom 480
 - Boom 480 Buffed
-- Vote Immune — you can't be ejected by votes or by a Judge's overrule
-- Spam Report Bodies
+- **Map Spawner**
+  - Spawn Map — the map you pick, also x100
+  - Despawn Map
+  - Spawn Lobby
+  - Despawn Lobby
+  - Clear All
+- **Meeting Controls**
+  - Disable Meetings
+  - Vote Immune — you can't be ejected by votes or by a Judge's overrule
+  - Spam Report Bodies
+  - Spam Votes
+  - Close Meeting
 - Platform Troller (Airship only) — keeps snapping the moving platform between sides so nobody can ride it, with a flip delay slider
 - **Shapeshift Controls**
   - Who: everyone, or picked players (Ctrl+click for more than one; nobody picked = you)
   - Into: a random player, Shuffle (each becomes someone different), or a specific player
   - Shapeshift / Revert, with optional Skip Animation
   - Shapeshift Spam — the picked players keep turning into different random players every 0.1s; turning it off changes them back
-- Schizo Colors — each client sees a different set of colors
-- Clear All
+- **Color Controls**
+  - Change Colors — everyone gets the color you pick
+  - Disco Party — the picked players keep changing color, with a delay slider
+  - Schizo Colors — each client sees a different set of colors
 
 ### Dummies *(host only)*
 
@@ -444,7 +480,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 
 - Apply Role (to yourself)
 - No Sabotage Cooldown
-- Allow Sabotaging In Vents As Impostor
+- Allow Sabotaging In Vents As Imposter
 - Move In Vents
 - **Phantom**
   - Endless Vanish Duration
@@ -460,7 +496,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 
 - **Per-Player Actions**
   - Player info shows the platform name for Xbox, PlayStation and Switch players (PC and phone players don't send one)
-  - Copy Name
+  - Copy Info
   - Spectate
   - Pet Player
   - Follow
@@ -486,6 +522,9 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
   - Frame for Killing All
   - Flood Player with Tasks
   - Clear Tasks
+  - Revive Player
+  - Give Noclip
+  - Invisible
 - **Game Options Modifier**
   - Blind
   - Fullbright
@@ -495,7 +534,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
   - Reset to Defaults
   - Set Color
   - Set Level — slider, or type any level *(on official servers: host only, after the game has started)*
-- **Multi-Target Actions** — hold Ctrl to select multiple
+- **Multi-Target Actions** — hold Ctrl to select multiple, then murder, kick, eject, jail, teleport, disco, make immortal, or change their options and color together
 
 ### Visual
 
@@ -525,6 +564,7 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
 ### Anticheat
 
 - Enable Hydra Anticheat
+- Block Door Close During Meeting
 - RPCs that should be checked by the anticheat — includes kill, protect, shapeshift and vanish requests, host-only RPCs, pets and quick chat
 - Everything it detects is added to the Blacklist automatically
 - When a cheater is detected (punishment)
@@ -595,6 +635,12 @@ Two pages, switched with the Lobbies / Players buttons next to the tab name.
   - Messages disappear after 12 hours; one message every 5 seconds
   - Enable Notifications — pops up new messages while the Chat tab is closed
   - Translate — click it next to a message to see it in your language (17 to pick from)
+
+### AI
+
+- Ask an AI anything and get a short answer (100 characters at most); it also knows what the menus have and where, remembers your last 3 messages, and keeps the chat for 12 hours, also when you restart
+- Dumb AI — it gives dumb answers instead
+- One message every 5 seconds, 50 a day, up to 150 characters each; shows how many you have left and when they reset
 
 ### Info
 

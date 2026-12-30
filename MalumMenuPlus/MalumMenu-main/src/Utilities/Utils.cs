@@ -1064,6 +1064,7 @@ public static class Utils
         if (MalumMenu.isPanicked) return;
         MalumMenu.isPanicked = true;
         GameButtonText.Tick();   // puts the game's own text back
+        MainMenuLook.Tick();
 
         StreamerMode.Panic();
         CheatToggles.DisableAll();

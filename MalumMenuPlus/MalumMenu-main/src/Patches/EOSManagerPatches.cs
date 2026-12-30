@@ -1,4 +1,5 @@
 using System;
+using AmongUs.Data;
 using HarmonyLib;
 
 namespace MalumMenu;
@@ -53,12 +54,19 @@ public static class EOSManager_ApproximateServerTime_Getter
     }
 }
 
+// Unlock Extra Features leaves guest accounts alone: told they're a full account, they search for free chat lobbies and find none
+internal static class Guest
+{
+    internal static bool Playing => DataManager.Player?.Account?.LoginStatus == EOSManager.AccountLoginStatus.TempAccount;
+}
+
 [HarmonyPatch(typeof(EOSManager), nameof(EOSManager.IsFreechatAllowed))]
 public static class EOSManager_IsFreechatAllowed
 {
     // Prefix patch of EOSManager.IsFreechatAllowed to unlock freechat
     public static void Postfix(ref bool __result)
     {
+        if (Guest.Playing) return;
         if (CheatToggles.unlockFeatures)
         {
             __result = true;
@@ -72,6 +80,7 @@ public static class EOSManager_IsFriendsListAllowed
     // Prefix patch of EOSManager.IsFriendsListAllowed to unlock friend list
     public static void Postfix(ref bool __result)
     {
+        if (Guest.Playing) return;
         if (CheatToggles.unlockFeatures)
         {
             __result = true;
@@ -85,6 +94,7 @@ public static class EOSManager_IsAllowedOnline
     // Prefix patch of EOSManager.IsAllowedOnline to allow online games
     public static void Prefix(ref bool canOnline)
     {
+        if (Guest.Playing) return;
         if (CheatToggles.unlockFeatures)
         {
             canOnline = true;
@@ -98,6 +108,7 @@ public static class EOSManager_IsMinorOrWaiting
     // Prefix patch of EOSManager.IsMinorOrWaiting to remove minor status
     public static void Postfix(ref bool __result)
     {
+        if (Guest.Playing) return;
         if (CheatToggles.unlockFeatures)
         {
             __result = false;

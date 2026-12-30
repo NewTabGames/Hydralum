@@ -134,6 +134,8 @@ public class MenuUI : MonoBehaviour
         // Switch closed pop-up windows off (and open ones on)
         try { PopupWindows.Sync(); } catch { }
 
+        MainMenuLook.Tick();
+
         // Who owns the current mouse press (a Malum/Hydra window or the game): see PassiveUiElement_Patches
         PassiveUiElement_Patches.Track();
 

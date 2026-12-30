@@ -345,6 +345,7 @@ public struct CheatToggles
     // Opens the "Pop-up Window Scales" submenu (Config tab).
     public static bool showWindowScales;
     public static bool showGameButtons;
+    public static bool showMainMenuLook;
 
     // Opens the "Keybind Settings" submenu (Config tab).
     public static bool showKeybindSettings;
@@ -365,6 +366,7 @@ public struct CheatToggles
         { "Keybinds", 1f },
         { "HostSettings", 1f },
         { "GameButtons", 1f },
+        { "MainMenu", 1f },
     };
     public const float MinWindowScale = 0.5f;
     public const float MaxWindowScale = 2.5f;
